@@ -70,6 +70,31 @@ describe("Drawing", () => {
     expect((layoutLettering(font, "o", DEFAULT_STYLE).d.match(/M/g) ?? []).length).toBe(1);
   });
 
+  it("every letter stays its own letter: no ligatures (“ll” isn't joined into one glyph)", () => {
+    const one = layoutLettering(font, "ll", { ...DEFAULT_STYLE, bounce: 0 });
+    expect((one.d.match(/M/g) ?? []).length).toBe(2);
+  });
+
+  it("at the defaults letters never touch, and a word space is a clear gap (wider than the letter gap)", () => {
+    expect(DEFAULT_STYLE.spacingIn).toBeGreaterThanOrEqual(0);
+    const two = layoutLettering(font, "HH", { ...DEFAULT_STYLE, bounce: 0 }).widthIn;
+    const spaced = layoutLettering(font, "H H", { ...DEFAULT_STYLE, bounce: 0 }).widthIn;
+    // The word space adds at least a quarter of a letter's height beyond the letter gap.
+    expect(spaced - two).toBeGreaterThan(DEFAULT_STYLE.capHeightIn * 0.25);
+  });
+
+  it("a line too long for the width wraps between words; one word too wide shrinks the whole lettering evenly", () => {
+    const l = layoutLettering(font, "And let us not be weary in well doing: for in due season", DEFAULT_STYLE, { maxWidthIn: 7.5 });
+    expect(l.widthIn).toBeLessThanOrEqual(7.5 * 1.005);
+    expect(l.lines.length).toBeGreaterThan(1);
+    expect(l.lines.map((x) => x.text).join(" ")).toBe("And let us not be weary in well doing: for in due season");
+    const big = layoutLettering(font, "PROGRESS", { ...DEFAULT_STYLE, capHeightIn: 3 }, { maxWidthIn: 7.5 });
+    expect(big.lines).toHaveLength(1);
+    expect(big.widthIn).toBeLessThanOrEqual(7.5 * 1.005);
+    // Shrunk evenly: the outline keeps its thickness.
+    expect((big.blackStrokePt - big.whiteStrokePt) / 2).toBeCloseTo(DEFAULT_STYLE.outlinePt, 5);
+  });
+
   it("the playful bounce tips and hops the letters without changing their outline", () => {
     const flat = layoutLettering(font, "HHH", { ...DEFAULT_STYLE, bounce: 0 });
     const lively = layoutLettering(font, "HHH", { ...DEFAULT_STYLE, bounce: 1 });

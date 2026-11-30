@@ -52,7 +52,8 @@ export type LetteringStyle = {
 
 export const DEFAULT_STYLE: LetteringStyle = {
   // Fuller, chunkier and playful (Sydni, Nov 30): wider letters, more puff, a little bounce.
-  id: "classic-bubble", name: "Playful bubble", capHeightIn: 1, outlinePt: 3, puffIn: 0.12, spacingIn: 0.08, widthScale: 1.2, lineGapIn: 0.14, align: "center", bounce: 0.8,
+  // Letters never touch at the defaults (Nov 30 live test): they overlap only when the spacing is set below 0.
+  id: "classic-bubble", name: "Playful bubble", capHeightIn: 1, outlinePt: 3, puffIn: 0.08, spacingIn: 0.28, widthScale: 1.2, lineGapIn: 0.14, align: "center", bounce: 0.6,
 };
 
 /** The bounce's largest tilt (degrees) and hop (share of the capital height). */
@@ -66,6 +67,13 @@ export function letterBounce(k: number, bounce: number, capPt: number): { angle:
 }
 
 const PT = 72;
+
+/**
+ * The glyphs for exactly the letters typed: no ligatures (the font would join “ll” into one decorative glyph that
+ * reads like a “U”, “fi” into one…), so every letter stays its own letter.
+ */
+export const glyphsOf = (font: Font, text: string): ReturnType<Font["stringToGlyphs"]> =>
+  (font.stringToGlyphs as (this: Font, t: string, o?: { features: Record<string, boolean> }) => ReturnType<Font["stringToGlyphs"]>).call(font, text, { features: { liga: false, rlig: false } });
 
 // ---- Drawing -------------------------------------------------------------------------------------
 
@@ -129,9 +137,50 @@ function pathData(cmds: PathCommand[], sx: number, ox: number, dx: number, dy: n
     .join("");
 }
 
-/** Lay out the words (one line per line of text) in the style: their paths and the artwork's size. */
-export function layoutLettering(font: Font, text: string, s: LetteringStyle): LetteringLayout {
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+/** A word space: the font's own space plus room for both letters' outlines and a quarter-plus of a letter's height. */
+export const WORD_GAP = 0.32;
+
+/**
+ * Lay out the words (one line per line of text) in the style: their paths and the artwork's size.
+ *
+ * `maxWidthIn` (or the style's canvas width, when it has one): a line too long for it wraps at its word spaces; a
+ * single word still too wide shrinks the whole lettering evenly (letters are never squeezed together). With a
+ * canvas, lettering too tall for it shrinks the same way.
+ */
+export function layoutLettering(font: Font, text: string, s: LetteringStyle, opts: { maxWidthIn?: number } = {}): LetteringLayout {
+  const raw = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const maxW = opts.maxWidthIn ?? s.canvas?.widthIn;
+  if (!maxW) return layoutLines(font, raw, s);
+  let style = s;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const lines = raw.flatMap((line) => wrapLine(font, line, style, maxW));
+    const l = layoutLines(font, lines, { ...style, canvas: undefined });
+    const k = Math.min(1, maxW / l.widthIn, s.canvas ? s.canvas.heightIn / l.heightIn : 1);
+    if (k > 0.995) return s.canvas ? layoutLines(font, lines, style) : l;
+    // Shrink everything but the outline evenly, then wrap again at the new size.
+    style = { ...style, capHeightIn: style.capHeightIn * k, puffIn: style.puffIn * k, spacingIn: style.spacingIn * k, lineGapIn: style.lineGapIn * k };
+  }
+  const lines = raw.flatMap((line) => wrapLine(font, line, style, maxW));
+  return s.canvas ? layoutLines(font, lines, style) : layoutLines(font, lines, { ...style, canvas: undefined });
+}
+
+/** One line of text broken at its word spaces so each piece fits `maxW` inches (a word never splits). */
+function wrapLine(font: Font, line: string, s: LetteringStyle, maxW: number): string[] {
+  const words = line.split(/\s+/).filter(Boolean);
+  const out: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (cur && layoutLines(font, [next], { ...s, canvas: undefined }).widthIn > maxW) {
+      out.push(cur);
+      cur = w;
+    } else cur = next;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+function layoutLines(font: Font, lines: string[], s: LetteringStyle): LetteringLayout {
   const capPt = s.capHeightIn * PT;
   const size = (capPt * font.unitsPerEm) / capHeightUnits(font);
   const per = size / font.unitsPerEm;
@@ -142,7 +191,7 @@ export function layoutLettering(font: Font, text: string, s: LetteringStyle): Le
   const placedLines = lines.map((line) => {
     const out: Placed[] = [];
     let x = 0, k = 0;
-    for (const g of font.stringToGlyphs(line)) {
+    for (const g of glyphsOf(font, line)) {
       const adv = (g.advanceWidth ?? 0) * per * s.widthScale;
       if (g.unicode !== 32 && g.path.commands.length) {
         const parts = splitCounters(g.getPath(x, 0, size).commands, s.outlinePt);
@@ -152,7 +201,8 @@ export function layoutLettering(font: Font, text: string, s: LetteringStyle): Le
         const turn = bounce ? { angle: lb.angle, cx: (bx1 + bx2) / 2, cy: -capPt / 2, hop: lb.dy } : undefined;
         out.push({ d: pathData(parts.outer, s.widthScale, x, 0, 0, turn), holes: parts.holes.length ? pathData(parts.holes, s.widthScale, x, 0, 0, turn) : "", x1: bx1, x2: bx2 });
       }
-      x += adv + s.spacingIn * PT;
+      // A word space is a clear gap: the space itself, the outlines on both sides, and a share of the letter height.
+      x += g.unicode === 32 ? adv + 2 * reach + WORD_GAP * capPt : adv + s.spacingIn * PT;
     }
     const x1 = out.length ? Math.min(...out.map((p) => p.x1)) : 0, x2 = out.length ? Math.max(...out.map((p) => p.x2)) : 0;
     // The line's own height: its tallest letter's top to its lowest letter's bottom (points, from the baseline).
@@ -234,7 +284,7 @@ export function splitCounters(cmds: PathCommand[], outline: number): { outer: Pa
 /** How far a line's letters reach above and below the baseline (font units). */
 export function lineExtent(font: Font, line: string): { up: number; down: number } {
   let up = 0, down = 0;
-  for (const g of font.stringToGlyphs(line)) {
+  for (const g of glyphsOf(font, line)) {
     if (!g.path.commands.length) continue;
     const b = g.getBoundingBox();
     up = Math.max(up, b.y2);
@@ -262,7 +312,7 @@ function polygons(cmds: PathCommand[]): [number, number][][] {
 /** Filled runs across the glyphs of `text`, scanned across and down (font units): how thick its strokes are. */
 export function glyphRuns(font: Font, text: string): number[] {
   const runs: number[] = [];
-  for (const g of font.stringToGlyphs(text)) {
+  for (const g of glyphsOf(font, text)) {
     if (!g.path.commands.length) continue;
     const polys = polygons(g.path.commands);
     const b = g.getBoundingBox();
@@ -409,21 +459,33 @@ export function letterMasks(px: Pixels): { ink: Uint8Array; outside: Uint8Array;
   return { ink, outside, box: { minX, minY, maxX, maxY } };
 }
 
-/** Bands of rows holding lettering (small gaps inside a line bridged): the lines, top to bottom. */
+/**
+ * Bands of rows holding lettering: the lines, top to bottom. Rows with no lettering split lines; a thin band (an i's
+ * dot, an accent, a hop of a bouncy letter) joins the nearest line rather than counting as a line of its own.
+ */
 export function lineBands(W: number, outside: Uint8Array, box: { minX: number; minY: number; maxX: number; maxY: number }): { y0: number; y1: number }[] {
-  const rows: boolean[] = [];
-  for (let y = 0; y <= box.maxY; y++) {
-    let any = false;
-    for (let x = box.minX; x <= box.maxX && !any; x++) any = !outside[y * W + x];
-    rows.push(any);
-  }
-  const bridge = Math.max(2, Math.round((box.maxY - box.minY) * 0.015));
   const bands: { y0: number; y1: number }[] = [];
   for (let y = box.minY; y <= box.maxY; y++) {
-    if (!rows[y]) continue;
+    let any = false;
+    for (let x = box.minX; x <= box.maxX && !any; x++) any = !outside[y * W + x];
+    if (!any) continue;
     const last = bands[bands.length - 1];
-    if (last && y - last.y1 <= bridge) last.y1 = y;
+    if (last && y - last.y1 <= 1) last.y1 = y;
     else bands.push({ y0: y, y1: y });
+  }
+  // Thin bands join their nearest neighbour, thinnest first.
+  const tall = () => [...bands].sort((a, b) => (b.y1 - b.y0) - (a.y1 - a.y0))[0];
+  for (;;) {
+    const ref = tall();
+    if (!ref || bands.length < 2) break;
+    const limit = (ref.y1 - ref.y0 + 1) * 0.45;
+    const i = bands.findIndex((b) => b.y1 - b.y0 + 1 < limit);
+    if (i < 0) break;
+    const b = bands[i];
+    const up = i > 0 ? b.y0 - bands[i - 1].y1 : Infinity, down = i < bands.length - 1 ? bands[i + 1].y0 - b.y1 : Infinity;
+    const j = up <= down ? i - 1 : i + 1;
+    bands[j] = { y0: Math.min(bands[j].y0, b.y0), y1: Math.max(bands[j].y1, b.y1) };
+    bands.splice(i, 1);
   }
   return bands.filter((b) => b.y1 - b.y0 >= 4);
 }
@@ -559,7 +621,7 @@ export function styleFrom(font: Font, m: Measurement, opts: { name: string; dpi?
 function avgNaturalGap(font: Font, s: LetteringStyle): number {
   const per = ((s.capHeightIn * PT) / capHeightUnits(font)) * s.widthScale / PT;
   const edge = s.puffIn + s.outlinePt / PT;
-  const gs = font.stringToGlyphs("ABCDEFGHKLMNOPRSTUabcdefghkmnoprstu");
+  const gs = glyphsOf(font, "ABCDEFGHKLMNOPRSTUabcdefghkmnoprstu");
   const gaps = gs.slice(1).map((g, i) => {
     const a = gs[i], ba = a.getBoundingBox(), bb = g.getBoundingBox();
     return ((a.advanceWidth ?? 0) - ba.x2 + bb.x1) * per - 2 * edge;
