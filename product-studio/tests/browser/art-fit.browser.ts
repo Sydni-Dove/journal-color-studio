@@ -71,7 +71,7 @@ describe("Fix the spacing of uploaded lettering", () => {
     await page.locator('[data-create="bubble-lettering"]').click();
     await page.getByTestId("lettering-studio").waitFor();
     // “JOY” with uneven gaps: 30 px, then 260 px.
-    const s = { ...DEFAULT_STYLE, capHeightIn: 1, puffIn: 0.05, outlinePt: 3 };
+    const s = { ...DEFAULT_STYLE, bounce: 0, widthScale: 1, capHeightIn: 1, puffIn: 0.05, outlinePt: 3 };
     const letters = ["J", "O", "Y"].map((ch) => { const l = layoutLettering(font, ch, s); return { svg: letteringSvg(l), w: Math.round(l.widthIn * 300), h: Math.round(l.heightIn * 300) }; });
     let x = 60;
     const placed = letters.map((l, i) => { const p = { svg: l.svg, x, y: 60, w: l.w, h: l.h }; x += l.w + (i === 0 ? 30 : 260); return p; });

@@ -282,6 +282,7 @@ export function LetteringStudio({ onBack, projects, loadProject, pictures, onPla
             <Num label="Letter width" value={style.widthScale} min={0.6} max={1.6} step={0.01} unit="× the font's" onChange={(widthScale) => set({ widthScale })} testId="set-width" />
             <Num label="Outline thickness" value={style.outlinePt} min={0.5} max={12} step={0.1} unit="pt" onChange={(outlinePt) => set({ outlinePt })} testId="set-outline" />
             <Num label="Roundness (puff)" value={+(style.puffIn * 72).toFixed(1)} min={0} max={24} step={0.1} unit="pt" onChange={(v) => set({ puffIn: v / 72 })} testId="set-round" hint="How far the letters swell past their shape; corners round as they swell." />
+            <Num label="Playful bounce" value={style.bounce ?? 0} min={0} max={1} step={0.05} unit="0 = straight" onChange={(bounce) => set({ bounce })} testId="set-bounce" hint="Each letter tips and hops a little, like hand-drawn lettering." />
             <Num label="Spacing between letters" value={style.spacingIn} min={-0.5} max={0.5} step={0.005} unit="in" onChange={(spacingIn) => set({ spacingIn })} testId="set-spacing" hint="Below 0 the letters overlap and share one outline." />
             <Num label="Line spacing" value={style.lineGapIn} min={-0.3} max={1.5} step={0.01} unit="in" onChange={(lineGapIn) => set({ lineGapIn })} testId="set-linegap" hint="The gap between one line's outline and the next." />
             <div className="row">

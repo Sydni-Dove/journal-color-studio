@@ -24,6 +24,7 @@ export function normalizeStyle(raw: unknown): LetteringStyle | null {
     widthScale: num(r.widthScale, 1, 0.5, 2),
     lineGapIn: num(r.lineGapIn, DEFAULT_STYLE.lineGapIn, -2, 5),
     align: r.align === "left" || r.align === "right" ? r.align : "center",
+    ...(typeof r.bounce === "number" && Number.isFinite(r.bounce) ? { bounce: num(r.bounce, 0, 0, 1) } : {}),
     ...(c && typeof c.widthIn === "number" && typeof c.heightIn === "number" ? { canvas: { widthIn: num(c.widthIn, 1, 0.1, 60), heightIn: num(c.heightIn, 1, 0.1, 60) } } : {}),
     ...(src && typeof src.name === "string" ? { source: { name: src.name, widthPx: Number(src.widthPx) || 0, heightPx: Number(src.heightPx) || 0, dpi: Number(src.dpi) || 300, ...(typeof src.text === "string" ? { text: src.text } : {}) } } : {}),
     ...(r.measured && typeof r.measured === "object" ? { measured: r.measured as LetteringStyle["measured"] } : {}),

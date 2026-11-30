@@ -65,7 +65,7 @@ describe("Bubble Lettering", () => {
     await page.getByTestId("lettering-preview").locator("svg").waitFor();
 
     // The sample: known settings.
-    const known: LetteringStyle = { ...DEFAULT_STYLE, capHeightIn: 1, outlinePt: 3, puffIn: 0.06, spacingIn: -0.05, lineGapIn: 0.15 };
+    const known: LetteringStyle = { ...DEFAULT_STYLE, bounce: 0, widthScale: 1, capHeightIn: 1, outlinePt: 3, puffIn: 0.06, spacingIn: -0.05, lineGapIn: 0.15 };
     const s = await samplePng(page, "Jesus\nLoves Me", known);
     await page.getByTestId("lettering-sample-file").setInputFiles(s.file);
     await page.getByTestId("lettering-sample-text").fill("Jesus\nLoves Me");
@@ -85,7 +85,7 @@ describe("Bubble Lettering", () => {
 
     // New words, the same style.
     await page.getByTestId("lettering-words").fill("God Made Me\nWonderful");
-    await expect.poll(async () => (await page.getByTestId("lettering-preview").locator("path").count())).toBe(2);
+    await expect.poll(async () => (await page.getByTestId("lettering-preview").locator("path").count())).toBe(3);
     // Adjust a setting: thicker outline.
     await page.getByTestId("set-outline").fill("4");
     // Save as a style; it's offered after a reload.

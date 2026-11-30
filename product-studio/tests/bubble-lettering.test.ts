@@ -25,9 +25,11 @@ describe("Drawing", () => {
     const l = layoutLettering(font, "Jesus Loves Me", DEFAULT_STYLE);
     const svg = letteringSvg(l);
     const paths = [...svg.matchAll(/<path [^>]+>/g)].map((m) => m[0]);
-    expect(paths).toHaveLength(2);
+    // Black layer, white layer, then the letters' openings (outlined white holes, at the outline's thickness).
+    expect(paths).toHaveLength(3);
     expect(paths[0]).toContain('fill="#000000" stroke="#000000"');
     expect(paths[1]).toContain('fill="#ffffff" stroke="#ffffff"');
+    expect(paths[2]).toContain(`fill="#ffffff" stroke="#000000" stroke-width="${DEFAULT_STYLE.outlinePt}"`);
     expect(svg).toContain('stroke-linejoin="round"');
     // No font needed to open it: no <text>, no font names.
     expect(svg).not.toMatch(/<text|font-family/);
@@ -37,7 +39,7 @@ describe("Drawing", () => {
   });
 
   it("the capital letters are the style's height; the artwork's size follows the words", () => {
-    const s = { ...DEFAULT_STYLE, capHeightIn: 1, puffIn: 0, outlinePt: 0.0001 };
+    const s = { ...DEFAULT_STYLE, capHeightIn: 1, puffIn: 0, outlinePt: 0.0001, bounce: 0 };
     const one = layoutLettering(font, "HI", s);
     expect(one.heightIn).toBeCloseTo(1 * (lineExtent(font, "HI").up + lineExtent(font, "HI").down) / capHeightUnits(font), 2);
     const two = layoutLettering(font, "HI\nHI", { ...s, lineGapIn: 0.5 });
@@ -60,10 +62,20 @@ describe("Drawing", () => {
     expect(b.whiteStrokePt).toBeCloseTo(0.1 * 72 * 2, 3);
   });
 
-  it("never leaves a solid black dot: an opening too small to stay open is filled in; a roomy one stays outlined", () => {
-    const contours = (o: Partial<typeof DEFAULT_STYLE>) => (layoutLettering(font, "o", { ...DEFAULT_STYLE, ...o }).d.match(/M/g) ?? []).length;
-    expect(contours({ capHeightIn: 2, puffIn: 0, outlinePt: 1 })).toBe(2); // the o keeps its hole
-    expect(contours({ capHeightIn: 0.6, puffIn: 0.08, outlinePt: 4 })).toBe(1); // closed up cleanly
+  it("openings stay open however round the letters get (never puffed shut); a tiny one is left out, never a black dot", () => {
+    const holes = (o: Partial<typeof DEFAULT_STYLE>) => (layoutLettering(font, "o", { ...DEFAULT_STYLE, ...o }).holes.match(/M/g) ?? []).length;
+    expect(holes({ capHeightIn: 1, puffIn: 0.15, outlinePt: 3 })).toBe(1); // very puffy: the o still has its hole
+    expect(holes({ capHeightIn: 0.1, puffIn: 0, outlinePt: 4 })).toBe(0); // too small for its outline: left out
+    // The outside shape never carries the hole (the opening is drawn on its own).
+    expect((layoutLettering(font, "o", DEFAULT_STYLE).d.match(/M/g) ?? []).length).toBe(1);
+  });
+
+  it("the playful bounce tips and hops the letters without changing their outline", () => {
+    const flat = layoutLettering(font, "HHH", { ...DEFAULT_STYLE, bounce: 0 });
+    const lively = layoutLettering(font, "HHH", { ...DEFAULT_STYLE, bounce: 1 });
+    expect(lively.d).not.toBe(flat.d);
+    expect(lively.blackStrokePt).toBe(flat.blackStrokePt);
+    expect(lively.heightIn).toBeGreaterThan(flat.heightIn); // room left for the hops
   });
 
   it("the same overall size as a sample: the words are centred on that canvas", () => {
