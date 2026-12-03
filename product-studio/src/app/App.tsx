@@ -9,6 +9,7 @@ import { AiDocumentWizard } from "../components/wizard/AiDocumentWizard";
 import { CoverStudio } from "../components/cover/CoverStudio";
 import { ColoringBookStudio } from "../components/coloringBook/ColoringBookStudio";
 import { LetteringStudio, type StudioPicture } from "../components/lettering/LetteringStudio";
+import { FeelerJournalStudio } from "../components/feeler/FeelerJournalStudio";
 import { ArtFitStudio } from "../components/lettering/ArtFitStudio";
 import { MyPrompts } from "../components/prompts/MyPrompts";
 import { loadDraft, localCoverStore } from "../persistence/coverStore";
@@ -31,6 +32,7 @@ type View =
   | { kind: "cover" }
   | { kind: "coloring"; bookId: string | null }
   | { kind: "lettering" }
+  | { kind: "feeler" }
   | { kind: "fit" }
   | { kind: "prompts" }
   /** `fromBook`: opened from a Coloring Book's export (its print step open; Back returns to the book). */
@@ -282,6 +284,13 @@ export function App() {
         />
       </>
     );
+  if (view.kind === "feeler")
+    return (
+      <>
+        {banner}
+        <FeelerJournalStudio onBack={() => setView({ kind: "list" })} />
+      </>
+    );
   if (view.kind === "lettering")
     return (
       <>
@@ -345,6 +354,7 @@ export function App() {
       onCovers={() => setView({ kind: "cover" })}
       onLettering={() => setView({ kind: "lettering" })}
       onFitArt={() => setView({ kind: "fit" })}
+      onFeeler={() => setView({ kind: "feeler" })}
       onPrompts={() => setView({ kind: "prompts" })}
       onColoringBook={(bookId) => setView({ kind: "coloring", bookId: bookId ?? null })}
       books={localBookStore.list()}
