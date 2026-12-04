@@ -420,9 +420,16 @@
   }
   const label = (p) => ({ cover: 'Cover', blank: 'Blank', title: 'Title page', interiorGuide: 'Interior Guide', foundations: 'Foundations', teaching: 'Teaching', howToUse: 'How to use', guidelines: 'Guidelines', divider: 'Divider', sampleStory: 'Sample', sampleContinued: 'Sample', entryReview: 'Entry review', whereIAmNow: 'Where I am now', tracker: 'Tracker', seasonSummary: 'Season summary', entry: 'Guided entry', patterns: 'Patterns', template: 'Template' }[p.kind] || p.kind);
 
+  // Leaving Feeler: if one of its steps was the open one, the studio's own first step opens instead (as it would on a fresh visit).
+  function leaveFeelerStage() {
+    const o = $('aside .stage.fj-stage-sec.open'), j = $('aside .stage[data-stage="journal"]'); if (!o || !j) return;
+    o.classList.remove('open'); o.querySelector('.stage-toggle').setAttribute('aria-expanded', 'false');
+    j.classList.add('open'); j.querySelector('.stage-toggle').setAttribute('aria-expanded', 'true');
+    try { localStorage.setItem('jcs.openStage', 'journal'); } catch (e) { /* ignore */ }
+  }
   async function activate(on, remember = true) {
     S.active = on; document.body.classList.toggle('feeler-mode', on);
-    if (!on) { clearViews(); if (remember) persist(); return; }
+    if (!on) { clearViews(); leaveFeelerStage(); if (remember) persist(); return; }
     try { await loadEmbed(); } catch (e) { toast(e.message); }
     loadStudioPalettes();
     if (S.pack) { try { await buildArt(); } catch (e) { toast(e.message); } }
@@ -462,7 +469,7 @@
       if (pack) S.pack = pack;
       if (st) { Object.assign(S.settings, st.settings || {}); if (st.look) S.look = Object.assign(emptyLook(), st.look); S.variations = st.variations || []; S.activeVar = st.activeVar || null; S.myPalettes = st.myPalettes || []; }
       S.ready = true;
-      if (st && st.active) { journal.value = 'feeler'; proto.set.call(journal, 'feeler'); activate(true, false); }
+      if (st && st.active) { journal.value = 'feeler'; proto.set.call(journal, 'feeler'); activate(true, false); } else leaveFeelerStage();
     }).catch(() => { S.ready = true; });
   }
   window.FeelerStudio = { state: S, theme: () => theme(), activate, addPack, printJournal, spreads: () => (FE && S.pack ? spreads() : []) };
