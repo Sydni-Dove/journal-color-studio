@@ -33,10 +33,11 @@
 
   // ───────────── state ─────────────
   const DEFAULT_SETTINGS = { interior: '8x10', cover: '8.5x11', entries: 1, interiorGuide: false, colors: 'plum', corners: 'plum' };
-  const emptyLook = () => ({ palette: null, colors: {}, lineOpacity: null, corner: { source: 'pack', scale: 1, dx: 0, dy: 0, opacity: 1, top: null, bottom: null, map: {} }, cover: { custom: null, map: {} } });
+  const emptyLook = () => ({ palette: null, colors: {}, lineOpacity: null, corner: { source: 'pack', scale: 1, dx: 0, dy: 0, opacity: 1, top: null, bottom: null, map: {}, paint: { main: null, gold: null } }, cover: { custom: null, map: {} } });
   const S = { active: false, pack: null, settings: { ...DEFAULT_SETTINGS }, look: emptyLook(), variations: [], activeVar: null, myPalettes: [], studioPalettes: [], spread: 0, ready: false, art: { cornerTop: null, cornerBottom: null, cover: null } };
   let FE = null;                                   // the embedded renderer
   let views = [];                                  // the views drawing the current spread
+  const fixLook = (l) => { const base = emptyLook(); const o = Object.assign(base, l || {}); o.corner = Object.assign(emptyLook().corner, (l && l.corner) || {}); o.corner.paint = Object.assign({ main: null, gold: null }, o.corner.paint || {}); o.cover = Object.assign({ custom: null, map: {} }, o.cover || {}); return o; };
   const persist = () => kvSet('studio', { active: S.active, settings: S.settings, look: S.look, variations: S.variations, activeVar: S.activeVar, myPalettes: S.myPalettes }).catch(() => {});
 
   // ───────────── loading the renderer (only when Feeler is first opened) ─────────────
@@ -99,6 +100,17 @@
     const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
     return { url: URL.createObjectURL(blob) };
   }
+  // The corner art is watercolor, so it is recolored the way the studio recolors its own watercolor washes (the `wash` model in
+  // color-core.js): the art is paper plus paint at varying strength; each pixel keeps its paint strength, the paint becomes the
+  // new color (pale stays pale, dense paint takes the full color), gold flecks and veins follow their own color, and whites stay.
+  async function recoloredPaint(src, paint) {
+    const CC = window.ColorCore, im = await loadImg(src), k = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight));
+    const w = Math.max(1, Math.round(im.naturalWidth * k)), hh = Math.max(1, Math.round(im.naturalHeight * k));
+    const targets = {}; if (paint.main) targets.main = paint.main; if (paint.gold) targets.gold = paint.gold;
+    const out = CC.toneTransfer(im, w, hh, 'wash', targets, false, { noCache: true });
+    const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
+    return { url: URL.createObjectURL(blob) };
+  }
   // Rebuilds the three art images the pages use from the pack (or the maker's own art) and the maker's color picks.
   async function buildArt() {
     S.settings.corners = S.look.corner.source === 'original' ? 'original' : 'plum';   // which supplied corner set the pages use when no art of the maker's overrides it
@@ -107,8 +119,8 @@
     if (!S.pack) return;
     const c = S.look.corner;
     const pair = async (which, key) => {
-      const base = cornerBase(which), map = c.map || {};
-      const r = await recolored(base, map);
+      const base = cornerBase(which), pt = c.paint || {};
+      const r = pt.main || pt.gold ? await recoloredPaint(base, pt) : null;
       if (r) S.art[key] = r;
       else if (c.source === 'custom' && c[which]) S.art[key] = { url: base, plain: true };
     };
@@ -219,8 +231,11 @@
     S.look.colors = m.colors; S.look.lineOpacity = m.lineOpacity; S.look.palette = { name: pl.name, turn: t };
     if (pl.designed) { S.settings.colors = pl.designed; S.look.colors = {}; S.look.lineOpacity = null; S.look.palette = null; S.look.corner.source = pl.designed === 'original' && S.pack.images.cornerTopOriginal ? 'original' : 'pack'; S.look.corner.map = {}; }
     else if (S.look.recolorCorners !== false && !pl.fe) {
-      // The corner art follows the palette the same way Print Prep and the Recolor page apply a palette to an artwork.
-      try { const CC = window.ColorCore, map = {}; for (const which of ['top', 'bottom']) Object.assign(map, CC.familyMapForPalette(await families(cornerBase(which)), { ...pl, name: pl.name }, t) || {}); S.look.corner.map = map; } catch (e) { S.look.corner.map = {}; }
+      // The corner watercolor takes the palette's paint color and gold, as the studio's own watercolor journals do (stone -> paint, vein -> gold).
+      const paper = U(pl.paper || '#FFFFFF');
+      const cands = [pl.stone, pl.plate, pl.frame, pl.vein, pl.trim].map(U).filter((c, i, a) => c && a.indexOf(c) === i && contrast(c, paper) >= 1.6);
+      S.look.corner.paint = { main: cands.length ? cands[t % cands.length] : U(pl.stone), gold: U(pl.vein || pl.trim || '#DF971D') };
+      S.look.corner.map = {};
     }
     await refresh();
   }
@@ -319,7 +334,7 @@
       h('p', { class: 'fj-note' }, 'The cover fills the cover size, centered and trimmed, never stretched.'),
       h('div', { id: 'feelerCoverColors' }));
     stageBody('feeler-art').replaceChildren(artCard, coverCard);
-    colorPickers('#feelerCornerColors', [cornerBase('top'), cornerBase('bottom')], c.map, 'Recolor the corner art', () => refresh());
+    paintPickers();
     colorPickers('#feelerCoverColors', coverBase(), S.look.cover.map, 'Recolor the cover', () => refresh());
 
     // 05 · Variations
@@ -342,8 +357,17 @@
       h('p', { class: 'fj-note' }, 'These print from the same pages as the preview. In the print window choose Save as PDF, and keep margins at None and background graphics on.'),
       h('div', { class: 'fj-row' }, h('button', { class: 'btn primary', onclick: () => printJournal('interior') }, 'Print the interior'), h('button', { class: 'btn primary', onclick: () => printJournal('cover') }, 'Print the cover'))));
   }
-  const hasLook = () => S.look.palette || Object.keys(S.look.colors).length || S.look.lineOpacity != null || S.look.corner.source === 'custom' || S.look.corner.scale !== 1 || S.look.corner.dx || S.look.corner.dy || S.look.corner.opacity < 1 || Object.keys(S.look.corner.map).length || S.look.cover.custom || Object.keys(S.look.cover.map).length;
+  const hasLook = () => S.look.palette || Object.keys(S.look.colors).length || S.look.lineOpacity != null || S.look.corner.source === 'custom' || S.look.corner.scale !== 1 || S.look.corner.dx || S.look.corner.dy || S.look.corner.opacity < 1 || Object.keys(S.look.corner.map).length || (S.look.corner.paint && (S.look.corner.paint.main || S.look.corner.paint.gold)) || S.look.cover.custom || Object.keys(S.look.cover.map).length;
 
+  // The corner watercolor's paint color and its gold, each with a picker (the studio's own "paint" and "gold" colors for watercolor art).
+  async function paintPickers() {
+    const box = $('#feelerCornerColors'); if (!box) return;
+    const c = S.look.corner, pt = c.paint || (c.paint = { main: null, gold: null });
+    let dom = '#7A2F8C'; try { const f = await families(cornerBase('top')); const col = f.filter((x) => Math.hypot(x.lab[1], x.lab[2]) > 18)[0] || f[0]; if (col) dom = col.hex; } catch (e) { /* default shown */ }
+    const row = (key, label, hint, shown) => h('div', { class: 'role' }, h('label', {}, h('span', {}, label, h('small', {}, hint))), h('span', { class: 'fj-roleact' }, pt[key] ? h('button', { class: 'reset', title: 'Back to the art\'s own color', 'aria-label': `Reset ${label}`, onclick: () => { pt[key] = null; refresh(); } }, '↺') : null,
+      h('input', { type: 'color', value: (pt[key] || shown).toLowerCase(), 'aria-label': label, onchange: (e) => { pt[key] = e.target.value.toUpperCase(); refresh(); } })));
+    box.replaceChildren(h('div', { class: 'pal-group' }, 'Recolor the corner art'), h('p', { class: 'fj-note' }, 'The watercolor is repainted: its paint becomes the color you pick (pale washes stay pale, dense paint takes the full color), not a tint over the old art.'), row('main', 'Paint color', 'The watercolor paint', dom), row('gold', 'Gold flecks and veins', 'The fine gold in the art', '#DF971D'));
+  }
   // The art's own main colors, each with a picker (the same way Print Prep recolors a journal).
   async function colorPickers(sel, src, map, title, done) {
     const box = $(sel); if (!box) return;
@@ -365,7 +389,7 @@
     if (!files.length) return;
     try {
       const a = await fileDataUrl(files[0]), b = files[1] ? await fileDataUrl(files[1]) : null;
-      S.look.corner.source = 'custom'; S.look.corner.top = a; S.look.corner.bottom = b || a; S.look.corner.map = {};
+      S.look.corner.source = 'custom'; S.look.corner.top = a; S.look.corner.bottom = b || a; S.look.corner.map = {}; S.look.corner.paint = { main: null, gold: null };   // your own art starts as you supplied it
       await refresh(); toast('Your corner art is in place');
     } catch (e) { toast(e.message); }
   }
@@ -384,7 +408,7 @@
   }
   async function openVariation(id) {
     const v = S.variations.find((x) => x.id === id); if (!v) return;
-    S.look = structuredClone(v.look); Object.assign(S.settings, v.settings || {}); S.activeVar = id; await refresh(); toast(`Opened “${v.name}”`);
+    S.look = fixLook(structuredClone(v.look)); Object.assign(S.settings, v.settings || {}); S.activeVar = id; await refresh(); toast(`Opened “${v.name}”`);
   }
   function backupVariations() { download('feeler-journal-looks.json', JSON.stringify({ kind: 'feeler-journal-looks', version: 1, saved: new Date().toISOString(), variations: S.variations, current: { look: S.look, settings: S.settings } })); }
   async function restoreVariations(f) {
@@ -503,7 +527,7 @@
     // Restore: the pack, the look and whether Feeler was open.
     Promise.all([kvGet('pack'), kvGet('studio')]).then(([pack, st]) => {
       if (pack) S.pack = pack;
-      if (st) { Object.assign(S.settings, st.settings || {}); if (st.look) S.look = Object.assign(emptyLook(), st.look); S.variations = st.variations || []; S.activeVar = st.activeVar || null; S.myPalettes = st.myPalettes || []; }
+      if (st) { Object.assign(S.settings, st.settings || {}); if (st.look) S.look = fixLook(st.look); S.variations = st.variations || []; S.activeVar = st.activeVar || null; S.myPalettes = st.myPalettes || []; }
       S.ready = true;
       if (st && st.active) { journal.value = 'feeler'; proto.set.call(journal, 'feeler'); activate(true, false); } else leaveFeelerStage();
     }).catch(() => { S.ready = true; });
