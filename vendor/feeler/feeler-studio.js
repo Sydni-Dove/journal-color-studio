@@ -290,7 +290,7 @@
       h('p', { class: 'fj-note' }, 'The cover fills the cover size, centered and trimmed, never stretched.'),
       h('div', { id: 'feelerCoverColors' }));
     stageBody('feeler-art').replaceChildren(artCard, coverCard);
-    colorPickers('#feelerCornerColors', cornerBase('top'), c.map, 'Recolor the corner art', () => refresh());
+    colorPickers('#feelerCornerColors', [cornerBase('top'), cornerBase('bottom')], c.map, 'Recolor the corner art', () => refresh());
     colorPickers('#feelerCoverColors', coverBase(), S.look.cover.map, 'Recolor the cover', () => refresh());
 
     // 05 · Variations
@@ -319,7 +319,8 @@
   async function colorPickers(sel, src, map, title, done) {
     const box = $(sel); if (!box) return;
     box.replaceChildren(h('div', { class: 'pal-group' }, title), h('p', { class: 'fj-note' }, 'Finding its colors…'));
-    let fams; try { fams = await families(src); } catch (e) { box.replaceChildren(); return; }
+    // A corner has two arts (top and bottom) with colors of their own: every color of both is listed, and a pick applies to whichever art has it.
+    let fams = []; try { for (const one of [].concat(src)) for (const f of await families(one)) if (!fams.some((g) => g.hex === f.hex)) fams.push(f); fams.sort((a, b) => b.share - a.share); } catch (e) { box.replaceChildren(); return; }
     if (!$(sel)) return;
     const wrap = h('div', {}, h('div', { class: 'pal-group' }, title, Object.keys(map).length ? h('button', { class: 'reset', style: 'margin-left:auto', onclick: () => { Object.keys(map).forEach((k) => delete map[k]); done(); } }, '↺ all') : null));
     fams.forEach((f) => {
