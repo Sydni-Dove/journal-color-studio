@@ -132,6 +132,9 @@ aside { display: flex; flex-direction: column; gap: 14px; }
         <div class="field"><span>Top/bottom</span><input type="number" id="marginTB" min=".125" max="1" step=".0625"></div>
       </div>
       <div class="field"><span>Margins</span><select id="fit"><option value="fit">Fit my pages to the printer's margins</option><option value="keep">Keep my pages exactly as they are (add bleed only)</option></select></div>
+      <div class="field"><span>Page size</span><select id="pageSize"><option value="keep">Keep my file's page size</option><option value="7x10">7 × 10 in</option><option value="8x10">8 × 10 in</option><option value="8.5x11">8.5 × 11 in (Letter)</option><option value="6x9">6 × 9 in</option><option value="5.5x8.5">5.5 × 8.5 in</option><option value="5x7">5 × 7 in</option><option value="a5">A5</option></select></div>
+      <div class="field" id="sizeModeField"><span>When the shape is different</span><select id="sizeMode"><option value="fit">Fit the whole page, continue its edges to fill</option><option value="fill">Fill the page, trim what runs over</option></select></div>
+      <p class="hint" id="sizeHint"></p>
       <p class="hint" id="printerHint"></p>
     </div>
     <div class="card">
@@ -199,7 +202,7 @@ aside { display: flex; flex-direction: column; gap: 14px; }
 
   const DEF = { printer: 'standard', marginBind: .5, marginEdge: .25, marginTB: .25, fit: 'fit', binding: 'coil', paper: 'white', spineIn: .3,
     coverBleedIn: .125, spineText: '', spineColor: '', backFill: 'color', firstIsCover: true, lastIsBack: false, quality: 'print', guides: true,
-    colorMap: {}, recolorCovers: false, colorsFor: '' };
+    colorMap: {}, recolorCovers: false, colorsFor: '', size: 'keep', sizeMode: 'fit' };
   let st = { ...DEF };
   try { st = { ...st, ...JSON.parse(localStorage.getItem('dove-print-prep') || '{}') }; } catch {}
   const save = () => { try { localStorage.setItem('dove-print-prep', JSON.stringify(st)); } catch {} };
@@ -214,6 +217,27 @@ aside { display: flex; flex-direction: column; gap: 14px; }
   const idb = () => new Promise((res, rej) => { const r = indexedDB.open('dove-print-prep', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   async function storeFile(name, buf) { try { const db = await idb(); db.transaction('files', 'readwrite').objectStore('files').put({ name, buf }, 'journal'); } catch {} }
   async function loadStored() { try { const db = await idb(); return await new Promise((res) => { const q = db.transaction('files').objectStore('files').get('journal'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch { return null; } }
+
+  // ---------- Page size ----------
+  // A different page size is applied by giving every page a "virtual" size: its trim, wording box and dimensions become the
+  // chosen size's, and renderSource draws the original page scaled into it (fit: the whole page, its edges continued to fill the
+  // difference; fill: the page covers the new size and what runs over is trimmed). Everything after that (margins, bleed, covers,
+  // spine, guides, every export) works on the new size exactly as it does on a file that was that size.
+  const PAGE_SIZES = { '7x10': [504, 720, '7 × 10 in'], '8x10': [576, 720, '8 × 10 in'], '8.5x11': [612, 792, '8.5 × 11 in'], '6x9': [432, 648, '6 × 9 in'], '5.5x8.5': [396, 612, '5.5 × 8.5 in'], '5x7': [360, 504, '5 × 7 in'], a5: [419.5, 595.3, 'A5'] };
+  function applySize() {
+    if (!info) return;
+    const tgt = PAGE_SIZES[st.size] || null;
+    for (const p of info.pages) {
+      const o = p.orig, t = o.trim;
+      if (!tgt || (Math.abs(t.tw - tgt[0]) < 1 && Math.abs(t.th - tgt[1]) < 1)) { Object.assign(p, { w: o.w, h: o.h, trim: o.trim, box: o.box, virtual: null }); continue; }
+      const [Wt, Ht, label] = tgt, g = st.sizeMode === 'fill' ? Math.max(Wt / t.tw, Ht / t.th) : Math.min(Wt / t.tw, Ht / t.th), ox = (Wt - t.tw * g) / 2, oy = (Ht - t.th * g) / 2, b = o.box;
+      p.virtual = { g, ox, oy, from: t.name };
+      p.trim = { tw: Wt, th: Ht, ex: 0, ey: 0, name: `${label} (from ${t.name})` };
+      p.w = Wt; p.h = Ht;
+      p.box = b ? { l: b.l * g + ox, r: b.r * g + ox, t: b.t * g + oy, b: b.b * g + oy } : null;
+    }
+    srcCache.clear();
+  }
 
   // ---------- Reading the PDF ----------
   function detectTrim(w, h) {
@@ -239,9 +263,11 @@ aside { display: flex; flex-direction: column; gap: 14px; }
         box.l = Math.min(box.l, x0); box.r = Math.min(box.r, t.tw - x1); box.t = Math.min(box.t, y0); box.b = Math.min(box.b, t.th - y1);
         words.push([x0, y0, x1, y1]);
       }
-      pages.push({ n, w: vp.width, h: vp.height, trim: t, box: Number.isFinite(box.l) ? box : null, words });
+      const bx = Number.isFinite(box.l) ? box : null;
+      pages.push({ n, w: vp.width, h: vp.height, trim: t, box: bx, words, orig: { w: vp.width, h: vp.height, trim: t, box: bx } });
     }
     info = { name, pages };
+    applySize();
     $('fileName').textContent = name;
     await analyzeColors(); buildSwatches();
     page = 0; spread = 0; view = 'pages';
@@ -366,8 +392,25 @@ aside { display: flex; flex-direction: column; gap: 14px; }
   // ---------- Rendering ----------
   const srcCache = new Map();
   async function renderSource(p, scale) {
-    const recol = recolorKey() && (!isCoverPage(p) || st.recolorCovers), key = `${p.n}@${scale.toFixed(4)}${recol ? recolorKey() : ''}`;
+    const recol = recolorKey() && (!isCoverPage(p) || st.recolorCovers), key = `${p.n}@${scale.toFixed(4)}${p.virtual ? st.size + st.sizeMode : ''}${recol ? recolorKey() : ''}`;
     if (srcCache.has(key)) return srcCache.get(key);
+    if (p.virtual) {
+      const v = p.virtual, o = p.orig, sc = scale * v.g, pg0 = await doc.getPage(p.n), vp0 = pg0.getViewport({ scale: sc });
+      const c0 = document.createElement('canvas'); c0.width = Math.round(vp0.width); c0.height = Math.round(vp0.height);
+      const x0c = c0.getContext('2d'); x0c.fillStyle = '#fff'; x0c.fillRect(0, 0, c0.width, c0.height);
+      await pg0.render({ canvasContext: x0c, viewport: vp0 }).promise;
+      if (recol) recolor(c0);
+      const trimmed = document.createElement('canvas'); trimmed.width = Math.round(o.trim.tw * sc); trimmed.height = Math.round(o.trim.th * sc);
+      trimmed.getContext('2d').drawImage(c0, -o.trim.ex * sc, -o.trim.ey * sc);
+      const out = document.createElement('canvas'); out.width = Math.round(p.trim.tw * scale); out.height = Math.round(p.trim.th * scale);
+      const ctx = out.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, out.width, out.height);
+      const ox = Math.round(v.ox * scale), oy = Math.round(v.oy * scale);
+      if (st.sizeMode === 'fill') ctx.drawImage(trimmed, ox, oy);
+      else { const strip = Math.max(2, Math.round(5 * scale)); ctx.drawImage(trimmed, ox, oy); composeBleed(ctx, trimmed, ox, oy, strip, strip); }
+      srcCache.set(key, out);
+      while (srcCache.size > 4) srcCache.delete(srcCache.keys().next().value);
+      return out;
+    }
     const pg = await doc.getPage(p.n), vp = pg.getViewport({ scale });
     const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
@@ -497,6 +540,7 @@ aside { display: flex; flex-direction: column; gap: 14px; }
     const add = (cls, html) => { const li = document.createElement('li'); li.className = cls; li.innerHTML = html; ul.appendChild(li); };
     const ip = interiorPages(), t = (ip[0] || info.pages[0]).trim, pl = placement(), m = pl.m;
     add('ok', `${info.pages.length} pages: ${st.firstIsCover ? 'front cover, ' : ''}${ip.length} inside pages${st.lastIsBack ? ', back cover' : ''}.`);
+    if (info.pages.some((p) => p.virtual)) { const v = info.pages.find((p) => p.virtual); add('ok', `Pages resized from ${v.virtual.from} to ${PAGE_SIZES[st.size][2]}: ${st.sizeMode === 'fill' ? 'each page covers the new size and what runs over is trimmed' : 'each whole page is fitted and its edges continued to fill the difference'}.`); }
     const bleedNote = t.ex >= 8.5 ? 'with its own ⅛″ bleed (used as is)' : t.ex > 0 ? `with ${inch(t.ex)} extra around the trim (cropped; the bleed is added)` : 'no bleed in the file (Print Prep adds it)';
     add('ok', `Page size ${t.name}, ${bleedNote}.`);
     const sizes = new Set(info.pages.map((p) => `${Math.round(p.w)}×${Math.round(p.h)}`));
@@ -567,7 +611,7 @@ aside { display: flex; flex-direction: column; gap: 14px; }
   function sync() {
     const sel = $('printer');
     if (!sel.options.length) for (const [v, { label }] of Object.entries(PRINTERS)) sel.add(new Option(label, v));
-    sel.value = st.printer; $('fit').value = st.fit; $('binding').value = st.binding; $('paper').value = st.paper; $('backFill').value = st.backFill;
+    sel.value = st.printer; $('pageSize').value = st.size; $('sizeMode').value = st.sizeMode; $('sizeModeField').classList.toggle('hidden', st.size === 'keep'); $('sizeHint').textContent = st.size === 'keep' ? '' : 'Every page is resized to this page size before margins and bleed are added. Wording is kept inside the printer\'s margins.'; $('fit').value = st.fit; $('binding').value = st.binding; $('paper').value = st.paper; $('backFill').value = st.backFill;
     $('firstIsCover').checked = st.firstIsCover; $('lastIsBack').checked = st.lastIsBack; $('guides').checked = st.guides; $('recolorCovers').checked = st.recolorCovers;
     for (const id of ['marginBind', 'marginEdge', 'marginTB']) $(id).value = st[id];
     $('customMargins').classList.toggle('hidden', st.printer !== 'custom');
@@ -619,6 +663,8 @@ aside { display: flex; flex-direction: column; gap: 14px; }
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); openFile(e.dataTransfer.files[0]); };
   for (const id of ['printer', 'fit', 'binding', 'paper', 'backFill']) $(id).onchange = (e) => { st[id] = e.target.value; refresh(); };
+  $('pageSize').onchange = (e) => { st.size = e.target.value; applySize(); refresh(); };
+  $('sizeMode').onchange = (e) => { st.sizeMode = e.target.value; applySize(); refresh(); };
   for (const id of ['firstIsCover', 'lastIsBack', 'guides']) $(id).onchange = (e) => { st[id] = e.target.checked; if (id !== 'guides') { page = 0; spread = 0; } refresh(); };
   [['marginBind', .25, 1.25], ['marginEdge', .125, 1], ['marginTB', .125, 1], ['spineIn', 0, 3], ['coverBleedIn', .125, 1.5]].forEach(([id, lo, hi]) => {
     $(id).onchange = (e) => { if (e.target.readOnly) return; const v = Number(e.target.value); st[id] = Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : DEF[id])); refresh(); };

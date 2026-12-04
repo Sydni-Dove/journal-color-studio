@@ -9,3 +9,7 @@ export function useFeeler(): FeelerPack {
   if (!pack) throw new Error("The Feeler Journal pages need the pack (FeelerPackContext).");
   return pack;
 }
+
+/** The theme the pages are drawn with (none = the journal as designed). */
+export const FeelerThemeContext = createContext<import("../../presets/feelerJournal/theme").FeelerTheme | null>(null);
+export const useFeelerTheme = () => useContext(FeelerThemeContext);

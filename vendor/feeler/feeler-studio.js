@@ -1,0 +1,393 @@
+/*
+ * THE FEELER JOURNAL in Journal Color Studio.
+ *
+ * Adds "The Feeler Journal" to the journal list. Its pages are drawn by the same renderer Product Studio prints
+ * (vendor/feeler/feeler-embed.js, built from product-studio/src), so there is one journal generator, not two.
+ *
+ * Private by design: the journal's words and art are Sydni's and this repository is public. They arrive as the pack
+ * (feeler-journal-pack.json), which the maker adds once per device. It is kept only in this browser's IndexedDB
+ * (large images included) and can be backed up to a file. Nothing of it is in the repository or the build.
+ *
+ * Nothing of Journal Color Studio's own journals is touched: choosing Feeler swaps the controls and the preview;
+ * choosing any other journal swaps them back.
+ */
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const h = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    return e;
+  };
+  const BASE = (() => { const s = document.currentScript; return s ? s.src.replace(/[^/]*$/, '') : 'vendor/feeler/'; })();
+
+  // ───────────── private storage: IndexedDB (the pack has multi-megabyte images, so not localStorage) ─────────────
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open('dove-jcs-feeler', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const kv = async (mode, fn) => { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
+  const kvGet = (k) => kv('readonly', (s) => s.get(k));
+  const kvSet = (k, v) => kv('readwrite', (s) => s.put(v, k));
+  const kvDel = (k) => kv('readwrite', (s) => s.delete(k));
+
+  // ───────────── state ─────────────
+  const DEFAULT_SETTINGS = { interior: '8x10', cover: '8.5x11', entries: 1, interiorGuide: false, colors: 'plum', corners: 'plum' };
+  const emptyLook = () => ({ colors: {}, lineOpacity: null, corner: { source: 'pack', scale: 1, dx: 0, dy: 0, opacity: 1, top: null, bottom: null, map: {} }, cover: { custom: null, map: {} } });
+  const S = { active: false, pack: null, settings: { ...DEFAULT_SETTINGS }, look: emptyLook(), variations: [], activeVar: null, spread: 0, ready: false, art: { cornerTop: null, cornerBottom: null, cover: null } };
+  let FE = null;                                   // the embedded renderer
+  let views = [];                                  // the views drawing the current spread
+  const persist = () => kvSet('studio', { active: S.active, settings: S.settings, look: S.look, variations: S.variations, activeVar: S.activeVar }).catch(() => {});
+
+  // ───────────── loading the renderer (only when Feeler is first opened) ─────────────
+  let loading = null;
+  function loadEmbed() {
+    if (FE) return Promise.resolve();
+    return (loading ||= new Promise((res, rej) => {
+      document.head.append(h('link', { rel: 'stylesheet', href: BASE + 'feeler-embed.css' }));
+      document.head.append(h('script', { src: BASE + 'feeler-embed.js', onload: () => { FE = window.FeelerEmbed; res(); }, onerror: () => rej(new Error('The Feeler Journal pages could not load.')) }));
+    }));
+  }
+
+  // ───────────── the theme the pages are drawn with, from the look ─────────────
+  const designed = () => FE.DESIGNED[S.settings.colors === 'original' ? 'original' : 'plum'];
+  const roleValue = (key) => S.look.colors[key] || designed()[key];
+  function theme() {
+    const t = { colors: { ...S.look.colors }, corners: {}, cover: {} };
+    if (S.look.lineOpacity != null) t.lineOpacity = S.look.lineOpacity;
+    const c = S.look.corner;
+    if (c.scale !== 1) t.corners.scale = c.scale;
+    if (c.dx) t.corners.dx = c.dx;
+    if (c.dy) t.corners.dy = c.dy;
+    if (c.opacity < 1) t.corners.opacity = c.opacity;
+    if (S.art.cornerTop) t.corners.top = S.art.cornerTop.url;
+    if (S.art.cornerBottom) t.corners.bottom = S.art.cornerBottom.url;
+    if (S.art.cover) t.cover.image = S.art.cover.url;
+    if (!Object.keys(t.corners).length) delete t.corners;
+    if (!Object.keys(t.cover).length) delete t.cover;
+    return t;
+  }
+  // "Original wine" corner art is a pack choice; the studio's color mode follows it.
+  const cornerBase = (which) => {
+    const im = S.pack.images, c = S.look.corner;
+    if (c.source === 'custom' && c[which]) return c[which];
+    if (c.source === 'original' && im[which === 'top' ? 'cornerTopOriginal' : 'cornerBottomOriginal']) return im[which === 'top' ? 'cornerTopOriginal' : 'cornerBottomOriginal'];
+    return im[which === 'top' ? 'cornerTop' : 'cornerBottom'];
+  };
+  const coverBase = () => S.look.cover.custom || S.pack.images.cover;
+
+  // ───────────── recoloring art with Journal Color Studio's own engine (color-core.js) ─────────────
+  const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That image could not be read.')); i.src = src; });
+  const famCache = new Map();
+  async function families(src) {
+    if (famCache.has(src)) return famCache.get(src);
+    const CC = window.ColorCore, im = await loadImg(src), k = Math.min(1, 420 / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height).data, px = [];
+    for (let j = 0; j < d.length; j += 4 * 5) if (d[j + 3] > 200) px.push(CC.rgb2lab(d[j], d[j + 1], d[j + 2]));
+    const f = CC.findFamilies(px); famCache.set(src, f); return f;
+  }
+  async function recolored(src, map) {
+    const changed = Object.keys(map).filter((k) => map[k] && map[k].toUpperCase() !== k.toUpperCase());
+    if (!changed.length) return null;
+    const CC = window.ColorCore, fams = await families(src), im = await loadImg(src);
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
+    const targets = CC.familyTargets(fams, map);
+    if (!Object.keys(targets).length) return null;
+    const out = CC.toneTransfer(c, c.width, c.height, CC.familiesPreset(fams), targets, false, { lut: true, noCache: true });
+    const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
+    return { url: URL.createObjectURL(blob) };
+  }
+  // Rebuilds the three art images the pages use from the pack (or the maker's own art) and the maker's color picks.
+  async function buildArt() {
+    S.settings.corners = S.look.corner.source === 'original' ? 'original' : 'plum';   // which supplied corner set the pages use when no art of the maker's overrides it
+    for (const k of Object.keys(S.art)) if (S.art[k]) URL.revokeObjectURL(S.art[k].url);
+    S.art = { cornerTop: null, cornerBottom: null, cover: null };
+    if (!S.pack) return;
+    const c = S.look.corner;
+    const pair = async (which, key) => {
+      const base = cornerBase(which), map = c.map || {};
+      const r = await recolored(base, map);
+      if (r) S.art[key] = r;
+      else if (c.source === 'custom' && c[which]) S.art[key] = { url: base, plain: true };
+    };
+    await pair('top', 'cornerTop'); await pair('bottom', 'cornerBottom');
+    const r = await recolored(coverBase(), S.look.cover.map || {});
+    if (r) S.art.cover = r; else if (S.look.cover.custom) S.art.cover = { url: S.look.cover.custom, plain: true };
+  }
+
+  // ───────────── drawing ─────────────
+  const pages = () => FE.feelerPages(S.settings);
+  const spreads = () => { const p = pages(), out = [[p[0]]]; for (let i = 1; i < p.length; i += 2) out.push(p.slice(i, i + 2)); return out; };
+  function clearViews() { views.forEach((v) => { try { v.destroy(); } catch (e) { /* gone */ } }); views = []; }
+  function drawSpread() {
+    const ws = $('#feelerSpread'); if (!ws || !S.pack || !FE) return;
+    clearViews(); ws.replaceChildren();
+    const all = spreads(); S.spread = Math.max(0, Math.min(S.spread, all.length - 1));
+    const sp = all[S.spread], size = (p) => FE.SIZES[p.kind === 'cover' ? S.settings.cover : S.settings.interior];
+    const avail = Math.max(280, ($('#feelerWs .fj-stage') || ws).clientWidth - 24), tallest = Math.max(...sp.map((p) => size(p).h)), totalW = sp.reduce((a, p) => a + size(p).w, 0);
+    const k = Math.min(avail / (totalW * 96 + 4), Math.max(300, window.innerHeight - 260) / (tallest * 96), 1.2);
+    sp.sort((a, b) => a.pdf - b.pdf).forEach((p) => {
+      const sz = size(p), outer = h('div', { class: 'fj-scaled-host', style: `width:${sz.w * 96 * k}px;height:${sz.h * 96 * k}px;overflow:hidden;flex:none;box-shadow:0 1px 8px rgba(0,0,0,.25)` });
+      const inner = h('div', { style: `width:${sz.w * 96}px;height:${sz.h * 96}px;transform:scale(${k});transform-origin:0 0` });
+      outer.append(inner); ws.append(outer);
+      const v = FE.createView(inner); views.push(v);
+      v.render({ pack: S.pack, settings: S.settings, theme: theme(), pages: [p] });
+    });
+    $('#feelerSpreadLabel').textContent = sp.length === 1 ? `Page ${sp[0].pdf} of ${pages().length}` : `Pages ${sp[0].pdf}–${sp[1].pdf} of ${pages().length}`;
+    $('#feelerPageJump').value = String(S.spread);
+  }
+  let drawTimer = 0;
+  const redraw = (soon) => { clearTimeout(drawTimer); drawTimer = setTimeout(drawSpread, soon ? 30 : 0); };
+  async function refresh(rebuildArt = true) {
+    if (!S.pack) return;
+    if (rebuildArt) { try { await buildArt(); } catch (e) { toast(e.message); } }
+    buildPanels(); drawSpread(); persist();
+  }
+
+  // ───────────── small helpers ─────────────
+  const toast = (m) => { const t = $('#toast'); if (!t) return; t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 4200); };
+  const download = (name, text, type = 'application/json') => { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  const fileText = (f) => f.text();
+  const fileDataUrl = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('That file could not be read.')); r.readAsDataURL(f); });
+  const sel = (label, value, options, on) => h('label', { class: 'field' }, h('span', {}, label), (() => { const s = h('select', { onchange: (e) => on(e.target.value) }, options.map(([v, t]) => h('option', { value: v, ...(String(v) === String(value) ? { selected: true } : {}) }, t))); return s; })());
+  const slider = (label, value, min, max, step, fmt, on) => { const out = h('b', {}, fmt(value)); return h('label', { class: 'slider' }, h('span', {}, label, out), h('input', { type: 'range', min, max, step, value, oninput: (e) => { out.textContent = fmt(Number(e.target.value)); on(Number(e.target.value), false); }, onchange: (e) => on(Number(e.target.value), true) })); };
+
+  // ───────────── panels (JCS's own stage / card / role / slider styling) ─────────────
+  const stageBody = (id) => $(`#stage-${id}`);
+  function buildPanels() {
+    if (!S.pack || !FE) return;
+    const content = S.pack.content;
+    // 02 · Journal (pack, size, pages)
+    stageBody('feeler-journal').replaceChildren(h('div', { class: 'card' },
+      h('h2', {}, 'The Feeler Journal ', h('span', {}, 'pack, size and pages')),
+      h('p', { class: 'fj-note' }, `${content.BRAND.title.join(' ')} · ${pages().length} pages. Its words and art are kept in this browser only.`),
+      sel('Interior page size', S.settings.interior, Object.entries(FE.SIZES).map(([k, v]) => [k, v.label]), (v) => { S.settings.interior = v; refresh(false); }),
+      sel('Cover size', S.settings.cover, Object.entries(FE.SIZES).map(([k, v]) => [k, v.label]), (v) => { S.settings.cover = v; refresh(false); }),
+      sel('Guided entries', S.settings.entries, FE.ENTRY_OPTIONS.map((n) => [n, n === 1 ? '1 (the prototype)' : `${n} entries`]), (v) => { S.settings.entries = Number(v); S.spread = Math.min(S.spread, spreads().length - 1); refresh(false); }),
+      h('label', { class: 'role' }, h('label', {}, h('input', { type: 'checkbox', ...(S.settings.interiorGuide ? { checked: true } : {}), onchange: (e) => { S.settings.interiorGuide = e.target.checked; refresh(false); } }), h('span', {}, 'Include the Interior Guide page', h('small', {}, 'For review only; leave it out of the printed journal'))))),
+      h('div', { class: 'card' }, h('h2', {}, 'The pack ', h('span', {}, 'your words and art')),
+        h('p', { class: 'fj-note' }, 'Kept privately in this browser, never in the repository or the website. Back it up to a file to move it to another device.'),
+        h('div', { class: 'fj-row' },
+          h('button', { class: 'btn', onclick: () => download('feeler-journal-pack.json', JSON.stringify(S.pack)) }, 'Back up the pack'),
+          h('label', { class: 'btn fj-file' }, 'Replace the pack…', h('input', { type: 'file', accept: 'application/json', hidden: true, onchange: (e) => addPack(e.target.files[0]) })),
+          h('button', { class: 'btn', onclick: removePack }, 'Remove it from this device'))));
+
+    // 03 · Color
+    const groups = [];
+    FE.COLOR_ROLES.forEach((r) => { let g = groups.find((x) => x.name === r.group); if (!g) groups.push(g = { name: r.group, roles: [] }); g.roles.push(r); });
+    const colorsCard = h('div', { class: 'card' }, h('h2', {}, 'Color ', h('span', {}, 'each one on its own')),
+      h('div', { class: 'pal-quick' },
+        h('button', { class: 'btn' + (!hasLook() && S.settings.colors === 'plum' && S.look.corner.source !== 'original' ? ' active' : ''), onclick: () => resetAll('plum') }, h('span', { class: 'swatch-row' }, ...['#2E1335', '#DF971D', '#E1DDE2', '#FDFDFD'].map((c) => h('i', { style: `background:${c}` }))), h('span', {}, h('strong', {}, 'Original design'), h('small', {}, 'The journal as designed: deep plum'))),
+        h('button', { class: 'btn' + (S.settings.colors === 'original' && !hasLook() ? ' active' : ''), onclick: () => resetAll('original') }, h('span', { class: 'swatch-row' }, ...['#6D1226', '#DF971D', '#F6E6E5', '#FDFDFD'].map((c) => h('i', { style: `background:${c}` }))), h('span', {}, h('strong', {}, 'First prototype'), h('small', {}, 'The original wine colors and wine corners')))));
+    groups.forEach((g) => {
+      colorsCard.append(h('div', { class: 'pal-group' }, g.name));
+      g.roles.forEach((r) => {
+        const changed = !!S.look.colors[r.key];
+        const input = h('input', { type: 'color', value: roleValue(r.key).toLowerCase(), 'aria-label': r.label, oninput: (e) => { S.look.colors[r.key] = e.target.value.toUpperCase(); redraw(true); }, onchange: () => { refresh(false); } });
+        colorsCard.append(h('div', { class: 'role' }, h('label', {}, h('span', {}, r.label, h('small', {}, r.hint))), h('span', { class: 'fj-roleact' }, changed ? h('button', { class: 'reset', title: 'Back to the designed color', 'aria-label': `Reset ${r.label}`, onclick: () => { delete S.look.colors[r.key]; refresh(false); } }, '↺') : null, input)));
+      });
+    });
+    colorsCard.append(slider('Writing line strength', S.look.lineOpacity ?? FE.DESIGNED_LINE_OPACITY, 0.1, 1, 0.01, (v) => Math.round(v * 100) + '%', (v, done) => { S.look.lineOpacity = v; if (done) refresh(false); else redraw(true); }));
+    stageBody('feeler-color').replaceChildren(colorsCard);
+
+    // 04 · Artwork
+    const hasOrig = !!S.pack.images.cornerTopOriginal;
+    const c = S.look.corner;
+    const artCard = h('div', { class: 'card' }, h('h2', {}, 'Corner artwork ', h('span', {}, 'the watercolor on the interior pages')),
+      h('div', { class: 'seg' },
+        h('button', { class: c.source === 'pack' ? 'active' : '', onclick: () => { c.source = 'pack'; c.map = {}; refresh(); } }, h('strong', {}, 'Cover purple'), h('small', {}, 'As supplied')),
+        hasOrig ? h('button', { class: c.source === 'original' ? 'active' : '', onclick: () => { c.source = 'original'; c.map = {}; refresh(); } }, h('strong', {}, 'Original wine'), h('small', {}, 'First prototype')) : null,
+        h('button', { class: c.source === 'custom' ? 'active' : '', onclick: () => $('#feelerCornerFile').click() }, h('strong', {}, 'Your own'), h('small', {}, 'Replace the art…'))),
+      h('input', { id: 'feelerCornerFile', type: 'file', accept: 'image/png,image/webp', multiple: true, hidden: true, onchange: (e) => replaceCorners([...e.target.files]) }),
+      h('p', { class: 'fj-note' }, 'To use your own corners choose a transparent PNG for the top corner (and, optionally, a second for the bottom). One file is used for both.'),
+      slider('Size', c.scale, 0.4, 2, 0.05, (v) => Math.round(v * 100) + '%', (v, done) => { c.scale = v; if (done) refresh(false); else redraw(true); }),
+      slider('Move in from the side', c.dx, 0, 2, 0.05, (v) => v.toFixed(2) + ' in', (v, done) => { c.dx = v; if (done) refresh(false); else redraw(true); }),
+      slider('Move down from the top and up from the bottom', c.dy, 0, 2, 0.05, (v) => v.toFixed(2) + ' in', (v, done) => { c.dy = v; if (done) refresh(false); else redraw(true); }),
+      slider('Strength', c.opacity, 0, 1, 0.01, (v) => Math.round(v * 100) + '%', (v, done) => { c.opacity = v; if (done) refresh(false); else redraw(true); }),
+      h('div', { id: 'feelerCornerColors' }));
+    const coverCard = h('div', { class: 'card' }, h('h2', {}, 'Cover artwork ', h('span', {}, 'independent of the interior')),
+      h('div', { class: 'fj-row' },
+        h('label', { class: 'btn fj-file' }, 'Replace the cover…', h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: (e) => replaceCover(e.target.files[0]) })),
+        S.look.cover.custom ? h('button', { class: 'btn', onclick: () => { S.look.cover.custom = null; S.look.cover.map = {}; refresh(); } }, 'Use the supplied cover') : null),
+      h('p', { class: 'fj-note' }, 'The cover fills the cover size, centered and trimmed, never stretched.'),
+      h('div', { id: 'feelerCoverColors' }));
+    stageBody('feeler-art').replaceChildren(artCard, coverCard);
+    colorPickers('#feelerCornerColors', cornerBase('top'), c.map, 'Recolor the corner art', () => refresh());
+    colorPickers('#feelerCoverColors', coverBase(), S.look.cover.map, 'Recolor the cover', () => refresh());
+
+    // 05 · Variations
+    const nameBox = h('input', { type: 'text', placeholder: 'Name this look, e.g. Sage and gold', maxlength: 60 });
+    const list = h('div', { class: 'pal-quick' });
+    S.variations.forEach((v) => list.append(h('div', { class: 'role fj-var' + (S.activeVar === v.id ? ' on' : '') },
+      h('label', {}, h('span', {}, h('strong', {}, v.name), h('small', {}, S.activeVar === v.id ? 'In use' : new Date(v.saved).toLocaleDateString()))),
+      h('span', { class: 'fj-roleact' }, h('button', { class: 'reset', onclick: () => openVariation(v.id) }, 'Open'), h('button', { class: 'reset', onclick: () => { v.look = structuredClone(S.look); v.settings = { colors: S.settings.colors, interior: S.settings.interior, cover: S.settings.cover }; v.saved = Date.now(); S.activeVar = v.id; persist(); buildPanels(); toast(`“${v.name}” updated`); } }, 'Update'), h('button', { class: 'reset', onclick: () => { if (confirm(`Delete “${v.name}”? The journal's content is not affected.`)) { S.variations = S.variations.filter((x) => x.id !== v.id); if (S.activeVar === v.id) S.activeVar = null; persist(); buildPanels(); } } }, 'Delete')))));
+    stageBody('feeler-vars').replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Color variations ', h('span', {}, 'saved looks of this one journal')),
+      h('p', { class: 'fj-note' }, 'A variation remembers only the colors, art choices and sizes. The journal\'s words are never copied or changed.'),
+      list.children.length ? list : h('p', { class: 'fj-note' }, 'No saved looks yet.'),
+      h('div', { class: 'field' }, nameBox),
+      h('div', { class: 'fj-row' }, h('button', { class: 'btn primary', onclick: () => saveVariation(nameBox.value) }, 'Save as a new variation'), h('button', { class: 'btn', onclick: () => resetAll('plum') }, 'Back to the original design'))),
+      h('div', { class: 'card' }, h('h2', {}, 'Back up your looks'),
+        h('div', { class: 'fj-row' }, h('button', { class: 'btn', onclick: backupVariations }, 'Back up variations'),
+          h('label', { class: 'btn fj-file' }, 'Restore…', h('input', { type: 'file', accept: 'application/json', hidden: true, onchange: (e) => restoreVariations(e.target.files[0]) })))));
+
+    // 06 · Print
+    stageBody('feeler-print').replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Print ', h('span', {}, 'exactly what the preview shows')),
+      h('p', { class: 'fj-note' }, 'These print from the same pages as the preview. In the print window choose Save as PDF, and keep margins at None and background graphics on.'),
+      h('div', { class: 'fj-row' }, h('button', { class: 'btn primary', onclick: () => printJournal('interior') }, 'Print the interior'), h('button', { class: 'btn primary', onclick: () => printJournal('cover') }, 'Print the cover'))));
+  }
+  const hasLook = () => Object.keys(S.look.colors).length || S.look.lineOpacity != null || S.look.corner.source === 'custom' || S.look.corner.scale !== 1 || S.look.corner.dx || S.look.corner.dy || S.look.corner.opacity < 1 || Object.keys(S.look.corner.map).length || S.look.cover.custom || Object.keys(S.look.cover.map).length;
+
+  // The art's own main colors, each with a picker (the same way Print Prep recolors a journal).
+  async function colorPickers(sel, src, map, title, done) {
+    const box = $(sel); if (!box) return;
+    box.replaceChildren(h('div', { class: 'pal-group' }, title), h('p', { class: 'fj-note' }, 'Finding its colors…'));
+    let fams; try { fams = await families(src); } catch (e) { box.replaceChildren(); return; }
+    if (!$(sel)) return;
+    const wrap = h('div', {}, h('div', { class: 'pal-group' }, title, Object.keys(map).length ? h('button', { class: 'reset', style: 'margin-left:auto', onclick: () => { Object.keys(map).forEach((k) => delete map[k]); done(); } }, '↺ all') : null));
+    fams.forEach((f) => {
+      const to = (map[f.hex] || f.hex).toLowerCase();
+      wrap.append(h('div', { class: 'role' }, h('label', {}, h('i', { class: 'fj-chip', style: `background:${f.hex}` }), h('span', {}, f.hex, h('small', {}, `${f.share >= 0.01 ? Math.round(f.share * 100) : '<1'}% of the art`))),
+        h('input', { type: 'color', value: to, 'aria-label': `New color for ${f.hex}`, onchange: (e) => { map[f.hex] = e.target.value.toUpperCase(); done(); } })));
+    });
+    box.replaceChildren(wrap);
+  }
+
+  // ───────────── actions ─────────────
+  async function replaceCorners(files) {
+    if (!files.length) return;
+    try {
+      const a = await fileDataUrl(files[0]), b = files[1] ? await fileDataUrl(files[1]) : null;
+      S.look.corner.source = 'custom'; S.look.corner.top = a; S.look.corner.bottom = b || a; S.look.corner.map = {};
+      await refresh(); toast('Your corner art is in place');
+    } catch (e) { toast(e.message); }
+  }
+  async function replaceCover(f) {
+    if (!f) return;
+    try { S.look.cover.custom = await fileDataUrl(f); S.look.cover.map = {}; await refresh(); toast('Your cover art is in place'); } catch (e) { toast(e.message); }
+  }
+  async function resetAll(colors) {
+    S.look = emptyLook(); S.settings.colors = colors; S.look.corner.source = colors === 'original' && S.pack.images.cornerTopOriginal ? 'original' : 'pack'; S.activeVar = null;
+    await refresh(); toast(colors === 'original' ? 'The first prototype\'s colors' : 'Back to the original design');
+  }
+  async function saveVariation(name) {
+    name = (name || '').trim() || `Look ${S.variations.length + 1}`;
+    const v = { id: 'v' + Date.now().toString(36), name, saved: Date.now(), look: structuredClone(S.look), settings: { colors: S.settings.colors, interior: S.settings.interior, cover: S.settings.cover } };
+    S.variations.push(v); S.activeVar = v.id; await persist(); buildPanels(); toast(`Saved “${name}”`);
+  }
+  async function openVariation(id) {
+    const v = S.variations.find((x) => x.id === id); if (!v) return;
+    S.look = structuredClone(v.look); Object.assign(S.settings, v.settings || {}); S.activeVar = id; await refresh(); toast(`Opened “${v.name}”`);
+  }
+  function backupVariations() { download('feeler-journal-looks.json', JSON.stringify({ kind: 'feeler-journal-looks', version: 1, saved: new Date().toISOString(), variations: S.variations, current: { look: S.look, settings: S.settings } })); }
+  async function restoreVariations(f) {
+    if (!f) return;
+    try {
+      const d = JSON.parse(await fileText(f));
+      if (d.kind !== 'feeler-journal-looks' || !Array.isArray(d.variations)) throw new Error('That file is not a Feeler Journal looks backup.');
+      const have = new Set(S.variations.map((v) => v.id)); let n = 0;
+      d.variations.forEach((v) => { if (v && v.id && v.look && !have.has(v.id)) { S.variations.push(v); n++; } });
+      await persist(); buildPanels(); toast(`${n} look${n === 1 ? '' : 's'} restored`);
+    } catch (e) { toast(e.message || 'That file could not be read.'); }
+  }
+  async function addPack(f) {
+    if (!f) return;
+    try {
+      await loadEmbed();
+      const pack = FE.parsePack(await fileText(f));
+      await kvSet('pack', pack); S.pack = pack; S.spread = 0; famCache.clear();
+      await buildArt(); showWorkspace(); persist(); toast('The Feeler Journal is ready');
+    } catch (e) { toast(e.message || 'That file could not be read.'); }
+  }
+  async function removePack() {
+    if (!confirm('Remove the Feeler Journal pack from this device? Keep a backup file first: its words and art are only stored here. Your saved looks stay.')) return;
+    await kvDel('pack'); S.pack = null; clearViews(); showWorkspace(); toast('The pack was removed from this device');
+  }
+
+  // ───────────── printing: the same pages, one per sheet ─────────────
+  async function printJournal(which) {
+    if (!S.pack) return;
+    await buildArt();
+    const all = pages(), list = which === 'cover' ? all.filter((p) => p.kind === 'cover') : all.filter((p) => p.kind !== 'cover');
+    const size = FE.SIZES[which === 'cover' ? S.settings.cover : S.settings.interior];
+    const root = h('div', { class: 'fj-print-root', id: 'feelerPrintRoot' }), style = h('style', { id: 'feelerPrintStyle' }, `@page { size: ${size.w}in ${size.h}in; margin: 0; } @media print { html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; } }`);
+    document.body.append(root, style);
+    const view = FE.createView(root); view.render({ pack: S.pack, settings: S.settings, theme: theme(), pages: list });
+    document.body.classList.add('fj-printing');
+    const done = () => { document.body.classList.remove('fj-printing'); try { view.destroy(); } catch (e) { /* gone */ } root.remove(); style.remove(); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; await Promise.all([...root.querySelectorAll('img')].map((i) => (i.complete ? 1 : i.decode().catch(() => 0)))); } catch (e) { /* print anyway */ }
+    window.print();
+  }
+  window.FeelerStudioPrint = printJournal;
+
+  // ───────────── the workspace and mode switching ─────────────
+  function showWorkspace() {
+    const ws = $('#feelerWs'); if (!ws) return;
+    const stage = $('.fj-stage', ws); stage.replaceChildren();
+    if (!S.pack) {
+      stage.append(h('div', { class: 'empty fj-empty' }, h('h3', {}, 'Add The Feeler Journal'),
+        h('p', {}, 'Choose your pack file (feeler-journal-pack.json). It holds the journal\'s words and art, and stays in this browser only: it is never uploaded or put in the website.'),
+        h('label', { class: 'btn primary fj-file' }, 'Choose the pack file', h('input', { type: 'file', accept: 'application/json', hidden: true, onchange: (e) => addPack(e.target.files[0]) }))));
+      stageBody('feeler-journal').replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'The Feeler Journal'), h('p', { class: 'fj-note' }, 'Add your pack to begin. Sizes, colors, artwork and variations appear once it is in.')));
+      ['feeler-color', 'feeler-art', 'feeler-vars', 'feeler-print'].forEach((id) => stageBody(id).replaceChildren(h('p', { class: 'fj-note' }, 'Add the pack first.')));
+      $('#feelerBar').hidden = true;
+      return;
+    }
+    $('#feelerBar').hidden = false;
+    stage.append(h('div', { id: 'feelerSpread', class: 'fj-spread-row' }));
+    const jump = $('#feelerPageJump'); jump.replaceChildren();
+    spreads().forEach((sp, i) => jump.append(h('option', { value: i }, sp.length === 1 ? `Page ${sp[0].pdf}: ${label(sp[0])}` : `Pages ${sp[0].pdf}–${sp[1].pdf}: ${label(sp[0])}`)));
+    buildPanels(); drawSpread();
+  }
+  const label = (p) => ({ cover: 'Cover', blank: 'Blank', title: 'Title page', interiorGuide: 'Interior Guide', foundations: 'Foundations', teaching: 'Teaching', howToUse: 'How to use', guidelines: 'Guidelines', divider: 'Divider', sampleStory: 'Sample', sampleContinued: 'Sample', entryReview: 'Entry review', whereIAmNow: 'Where I am now', tracker: 'Tracker', seasonSummary: 'Season summary', entry: 'Guided entry', patterns: 'Patterns', template: 'Template' }[p.kind] || p.kind);
+
+  async function activate(on, remember = true) {
+    S.active = on; document.body.classList.toggle('feeler-mode', on);
+    if (!on) { clearViews(); if (remember) persist(); return; }
+    try { await loadEmbed(); } catch (e) { toast(e.message); }
+    if (S.pack) { try { await buildArt(); } catch (e) { toast(e.message); } }
+    showWorkspace(); if (remember) persist();
+    // Open the Journal stage with the others hidden.
+    const first = $('aside .stage[data-stage="feeler-journal"]'); if (first && !$('aside .stage.open')) first.querySelector('.stage-toggle').click();
+  }
+
+  function mount() {
+    const journal = $('#journal'); if (!journal || $('#feelerWs')) return;
+    journal.append(h('option', { value: 'feeler' }, 'The Feeler Journal'));
+    // While Feeler is open the select reports "feeler" and ignores the studio's own re-syncs (which would put the old journal back).
+    const proto = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(journal, 'value', { get() { return S.active ? 'feeler' : proto.get.call(this); }, set(v) { if (!S.active) proto.set.call(this, v); } });
+    journal.addEventListener('change', () => { const v = proto.get.call(journal); if (v === 'feeler') activate(true); else if (S.active) activate(false); });
+    // Choosing Feeler must not reach the studio's own handler (it only knows its own journals).
+    journal.addEventListener('change', (e) => { if (proto.get.call(journal) === 'feeler') e.stopImmediatePropagation(); }, { capture: false });
+    // Stages (the studio's own accordion picks these up).
+    const names = [['feeler-journal', '02', 'Feeler', 'Pack, size and pages'], ['feeler-color', '03', 'Color', 'Every color on its own'], ['feeler-art', '04', 'Artwork', 'Corners and cover'], ['feeler-vars', '05', 'Variations', 'Save looks, reset'], ['feeler-print', '06', 'Print', 'PDF of what you see']];
+    const anchor = $('aside .stage[data-stage="journal"]');
+    let after = anchor;
+    names.forEach(([id, num, name, sub]) => {
+      const sec = h('section', { class: 'stage fj-stage-sec', 'data-stage': id },
+        h('button', { class: 'stage-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': `stage-${id}` }, h('span', { class: 'stage-num' }, num), h('span', { class: 'stage-title' }, h('span', { class: 'stage-name' }, name), h('span', { class: 'stage-sub' }, sub)), h('span', { class: 'stage-chev', 'aria-hidden': 'true' })),
+        h('div', { class: 'stage-body', id: `stage-${id}` }));
+      after.after(sec); after = sec;
+    });
+    // The workspace (the studio's own canvas stays where it is, hidden in Feeler mode).
+    const ws = $('.workspace');
+    ws.append(h('div', { id: 'feelerWs', class: 'fj-ws' },
+      h('div', { class: 'workbar', id: 'feelerBar', hidden: true }, h('div', {}, h('strong', { id: 'feelerSpreadLabel' }, 'The Feeler Journal')),
+        h('div', { class: 'fj-nav' }, h('button', { class: 'btn', 'aria-label': 'Previous pages', onclick: () => { S.spread--; drawSpread(); } }, '‹'), h('select', { id: 'feelerPageJump', 'aria-label': 'Go to', onchange: (e) => { S.spread = Number(e.target.value); drawSpread(); } }), h('button', { class: 'btn', 'aria-label': 'Next pages', onclick: () => { S.spread++; drawSpread(); } }, '›'))),
+      h('div', { class: 'fj-stage' })));
+    window.addEventListener('resize', () => { if (S.active && S.pack) redraw(true); });
+    // Restore: the pack, the look and whether Feeler was open.
+    Promise.all([kvGet('pack'), kvGet('studio')]).then(([pack, st]) => {
+      if (pack) S.pack = pack;
+      if (st) { Object.assign(S.settings, st.settings || {}); if (st.look) S.look = Object.assign(emptyLook(), st.look); S.variations = st.variations || []; S.activeVar = st.activeVar || null; }
+      S.ready = true;
+      if (st && st.active) { journal.value = 'feeler'; proto.set.call(journal, 'feeler'); activate(true, false); }
+    }).catch(() => { S.ready = true; });
+  }
+  window.FeelerStudio = { state: S, theme: () => theme(), activate, addPack, printJournal, spreads: () => (FE && S.pack ? spreads() : []) };
+  // This script sits after the studio's markup and before its own script, so Feeler's listener is registered first.
+  mount();
+})();

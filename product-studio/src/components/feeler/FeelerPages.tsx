@@ -10,7 +10,8 @@ import {
   type FeelerPage, type FeelerSection, type FeelerSettings, type FeelerSizeId,
 } from "../../presets/feelerJournal/plan";
 import type { FeelerTemplateId } from "../../presets/feelerJournal/pack";
-import { useFeeler } from "./FeelerPackContext";
+import { themeStyle } from "../../presets/feelerJournal/theme";
+import { useFeeler, useFeelerTheme } from "./FeelerPackContext";
 import "./feeler.css";
 
 const inch = (n: number) => `${n}in`;
@@ -101,26 +102,32 @@ type FrameProps = { page: FeelerPage; settings: FeelerSettings; head?: string; c
 /** One interior page: corners, running head, body, footer with page number (outer) and Entry No. (binding side). */
 export function Frame({ page, settings, head, children, corners = "normal", column }: FrameProps) {
   const { content: C, images } = useFeeler();
+  const theme = useFeelerTheme();
   const g = pageGeometry(settings.interior, page.side);
   // The corner art: the cover's purple, or the original wine watercolor (packs made before Dec 4 carry only one set).
   const corners_ = settings.corners === "original" && images.cornerTopOriginal && images.cornerBottomOriginal
     ? { top: images.cornerTopOriginal, bottom: images.cornerBottomOriginal }
     : { top: images.cornerTop, bottom: images.cornerBottom };
+  // A theme can replace the art, scale it, move it in from its corner and fade it; with none, the art is exactly as designed.
+  const ct = theme?.corners;
+  const cornerSrc = { top: ct?.top ?? corners_.top, bottom: ct?.bottom ?? corners_.bottom };
+  const cScale = ct?.scale ?? 1, cdx = ct?.dx ?? 0, cdy = ct?.dy ?? 0;
+  const cFade = ct?.opacity !== undefined && ct.opacity < 1 ? { opacity: ct.opacity } : {};
   const right = page.side === "right";
   const big = corners === "title";
-  const topW = big ? 3.6 : 2.1, botW = big ? 2.3 : 1.4;
+  const topW = (big ? 3.6 : 2.1) * cScale, botW = (big ? 2.3 : 1.4) * cScale;
   const bandY = g.top, footY = g.h - g.top - FEELER_BANDS.foot;
   const outerX = right ? g.left + g.blockW : g.left;
   const bindingX = right ? g.left : g.left + g.blockW;
   const colW = FEELER_PROMPT_COL.width + FEELER_PROMPT_COL.gap;
   return (
-    <div className={`fj-page${settings.colors === "original" ? " fj-page--original" : ""}`} style={{ width: inch(g.w), height: inch(g.h) }} data-pdf={page.pdf} data-side={page.side} data-kind={page.kind} data-colors={settings.colors}>
+    <div className={`fj-page${settings.colors === "original" ? " fj-page--original" : ""}`} style={{ width: inch(g.w), height: inch(g.h), ...themeStyle(theme) }} data-pdf={page.pdf} data-side={page.side} data-kind={page.kind} data-colors={settings.colors}>
       {corners !== "none" && (
         <>
           {/* The top art sits at the art's top-left; mirrored to reach the outer top corner of a right-hand page. */}
-          <img className="fj-corner" src={corners_.top} alt="" style={{ width: inch(topW), top: 0, [right ? "right" : "left"]: 0, transform: right ? "scaleX(-1)" : undefined }} />
+          <img className="fj-corner" src={cornerSrc.top} alt="" style={{ width: inch(topW), top: cdy ? inch(cdy) : 0, [right ? "right" : "left"]: cdx ? inch(cdx) : 0, transform: right ? "scaleX(-1)" : undefined, ...cFade }} />
           {/* The bottom art sits at the art's bottom-right: as supplied on a right-hand page, mirrored on a left-hand page. */}
-          <img className="fj-corner" src={corners_.bottom} alt="" style={{ width: inch(botW), bottom: 0, [right ? "right" : "left"]: 0, transform: right ? undefined : "scaleX(-1)" }} />
+          <img className="fj-corner" src={cornerSrc.bottom} alt="" style={{ width: inch(botW), bottom: cdy ? inch(cdy) : 0, [right ? "right" : "left"]: cdx ? inch(cdx) : 0, transform: right ? undefined : "scaleX(-1)", ...cFade }} />
         </>
       )}
       {head && (
@@ -155,11 +162,12 @@ export function Frame({ page, settings, head, children, corners = "normal", colu
 
 export function CoverPage({ size }: { size: FeelerSizeId }) {
   const { images } = useFeeler();
+  const theme = useFeelerTheme();
   const { w, h } = FEELER_SIZES[size];
   // The supplied 8.5 × 11 in cover, used as it is; at other sizes it is centred and trimmed to fill (never stretched).
   return (
     <div className="fj-page" style={{ width: inch(w), height: inch(h) }} data-kind="cover">
-      <img src={images.cover} alt="The Feeler Journal cover" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+      <img src={theme?.cover?.image ?? images.cover} alt="The Feeler Journal cover" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
     </div>
   );
 }
@@ -273,7 +281,7 @@ function HowToUsePage(p: { page: FeelerPage; settings: FeelerSettings }) {
       <div style={{ display: "grid", gap: "0.1in" }}>
         {C.HOW_TO_USE.steps.map(([title, q, text], i) => (
           <div key={title} style={{ display: "grid", gridTemplateColumns: "0.34in 1fr", gap: "0.1in", alignItems: "start" }}>
-            <span style={{ width: "0.3in", height: "0.3in", borderRadius: "50%", background: "var(--ribbon)", color: "#fff", display: "grid", placeItems: "center", fontFamily: "FJ Playfair", fontStyle: "italic", fontSize: "11pt" }}>{i + 1}</span>
+            <span style={{ width: "0.3in", height: "0.3in", borderRadius: "50%", background: "var(--ribbon)", color: "var(--ribbon-text, #fff)", display: "grid", placeItems: "center", fontFamily: "FJ Playfair", fontStyle: "italic", fontSize: "11pt" }}>{i + 1}</span>
             <div>
               <p><span style={{ fontFamily: "FJ Playfair", fontWeight: 600, color: "var(--deep)", fontSize: "11pt" }}>{title}</span> <span style={{ fontFamily: "FJ Playfair", fontStyle: "italic", color: "var(--deep)" }}>{q}</span></p>
               <p style={{ fontSize: "8.8pt" }}>{text}</p>

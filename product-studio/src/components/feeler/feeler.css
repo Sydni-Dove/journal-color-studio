@@ -18,7 +18,7 @@
 .fj-page {
   --deep: #2E1335; --ribbon: #2E1335; --gold: #DF971D; --wash: #E1DDE2; --rowalt: #E1DDE2; --charcoal: #1B1717;
   --plum: #3B292A; --line: rgba(59, 41, 42, 0.45); --mauve: #9C8E9F; --ink: #1D2A5C; --row: 0.28125in;
-  position: relative; overflow: hidden; background: #FDFDFD; color: var(--charcoal);
+  position: relative; overflow: hidden; background: var(--page, #FDFDFD); color: var(--charcoal);
   font-family: "FJ Lora", Georgia, serif; font-size: 9.3pt; line-height: 1.55;
   box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact;
 }
@@ -42,7 +42,7 @@
 /* Page titles. */
 .fj-title { display: flex; align-items: center; justify-content: center; gap: 0.14in; }
 .fj-title__rule { width: 0.7in; height: 1.2pt; background: var(--gold); flex: none; }
-.fj-title__text { font-family: "FJ Great Vibes", cursive; font-size: 31pt; line-height: 1.15; color: var(--deep); text-align: center; }
+.fj-title__text { font-family: "FJ Great Vibes", cursive; font-size: 31pt; line-height: 1.15; color: var(--title, var(--deep)); text-align: center; }
 .fj-title--small .fj-title__text { font-size: 24pt; }
 .fj-kicker { text-align: center; font-family: "FJ DM Sans", sans-serif; font-weight: 500; font-size: 6.5pt; letter-spacing: 0.42em; text-transform: uppercase; color: var(--charcoal); margin-top: 0.02in; }
 
@@ -55,13 +55,13 @@
 
 /* Ribbons: white italic on the ribbon color (deep plum, or ribbon wine in the original colors), the right edge cut at an angle, then a thin gold slash. */
 .fj-ribbon { display: inline-flex; align-items: stretch; }
-.fj-ribbon__body { background: var(--ribbon); color: #fff; font-family: "FJ Playfair", serif; font-style: italic; font-weight: 500; font-size: 10.5pt; line-height: 1; padding: 0.05in 0.16in 0.06in 0.1in; clip-path: polygon(0 0, 100% 0, calc(100% - 0.085in) 100%, 0 100%); }
+.fj-ribbon__body { background: var(--ribbon); color: var(--ribbon-text, #fff); font-family: "FJ Playfair", serif; font-style: italic; font-weight: 500; font-size: 10.5pt; line-height: 1; padding: 0.05in 0.16in 0.06in 0.1in; clip-path: polygon(0 0, 100% 0, calc(100% - 0.085in) 100%, 0 100%); }
 .fj-ribbon__slash { width: 0.045in; margin-left: 0.02in; background: var(--gold); transform: skewX(-17deg); }
 .fj-ribbon--small .fj-ribbon__body { font-size: 8.6pt; padding: 0.04in 0.13in 0.05in 0.07in; }
 
 /* Writing lines: college rule, a 0.75 pt line at the bottom of each 9/32 in row, plum at 45%. */
 .fj-lines { background-image: linear-gradient(to bottom, transparent calc(var(--row) - 0.75pt), var(--line) calc(var(--row) - 0.75pt)); background-size: 100% var(--row); background-repeat: repeat-y; }
-.fj-dots { background-image: radial-gradient(circle, rgba(59, 41, 42, 0.55) 0.6pt, transparent 0.8pt); background-size: 0.25in 0.25in; background-position: 0.125in 0.125in; }
+.fj-dots { background-image: radial-gradient(circle, var(--dot, rgba(59, 41, 42, 0.55)) 0.6pt, transparent 0.8pt); background-size: 0.25in 0.25in; background-position: 0.125in 0.125in; }
 .fj-hand { font-family: "FJ Caveat", cursive; font-size: 14pt; color: var(--ink); line-height: var(--row); padding-top: 0.025in; }
 
 /* The prompt column on guided entry pages. */
@@ -87,14 +87,14 @@
 
 /* Trackers. */
 .fj-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.fj-table th { background: var(--ribbon); color: #fff; font-family: "FJ DM Sans", sans-serif; font-weight: 600; font-size: 5.6pt; letter-spacing: 0.14em; text-transform: uppercase; text-align: left; padding: 0.04in 0.05in; height: var(--row); }
+.fj-table th { background: var(--thead, var(--ribbon)); color: var(--thead-text, #fff); font-family: "FJ DM Sans", sans-serif; font-weight: 600; font-size: 5.6pt; letter-spacing: 0.14em; text-transform: uppercase; text-align: left; padding: 0.04in 0.05in; height: var(--row); }
 .fj-table th:last-child { box-shadow: inset -0.08in 0 0 var(--gold); }
-.fj-table td { height: var(--row); border-bottom: 0.75pt solid var(--line); border-right: 0.5pt solid rgba(59, 41, 42, 0.14); }
+.fj-table td { height: var(--row); border-bottom: 0.75pt solid var(--line); border-right: 0.5pt solid var(--cell-line, rgba(59, 41, 42, 0.14)); }
 .fj-table td:last-child { border-right: 0; }
 .fj-table tr:nth-child(even) td { background: var(--rowalt); }
 
 /* Title page. */
-.fj-titlepage__script { font-family: "FJ Great Vibes", cursive; color: var(--deep); line-height: 0.95; text-align: center; }
+.fj-titlepage__script { font-family: "FJ Great Vibes", cursive; color: var(--title, var(--deep)); line-height: 0.95; text-align: center; }
 .fj-cinzel { font-family: "FJ Cinzel", serif; letter-spacing: 0.3em; text-transform: uppercase; }
 
 /* Spread view in the studio. */
