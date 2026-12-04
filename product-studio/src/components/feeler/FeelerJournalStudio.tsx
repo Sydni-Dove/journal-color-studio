@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   DEFAULT_FEELER_SETTINGS, FEELER_ENTRY_OPTIONS, FEELER_SIZES, feelerPages, pageGeometry,
-  type FeelerPage, type FeelerSettings, type FeelerSizeId,
+  type FeelerColors, type FeelerPage, type FeelerSettings, type FeelerSizeId,
 } from "../../presets/feelerJournal/plan";
 import { forgetPack, loadSavedPack, parsePack, savePack, type FeelerPack } from "../../presets/feelerJournal/pack";
 import { CoverPage, FeelerPageView } from "./FeelerPages";
@@ -26,6 +26,8 @@ function loadSettings(): FeelerSettings {
       cover: SIZE_IDS.includes(s.cover as FeelerSizeId) ? (s.cover as FeelerSizeId) : DEFAULT_FEELER_SETTINGS.cover,
       entries: (FEELER_ENTRY_OPTIONS as readonly number[]).includes(Number(s.entries)) ? Number(s.entries) : DEFAULT_FEELER_SETTINGS.entries,
       interiorGuide: typeof s.interiorGuide === "boolean" ? s.interiorGuide : DEFAULT_FEELER_SETTINGS.interiorGuide,
+      colors: s.colors === "original" ? "original" : DEFAULT_FEELER_SETTINGS.colors,
+      corners: s.corners === "original" ? "original" : DEFAULT_FEELER_SETTINGS.corners,
     };
   } catch {
     return DEFAULT_FEELER_SETTINGS;
@@ -106,6 +108,7 @@ export function FeelerJournalStudio({ onBack }: { onBack: () => void }) {
   const spreads = useMemo(() => spreadsOf(pages), [pages]);
   const g = pageGeometry(settings.interior, "right");
   const interiorPages = pages.filter((p) => p.kind !== "cover");
+  const hasOriginalCorners = !!(pack?.images.cornerTopOriginal && pack.images.cornerBottomOriginal);
 
   // Printing: only the chosen pages go to the printer, at the chosen size (Save as PDF).
   const styleRef = useRef<HTMLStyleElement | null>(null);
@@ -179,6 +182,18 @@ export function FeelerJournalStudio({ onBack }: { onBack: () => void }) {
                 {FEELER_ENTRY_OPTIONS.map((n) => <option key={n} value={n}>{n === 1 ? "1 (the 48-page prototype)" : `${n} entries`}</option>)}
               </select>
             </label>
+            <label>Colors
+              <select value={settings.colors} onChange={(e) => set("colors", e.target.value as FeelerColors)} data-testid="feeler-colors">
+                <option value="plum">Deep plum and lavender (Dec 4)</option>
+                <option value="original">Original wine and blush (Prototype 3)</option>
+              </select>
+            </label>
+            <label>Corner art
+              <select value={settings.corners} onChange={(e) => set("corners", e.target.value as FeelerColors)} data-testid="feeler-corners" disabled={!hasOriginalCorners}>
+                <option value="plum">The cover's purple</option>
+                <option value="original">Original wine watercolor</option>
+              </select>
+            </label>
             <label style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
               <input type="checkbox" checked={settings.interiorGuide} onChange={(e) => set("interiorGuide", e.target.checked)} data-testid="feeler-guide" />
               Include the Interior Guide (review only)
@@ -190,6 +205,7 @@ export function FeelerJournalStudio({ onBack }: { onBack: () => void }) {
           <p className="hint" data-testid="feeler-summary">
             {pages.length} pages including the cover · {settings.entries} guided entr{settings.entries === 1 ? "y" : "ies"} of 10 pages · {g.lines} writing lines on a full page, {g.lineLength.toFixed(2)} in long beside the prompt column
           </p>
+          {!hasOriginalCorners && <p className="hint">This pack has only the purple corner art. Add the newer pack to switch to the original wine corners.</p>}
           {settings.cover !== "8.5x11" && <p className="hint">The supplied cover is 8.5 × 11 in. At {FEELER_SIZES[settings.cover].label} it is centred and trimmed to fill the cover (never stretched); check that nothing important is cut.</p>}
           <div className="row">
             <button className="btn btn--primary" onClick={() => setPrinting({ what: "interior" })} data-testid="feeler-print-interior">Print the interior ({interiorPages.length} pages, {FEELER_SIZES[settings.interior].label})</button>

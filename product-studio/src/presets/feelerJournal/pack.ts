@@ -28,7 +28,11 @@ export type FeelerSample = {
 /** Every word printed in the interior. */
 export type FeelerContent = {
   BRAND: { title: [string, string]; subtitle: string; tagline: string; maker: string; footer: string; titleVerse: { text: string; ref: string } };
-  INTERIOR_GUIDE: { title: string; kicker: string; intro: string; insideHeading: string; inside: string; specsHeading: string; specs: [string, string][]; openLabel: string; open: string };
+  INTERIOR_GUIDE: {
+    title: string; kicker: string; intro: string; insideHeading: string; inside: string; specsHeading: string; specs: [string, string][]; openLabel: string; open: string;
+    /** The "Color" spec line for each color choice (replaces the one in `specs`). */
+    colorText?: Record<"plum" | "original", string>;
+  };
   FOUNDATIONS: { title: string; kicker: string; intro: string; verses: [string, string, string][]; notice: string };
   TEACHING: { title: string; kicker: string; blocks: TeachingBlock[] }[];
   HOW_TO_USE: { title: string; kicker: string; intro: string; steps: [string, string, string][]; flowLabel: string; flow: string };
@@ -57,8 +61,11 @@ export type FeelerPack = {
   kind: "feeler-journal-pack";
   version: 1;
   content: FeelerContent;
-  /** Data URLs (PNG or JPEG). The corners are the cover's purple; the cover is the 8.5 × 11 in art. */
-  images: { cover: string; cornerTop: string; cornerBottom: string };
+  /**
+   * Data URLs (PNG or JPEG). The cover is the 8.5 × 11 in art; the corners are the cover's purple, and the
+   * `…Original` corners the original wine watercolor (optional: packs before Dec 4 don't have them).
+   */
+  images: { cover: string; cornerTop: string; cornerBottom: string; cornerTopOriginal?: string; cornerBottomOriginal?: string };
 };
 
 const CONTENT_KEYS: (keyof FeelerContent)[] = [
@@ -81,6 +88,10 @@ export function parsePack(text: string): FeelerPack {
   if (missing.length) throw new Error(`The pack is missing: ${missing.join(", ")}.`);
   for (const k of ["cover", "cornerTop", "cornerBottom"] as const) {
     if (typeof p.images?.[k] !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(p.images[k])) throw new Error(`The pack's ${k} image is missing.`);
+  }
+  for (const k of ["cornerTopOriginal", "cornerBottomOriginal"] as const) {
+    const v = p.images?.[k];
+    if (v !== undefined && (typeof v !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(v))) throw new Error(`The pack's ${k} image isn't a picture.`);
   }
   return p as FeelerPack;
 }

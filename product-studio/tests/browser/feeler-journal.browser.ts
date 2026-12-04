@@ -89,6 +89,22 @@ describe("The Feeler Journal", () => {
     expect(await page.locator('[data-testid="feeler-spreads"] .fj-title__text').first().evaluate((el) => getComputedStyle(el).color)).toBe("rgb(46, 19, 53)");
     expect(await page.locator('[data-testid="feeler-spreads"] .fj-ribbon__body').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(46, 19, 53)");
     expect(await page.locator('[data-testid="feeler-spreads"] .fj-field-box').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(225, 221, 226)");
+    // The original colors and corner art are still there: wine titles, ribbon-wine ribbons, blush boxes, the wine corners.
+    const spreads = '[data-testid="feeler-spreads"]';
+    const plumCorner = await page.locator(`${spreads} .fj-corner`).first().getAttribute("src");
+    await page.getByTestId("feeler-colors").selectOption("original");
+    await expect.poll(() => page.locator(`${spreads} .fj-title__text`).first().evaluate((el) => getComputedStyle(el).color)).toBe("rgb(109, 18, 38)");
+    expect(await page.locator(`${spreads} .fj-ribbon__body`).first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(112, 30, 50)");
+    expect(await page.locator(`${spreads} .fj-field-box`).first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(246, 230, 229)");
+    expect(await page.locator(`${spreads} .fj-corner`).first().getAttribute("src")).toBe(plumCorner); // colors and corners are separate choices
+    await page.getByTestId("feeler-corners").selectOption("original");
+    await expect.poll(() => page.locator(`${spreads} .fj-corner`).first().getAttribute("src")).not.toBe(plumCorner);
+    await page.reload();
+    await page.locator('[data-create="feeler-journal"]').click();
+    await expect.poll(() => page.getByTestId("feeler-colors").inputValue()).toBe("original");
+    expect(await page.getByTestId("feeler-corners").inputValue()).toBe("original");
+    await page.getByTestId("feeler-colors").selectOption("plum");
+    await page.getByTestId("feeler-corners").selectOption("plum");
     // Every shaded box and writing line stays inside the margins, at every size (the Record page's top box included).
     for (const size of ["7x10", "8x10", "8.5x11"]) {
       await page.getByTestId("feeler-interior-size").selectOption(size);

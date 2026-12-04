@@ -102,6 +102,10 @@ type FrameProps = { page: FeelerPage; settings: FeelerSettings; head?: string; c
 export function Frame({ page, settings, head, children, corners = "normal", column }: FrameProps) {
   const { content: C, images } = useFeeler();
   const g = pageGeometry(settings.interior, page.side);
+  // The corner art: the cover's purple, or the original wine watercolor (packs made before Dec 4 carry only one set).
+  const corners_ = settings.corners === "original" && images.cornerTopOriginal && images.cornerBottomOriginal
+    ? { top: images.cornerTopOriginal, bottom: images.cornerBottomOriginal }
+    : { top: images.cornerTop, bottom: images.cornerBottom };
   const right = page.side === "right";
   const big = corners === "title";
   const topW = big ? 3.6 : 2.1, botW = big ? 2.3 : 1.4;
@@ -110,13 +114,13 @@ export function Frame({ page, settings, head, children, corners = "normal", colu
   const bindingX = right ? g.left : g.left + g.blockW;
   const colW = FEELER_PROMPT_COL.width + FEELER_PROMPT_COL.gap;
   return (
-    <div className="fj-page" style={{ width: inch(g.w), height: inch(g.h) }} data-pdf={page.pdf} data-side={page.side} data-kind={page.kind}>
+    <div className={`fj-page${settings.colors === "original" ? " fj-page--original" : ""}`} style={{ width: inch(g.w), height: inch(g.h) }} data-pdf={page.pdf} data-side={page.side} data-kind={page.kind} data-colors={settings.colors}>
       {corners !== "none" && (
         <>
           {/* The top art sits at the art's top-left; mirrored to reach the outer top corner of a right-hand page. */}
-          <img className="fj-corner" src={images.cornerTop} alt="" style={{ width: inch(topW), top: 0, [right ? "right" : "left"]: 0, transform: right ? "scaleX(-1)" : undefined }} />
+          <img className="fj-corner" src={corners_.top} alt="" style={{ width: inch(topW), top: 0, [right ? "right" : "left"]: 0, transform: right ? "scaleX(-1)" : undefined }} />
           {/* The bottom art sits at the art's bottom-right: as supplied on a right-hand page, mirrored on a left-hand page. */}
-          <img className="fj-corner" src={images.cornerBottom} alt="" style={{ width: inch(botW), bottom: 0, [right ? "right" : "left"]: 0, transform: right ? undefined : "scaleX(-1)" }} />
+          <img className="fj-corner" src={corners_.bottom} alt="" style={{ width: inch(botW), bottom: 0, [right ? "right" : "left"]: 0, transform: right ? undefined : "scaleX(-1)" }} />
         </>
       )}
       {head && (
@@ -194,7 +198,7 @@ function InteriorGuidePage(p: { page: FeelerPage; settings: FeelerSettings }) {
       <p className="fj-para">{C.INTERIOR_GUIDE.inside}</p>
       <Heading text={C.INTERIOR_GUIDE.specsHeading} />
       <div style={{ display: "grid", gridTemplateColumns: "1.05in 1fr", rowGap: "0.06in", columnGap: "0.12in" }}>
-        {C.INTERIOR_GUIDE.specs.map(([k, v]) => [<span key={k} className="fj-label" style={{ paddingTop: "0.03in" }}>{k}</span>, <span key={k + "v"} style={{ fontSize: "8.6pt", lineHeight: 1.45 }}>{fill(v)}</span>])}
+        {C.INTERIOR_GUIDE.specs.map(([k, v0]) => [k, k === "Color" && C.INTERIOR_GUIDE.colorText ? C.INTERIOR_GUIDE.colorText[p.settings.colors] : v0] as [string, string]).map(([k, v]) => [<span key={k} className="fj-label" style={{ paddingTop: "0.03in" }}>{k}</span>, <span key={k + "v"} style={{ fontSize: "8.6pt", lineHeight: 1.45 }}>{fill(v)}</span>])}
       </div>
       <div className="fj-field-box" style={{ marginTop: "0.18in" }}>
         <p className="fj-label">{C.INTERIOR_GUIDE.openLabel}</p>
@@ -269,7 +273,7 @@ function HowToUsePage(p: { page: FeelerPage; settings: FeelerSettings }) {
       <div style={{ display: "grid", gap: "0.1in" }}>
         {C.HOW_TO_USE.steps.map(([title, q, text], i) => (
           <div key={title} style={{ display: "grid", gridTemplateColumns: "0.34in 1fr", gap: "0.1in", alignItems: "start" }}>
-            <span style={{ width: "0.3in", height: "0.3in", borderRadius: "50%", background: "var(--deep)", color: "#fff", display: "grid", placeItems: "center", fontFamily: "FJ Playfair", fontStyle: "italic", fontSize: "11pt" }}>{i + 1}</span>
+            <span style={{ width: "0.3in", height: "0.3in", borderRadius: "50%", background: "var(--ribbon)", color: "#fff", display: "grid", placeItems: "center", fontFamily: "FJ Playfair", fontStyle: "italic", fontSize: "11pt" }}>{i + 1}</span>
             <div>
               <p><span style={{ fontFamily: "FJ Playfair", fontWeight: 600, color: "var(--deep)", fontSize: "11pt" }}>{title}</span> <span style={{ fontFamily: "FJ Playfair", fontStyle: "italic", color: "var(--deep)" }}>{q}</span></p>
               <p style={{ fontSize: "8.8pt" }}>{text}</p>
