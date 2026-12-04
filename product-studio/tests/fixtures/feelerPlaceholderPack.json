@@ -1,0 +1,962 @@
+{
+ "kind": "feeler-journal-pack",
+ "version": 1,
+ "content": {
+  "BRAND": {
+   "title": [
+    "Sed do",
+    "Labore"
+   ],
+   "subtitle": "Magna aliqua lorem ipsum dolor sit amet consectetur",
+   "tagline": "Consectetur adipiscing elit sed do eiusmod tempor incididunt",
+   "maker": "Aliqua lorem ipsum dolor sit",
+   "footer": "EIUSMOD TEMPOR INCIDIDUNT UT LABORE",
+   "titleVerse": {
+    "text": "labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore",
+    "ref": "Ipsum dolor sit amet"
+   }
+  },
+  "CORROBORATION": "Amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt",
+  "DIVIDERS": {
+   "samples": {
+    "kicker": "Aliqua lorem ipsum",
+    "title": "Lorem ipsum dolor",
+    "subtitle": "Tempor incididunt ut labore",
+    "paras": [
+     "Do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore",
+     "Et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit"
+    ],
+    "specs": []
+   },
+   "guided": {
+    "kicker": "Do eiusmod tempor",
+    "title": "Eiusmod tempor",
+    "subtitle": "Consectetur adipiscing",
+    "paras": [
+     "Tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing",
+     "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt"
+    ],
+    "specs": [
+     [
+      "Dolor",
+      "incididunt ut labore et dolore magna"
+     ],
+     [
+      "Elit sed do",
+      "Sit amet consectetur adipiscing"
+     ],
+     [
+      "Magna",
+      "Sed do eiusmod tempor incididunt {lines}"
+     ]
+    ]
+   },
+   "templates": {
+    "kicker": "Eiusmod tempor",
+    "title": "Do eiusmod tempor incididunt",
+    "subtitle": "Dolore magna aliqua lorem ipsum",
+    "paras": [
+     "Dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing"
+    ],
+    "specs": []
+   }
+  },
+  "FOUNDATIONS": {
+   "title": "Dolor sit amet",
+   "kicker": "Elit sed do eiusmod tempor",
+   "intro": "Do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem",
+   "verses": [
+    [
+     "Sed do eiusmod",
+     "labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore",
+     "Ipsum dolor sit amet consectetur adipiscing"
+    ],
+    [
+     "Eiusmod tempor",
+     "dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit",
+     "Ut labore et dolore magna aliqua lorem ipsum dolor"
+    ],
+    [
+     "Ipsum dolor",
+     "incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt",
+     "Ut labore et dolore magna aliqua lorem ipsum dolor sit"
+    ],
+    [
+     "Amet consectetur",
+     "et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna",
+     "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum"
+    ],
+    [
+     "sed do eiusmod",
+     "consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna",
+     "Aliqua lorem ipsum dolor sit amet consectetur"
+    ],
+    [
+     "do eiusmod tempor incididunt",
+     "tempor incididunt ut labore et dolore magna aliqua lorem ipsum",
+     "Ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt"
+    ],
+    [
+     "Do eiusmod",
+     "dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit",
+     "Elit sed do eiusmod tempor incididunt ut labore et dolore"
+    ],
+    [
+     "Et dolore",
+     "adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna",
+     "Tempor incididunt ut labore et dolore magna aliqua"
+    ],
+    [
+     "Consectetur",
+     "labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et",
+     "Aliqua lorem ipsum dolor sit amet consectetur"
+    ],
+    [
+     "sit amet consectetur",
+     "aliqua lorem ipsum dolor sit amet consectetur adipiscing",
+     "Magna aliqua lorem ipsum dolor sit amet consectetur"
+    ],
+    [
+     "eiusmod tempor incididunt",
+     "et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing",
+     "Magna aliqua lorem ipsum dolor sit amet consectetur"
+    ],
+    [
+     "amet consectetur adipiscing",
+     "sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet",
+     "Do eiusmod tempor incididunt ut labore et dolore magna aliqua"
+    ],
+    [
+     "Magna aliqua",
+     "amet consectetur adipiscing elit sed do eiusmod tempor incididunt",
+     "Dolore magna aliqua lorem ipsum dolor sit amet consectetur"
+    ]
+   ],
+   "notice": "Dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt"
+  },
+  "GUIDELINES": {
+   "title": "Elit sed do eiusmod",
+   "kicker": "Magna aliqua lorem",
+   "items": [
+    [
+     "Dolor sit amet consectetur",
+     "Incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt"
+    ],
+    [
+     "Eiusmod tempor",
+     "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing"
+    ],
+    [
+     "Tempor incididunt ut labore et",
+     "Labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore"
+    ],
+    [
+     "Dolore magna aliqua lorem ipsum dolor",
+     "Incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt"
+    ],
+    [
+     "Sed do eiusmod tempor",
+     "Tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur"
+    ],
+    [
+     "Sed do eiusmod tempor incididunt",
+     "Incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt"
+    ],
+    [
+     "Dolore magna aliqua lorem",
+     "Amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem"
+    ],
+    [
+     "Magna aliqua lorem ipsum",
+     "Adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua"
+    ]
+   ],
+   "calloutLabel": "Tempor incididunt ut labore",
+   "firstHeading": "Dolor sit amet consectetur",
+   "first": "Adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore"
+  },
+  "HOW_IT_CAME": [
+   "Amet consectetur",
+   "Incididunt ut labore",
+   "Incididunt",
+   "Amet consectetur",
+   "Tempor",
+   "Elit",
+   "Ipsum dolor sit amet",
+   "Lorem"
+  ],
+  "HOW_TO_USE": {
+   "title": "Consectetur adipiscing",
+   "kicker": "Labore et dolore magna aliqua",
+   "intro": "Labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit",
+   "steps": [
+    [
+     "Sit amet",
+     "Do eiusmod tempor incididunt",
+     "Adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur"
+    ],
+    [
+     "Labore et",
+     "Sit amet consectetur adipiscing",
+     "Et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt"
+    ],
+    [
+     "Aliqua lorem ipsum",
+     "Aliqua lorem ipsum dolor sit",
+     "Tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor"
+    ],
+    [
+     "Eiusmod tempor",
+     "Amet consectetur adipiscing elit sed do eiusmod tempor incididunt",
+     "Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna"
+    ],
+    [
+     "Ut labore",
+     "Ut labore et dolore magna",
+     "Consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod"
+    ],
+    [
+     "Sit amet consectetur",
+     "Dolore magna aliqua",
+     "Do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor"
+    ]
+   ],
+   "flowLabel": "Dolore magna",
+   "flow": "Amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et"
+  },
+  "INTERIOR_GUIDE": {
+   "title": "Amet consectetur",
+   "kicker": "Magna aliqua lorem ipsum dolor sit amet consectetur",
+   "intro": "Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet",
+   "insideHeading": "Et dolore magna",
+   "inside": "Consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna",
+   "specsHeading": "Tempor incididunt",
+   "specs": [
+    [
+     "Dolore",
+     "labore et dolore magna aliqua lorem ipsum dolor {size} {cover}"
+    ],
+    [
+     "Dolore",
+     "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor"
+    ],
+    [
+     "Labore et dolore",
+     "Sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur {lines}"
+    ],
+    [
+     "Elit sed",
+     "Sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut"
+    ],
+    [
+     "Do eiusmod",
+     "Tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt"
+    ],
+    [
+     "Amet",
+     "Consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum"
+    ],
+    [
+     "Et dolore magna",
+     "Dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore"
+    ]
+   ],
+   "openLabel": "Eiusmod tempor incididunt",
+   "open": "Dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod"
+  },
+  "PATTERNS": [
+   {
+    "title": "Labore et dolore magna",
+    "kicker": "Magna aliqua lorem",
+    "fields": [
+     "Adipiscing",
+     "Ut labore et dolore"
+    ],
+    "consider": [
+     "Magna aliqua lorem ipsum dolor sit amet consectetur adipiscing",
+     "Sed do eiusmod tempor incididunt ut",
+     "Sed do eiusmod tempor incididunt",
+     "Ut labore et dolore magna aliqua"
+    ]
+   },
+   {
+    "title": "Tempor incididunt ut labore et",
+    "kicker": "aliqua",
+    "fields": [],
+    "consider": [
+     "Incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing",
+     "Magna aliqua lorem ipsum dolor sit amet consectetur adipiscing",
+     "Ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur"
+    ]
+   }
+  ],
+  "PURPOSES": [
+   "Incididunt ut",
+   "Adipiscing",
+   "Dolore magna",
+   "Eiusmod tempor incididunt",
+   "Et dolore",
+   "Amet consectetur",
+   "Labore",
+   "Incididunt ut labore",
+   "Ut labore et dolore"
+  ],
+  "REVIEW": {
+   "title": "Sit amet consectetur",
+   "kicker": "Sit amet consectetur adipiscing",
+   "processHeading": "Ipsum dolor sit amet consectetur",
+   "process": [
+    "Adipiscing elit sed do eiusmod",
+    "Adipiscing elit sed do eiusmod tempor incididunt",
+    "Tempor incididunt ut labore et dolore magna",
+    "Ipsum dolor sit amet consectetur adipiscing",
+    "Dolor sit amet consectetur adipiscing elit",
+    "Consectetur adipiscing elit sed do eiusmod tempor",
+    "Dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing"
+   ],
+   "processNote": "Sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua",
+   "takeaway": [
+    "Incididunt ut labore",
+    "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem"
+   ],
+   "learned": [
+    "Do eiusmod tempor incididunt ut",
+    "Ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut"
+   ]
+  },
+  "SAMPLES": {
+   "1": {
+    "title": "Tempor incididunt",
+    "kicker": "Sit amet consectetur adipiscing elit sed do eiusmod",
+    "entryTitle": "Elit sed do eiusmod tempor incididunt",
+    "howItCame": "Elit sed do eiusmod",
+    "record": [
+     "Labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua",
+     "Dolor sit amet consectetur adipiscing elit sed do eiusmod tempor"
+    ],
+    "brainstorm": [
+     "Magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore",
+     "Do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor"
+    ],
+    "interpretation": "Ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed",
+    "application": {
+     "purposes": "Aliqua lorem ipsum dolor sit amet consectetur adipiscing",
+     "intended": "Sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt",
+     "done": "Adipiscing elit sed do eiusmod tempor incididunt"
+    },
+    "revisit": [
+     {
+      "label": "Amet consectetur",
+      "text": "Tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor"
+     },
+     {
+      "label": "Do eiusmod",
+      "text": "Sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor"
+     }
+    ],
+    "takeaway": "Eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod",
+    "learned": "Dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur",
+    "feedback": "Dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit",
+    "marks": {
+     "Aliqua lorem ipsum dolor": [
+      "Elit sed do eiusmod"
+     ],
+     "Sit amet consectetur adipiscing": [
+      "Do eiusmod tempor incididunt"
+     ],
+     "Tempor incididunt": [
+      "Incididunt ut",
+      "Adipiscing",
+      "Ut labore et dolore"
+     ]
+    }
+   },
+   "2": {
+    "title": "Dolore magna aliqua",
+    "kicker": "Incididunt ut labore et dolore magna aliqua lorem",
+    "entryTitle": "Do eiusmod tempor",
+    "howItCame": "Lorem ipsum dolor",
+    "record": [
+     "Elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit",
+     "Adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore"
+    ],
+    "brainstorm": [
+     "Labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed",
+     "Consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem"
+    ],
+    "interpretation": "Adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit",
+    "application": {
+     "purposes": "Et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing",
+     "intended": "Eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit",
+     "done": "Adipiscing elit sed do eiusmod tempor incididunt"
+    },
+    "revisit": [
+     {
+      "label": "Do eiusmod",
+      "text": "Labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut"
+     },
+     {
+      "label": "Eiusmod tempor",
+      "text": "Consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore"
+     }
+    ],
+    "takeaway": "Amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna",
+    "learned": "Adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit",
+    "feedback": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum",
+    "marks": {
+     "Aliqua lorem ipsum dolor": [
+      "Do eiusmod tempor"
+     ],
+     "Sit amet consectetur adipiscing": [
+      "Consectetur adipiscing elit sed"
+     ],
+     "Tempor incididunt": [
+      "Incididunt ut",
+      "Eiusmod tempor incididunt",
+      "Labore"
+     ]
+    }
+   }
+  },
+  "SEASON": {
+   "title": "Sed do eiusmod",
+   "kicker": "Do eiusmod tempor incididunt",
+   "top": [
+    [
+     "Adipiscing",
+     "Sit",
+     "Sed"
+    ],
+    [
+     "Lorem ipsum dolor",
+     "Tempor"
+    ]
+   ],
+   "counts": [
+    "Incididunt ut labore et dolore",
+    "Labore et dolore magna aliqua lorem",
+    "Consectetur adipiscing elit sed do eiusmod",
+    "Consectetur adipiscing elit sed do",
+    "Eiusmod tempor incididunt",
+    "Amet consectetur adipiscing elit",
+    "Sit amet consectetur adipiscing"
+   ],
+   "patternsHeading": "Sed do eiusmod tempor",
+   "patterns": [
+    "Do eiusmod tempor incididunt ut",
+    "Et dolore magna aliqua lorem ipsum",
+    "Magna aliqua lorem ipsum dolor sit amet",
+    "Sed do eiusmod tempor incididunt"
+   ],
+   "noticing": [
+    "Ipsum dolor sit amet",
+    "Labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor"
+   ],
+   "note": "Do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore"
+  },
+  "SECTIONS": {
+   "record": {
+    "title": "Sit amet",
+    "question": "Do eiusmod tempor incididunt",
+    "intro": "Elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor",
+    "prompts": [
+     "Labore et dolore magna aliqua",
+     "Ipsum dolor sit amet consectetur",
+     "Lorem ipsum dolor sit amet consectetur",
+     "Sit amet consectetur",
+     "Dolore magna aliqua",
+     "Sit amet consectetur"
+    ],
+    "next": {
+     "label": "Labore et",
+     "text": "Labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore"
+    }
+   },
+   "brainstorm": {
+    "title": "Labore et",
+    "question": "Sit amet consectetur adipiscing",
+    "intro": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt",
+    "prompts": [
+     "Amet consectetur adipiscing elit",
+     "Magna aliqua lorem ipsum dolor",
+     "Et dolore magna aliqua lorem ipsum dolor sit amet consectetur",
+     "Sit amet consectetur adipiscing elit",
+     "Dolor sit amet consectetur adipiscing",
+     "Consectetur adipiscing elit sed",
+     "Amet consectetur adipiscing",
+     "Sed do eiusmod tempor incididunt ut labore",
+     "Amet consectetur adipiscing elit sed do"
+    ],
+    "next": {
+     "label": "Aliqua lorem ipsum",
+     "text": "Dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor"
+    }
+   },
+   "interpretation": {
+    "title": "Aliqua lorem ipsum",
+    "question": "Aliqua lorem ipsum dolor sit",
+    "intro": "Ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur",
+    "prompts": [
+     "Dolore magna aliqua lorem ipsum",
+     "Elit sed do eiusmod tempor incididunt",
+     "Tempor incididunt ut labore et",
+     "Consectetur adipiscing elit sed do eiusmod tempor",
+     "Incididunt ut labore et dolore magna",
+     "Ut labore et dolore magna aliqua lorem",
+     "Lorem ipsum dolor sit"
+    ],
+    "next": {
+     "label": "Eiusmod tempor",
+     "text": "Sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet"
+    }
+   },
+   "application": {
+    "title": "Eiusmod tempor",
+    "question": "Amet consectetur adipiscing elit sed do eiusmod tempor incididunt",
+    "intro": "Tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing",
+    "prompts": [
+     "Dolor sit amet consectetur adipiscing",
+     "Lorem ipsum dolor sit amet consectetur adipiscing",
+     "Incididunt ut labore et dolore magna aliqua",
+     "Et dolore magna aliqua lorem ipsum dolor sit amet consectetur",
+     "Lorem ipsum dolor sit amet consectetur",
+     "Do eiusmod tempor incididunt ut labore et dolore magna"
+    ]
+   },
+   "revisit": {
+    "title": "Ut labore",
+    "question": "Ut labore et dolore magna",
+    "intro": "Et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore",
+    "prompts": [
+     "Consectetur adipiscing elit sed do eiusmod",
+     "Amet consectetur adipiscing elit",
+     "Tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet",
+     "Ut labore et dolore magna aliqua lorem ipsum dolor",
+     "Sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore",
+     "Do eiusmod tempor incididunt ut labore",
+     "Ipsum dolor sit amet consectetur adipiscing",
+     "Eiusmod tempor incididunt ut labore et dolore magna aliqua"
+    ],
+    "next": {
+     "label": "Sit amet consectetur",
+     "text": "Magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod"
+    }
+   }
+  },
+  "TEACHING": [
+   {
+    "title": "Lorem ipsum dolor",
+    "kicker": "Do eiusmod tempor incididunt ut",
+    "blocks": [
+     {
+      "type": "heading",
+      "text": "Dolore magna aliqua lorem ipsum dolor sit amet"
+     },
+     {
+      "type": "para",
+      "text": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor"
+     },
+     {
+      "type": "para",
+      "text": "Dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore"
+     },
+     {
+      "type": "heading",
+      "text": "Amet consectetur adipiscing"
+     },
+     {
+      "type": "para",
+      "text": "Labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum"
+     },
+     {
+      "type": "para",
+      "text": "Ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et"
+     }
+    ]
+   },
+   {
+    "title": "Lorem ipsum dolor sit",
+    "kicker": "Labore et dolore magna aliqua",
+    "blocks": [
+     {
+      "type": "para",
+      "text": "Eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod"
+     },
+     {
+      "type": "cards",
+      "items": [
+       {
+        "title": "Lorem",
+        "question": "Amet consectetur adipiscing elit sed do eiusmod",
+        "text": "Do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing"
+       },
+       {
+        "title": "Consectetur",
+        "question": "Ipsum dolor sit amet consectetur adipiscing",
+        "text": "Et dolore magna aliqua lorem ipsum dolor sit amet consectetur"
+       },
+       {
+        "title": "Dolore",
+        "question": "Consectetur adipiscing elit sed do eiusmod tempor incididunt",
+        "text": "Dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor"
+       }
+      ]
+     },
+     {
+      "type": "para",
+      "text": "Consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod"
+     },
+     {
+      "type": "heading",
+      "text": "Adipiscing elit sed do eiusmod tempor"
+     },
+     {
+      "type": "para",
+      "text": "Aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod"
+     },
+     {
+      "type": "steps",
+      "items": [
+       {
+        "title": "Sit amet",
+        "text": "Consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua"
+       },
+       {
+        "title": "Labore et",
+        "text": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur"
+       },
+       {
+        "title": "Aliqua lorem ipsum",
+        "text": "Ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor"
+       },
+       {
+        "title": "Eiusmod tempor",
+        "text": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua"
+       },
+       {
+        "title": "Ut labore",
+        "text": "Ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor"
+       },
+       {
+        "title": "Sit amet consectetur",
+        "text": "Eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Lorem ipsum dolor sit",
+    "kicker": "Et dolore magna aliqua lorem ipsum",
+    "blocks": [
+     {
+      "type": "para",
+      "text": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor"
+     },
+     {
+      "type": "para",
+      "text": "Incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt"
+     },
+     {
+      "type": "heading",
+      "text": "Sit amet consectetur adipiscing elit sed do"
+     },
+     {
+      "type": "para",
+      "text": "Eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit"
+     },
+     {
+      "type": "para",
+      "text": "Incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit"
+     }
+    ]
+   },
+   {
+    "title": "Lorem ipsum dolor sit",
+    "kicker": "Adipiscing elit sed do eiusmod",
+    "blocks": [
+     {
+      "type": "para",
+      "text": "Ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore"
+     },
+     {
+      "type": "para",
+      "text": "Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing"
+     },
+     {
+      "type": "heading",
+      "text": "Ipsum dolor sit amet consectetur"
+     },
+     {
+      "type": "para",
+      "text": "Ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod"
+     },
+     {
+      "type": "para",
+      "text": "Amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit"
+     }
+    ]
+   },
+   {
+    "title": "Lorem ipsum dolor sit",
+    "kicker": "Sed do eiusmod tempor incididunt ut labore",
+    "blocks": [
+     {
+      "type": "para",
+      "text": "Incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod"
+     },
+     {
+      "type": "para",
+      "text": "Elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua"
+     },
+     {
+      "type": "heading",
+      "text": "Magna aliqua lorem ipsum dolor sit amet"
+     },
+     {
+      "type": "para",
+      "text": "Ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing"
+     },
+     {
+      "type": "para",
+      "text": "Do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore"
+     },
+     {
+      "type": "callout",
+      "label": "Aliqua lorem ipsum dolor",
+      "text": "Aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et"
+     }
+    ]
+   }
+  ],
+  "TEMPLATES": {
+   "record": {
+    "title": "Sit amet",
+    "kicker": "Eiusmod tempor"
+   },
+   "brainstorm": {
+    "title": "Labore et",
+    "kicker": "Eiusmod tempor"
+   },
+   "interpretation": {
+    "title": "Aliqua lorem ipsum",
+    "kicker": "Eiusmod tempor"
+   },
+   "application": {
+    "title": "Eiusmod tempor",
+    "kicker": "Eiusmod tempor"
+   },
+   "revisit": {
+    "title": "Ut labore",
+    "kicker": "Eiusmod tempor"
+   },
+   "prayer": {
+    "title": "Ipsum dolor sit amet",
+    "kicker": "Magna aliqua lorem ipsum",
+    "extra": "Adipiscing elit sed do"
+   },
+   "free": {
+    "title": "Sed do eiusmod",
+    "kicker": "Incididunt"
+   },
+   "map": {
+    "title": "Dolore magna aliqua",
+    "kicker": "Amet consectetur adipiscing",
+    "grid": "dots"
+   }
+  },
+  "TRACKERS": {
+   "discernment": {
+    "title": "Do eiusmod tempor incididunt",
+    "kicker": "Do eiusmod tempor incididunt ut",
+    "columns": [
+     [
+      "Labore",
+      0.45
+     ],
+     [
+      "Labore",
+      0.75
+     ],
+     [
+      "Dolore magna aliqua",
+      2.6
+     ],
+     [
+      "Aliqua",
+      0.45
+     ],
+     [
+      "Tempor",
+      0.9
+     ],
+     [
+      "Adipiscing",
+      0.9
+     ]
+    ],
+    "legend": [
+     [
+      "Tempor",
+      "Amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut"
+     ],
+     [
+      "Adipiscing",
+      "Tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit"
+     ]
+    ],
+    "note": "Adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore"
+   },
+   "pattern": {
+    "title": "Sed do eiusmod",
+    "kicker": "Et dolore magna aliqua lorem ipsum dolor",
+    "columns": [
+     [
+      "Labore",
+      0.4
+     ],
+     [
+      "Magna aliqua",
+      0.95
+     ],
+     [
+      "Do eiusmod tempor",
+      1.25
+     ],
+     [
+      "Lorem",
+      0.7
+     ],
+     [
+      "Aliqua lorem ipsum",
+      1.25
+     ],
+     [
+      "Dolore",
+      0.85
+     ],
+     [
+      "Eiusmod",
+      1.05
+     ]
+    ],
+    "legend": [
+     [
+      "Consectetur",
+      "Incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod"
+     ],
+     [
+      "Lorem",
+      "Do eiusmod tempor incididunt ut labore et dolore"
+     ],
+     [
+      "Dolore",
+      "Consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing"
+     ]
+    ],
+    "note": "Magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut"
+   }
+  },
+  "WHERE": {
+   "title": "Lorem ipsum dolor sit amet",
+   "heading": "Incididunt ut",
+   "kicker": "Incididunt ut labore et",
+   "intro": "Dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed",
+   "updated": "Magna aliqua",
+   "groups": [
+    {
+     "title": "Aliqua lorem ipsum dolor",
+     "hint": "Do eiusmod",
+     "multi": false,
+     "options": [
+      "Dolore magna aliqua",
+      "Magna aliqua lorem ipsum",
+      "Aliqua lorem ipsum",
+      "Dolore magna aliqua lorem ipsum",
+      "Do eiusmod tempor",
+      "Elit sed do eiusmod"
+     ]
+    },
+    {
+     "title": "Adipiscing elit",
+     "hint": "Incididunt ut labore",
+     "multi": true,
+     "options": [
+      "Do eiusmod",
+      "Sed",
+      "Lorem",
+      "Magna aliqua"
+     ]
+    },
+    {
+     "title": "Ut labore et dolore magna",
+     "hint": "Do eiusmod",
+     "multi": false,
+     "options": [
+      "Sit amet",
+      "Et dolore",
+      "Magna aliqua"
+     ]
+    },
+    {
+     "title": "Sit amet consectetur adipiscing",
+     "hint": "Do eiusmod",
+     "multi": false,
+     "options": [
+      "Amet consectetur adipiscing elit",
+      "Do eiusmod tempor incididunt",
+      "Magna aliqua lorem ipsum dolor sit amet consectetur",
+      "Consectetur adipiscing elit sed",
+      "Elit sed do eiusmod tempor incididunt",
+      "Incididunt"
+     ]
+    },
+    {
+     "title": "Tempor incididunt",
+     "hint": "Incididunt ut labore",
+     "multi": true,
+     "options": [
+      "Incididunt ut",
+      "Adipiscing",
+      "Dolore magna",
+      "Eiusmod tempor incididunt",
+      "Et dolore",
+      "Amet consectetur",
+      "Labore",
+      "Incididunt ut labore",
+      "Ut labore et dolore",
+      "Lorem",
+      "Incididunt ut labore et dolore"
+     ]
+    }
+   ],
+   "feedback": [
+    "Et dolore magna aliqua lorem ipsum dolor",
+    "Et dolore magna aliqua lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod"
+   ]
+  },
+  "LABELS": {
+   "continued": "Eiusmod tempor",
+   "marginNotes": "Lorem ipsum",
+   "next": "Et dolore",
+   "possiblePurposes": "Dolor sit amet consectetur",
+   "intendedResponse": "Magna aliqua lorem ipsum",
+   "whatIHaveDone": "Ipsum dolor sit amet consectetur",
+   "entryTitle": "Labore et dolore",
+   "entryNo": "Magna aliqua",
+   "dateOfExperience": "Ipsum dolor sit amet",
+   "dateRecorded": "Consectetur adipiscing",
+   "date": "Labore",
+   "howItCame": "Consectetur",
+   "entryNoFooter": "LABORE ET DOLORE",
+   "consider": "Lorem ipsum",
+   "prototypeNote": "Tempor incididunt ut labore et",
+   "sampleApplicationQuestion": "Ut labore et dolore magna"
+  }
+ },
+ "images": {
+  "cover": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "cornerTop": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "cornerBottom": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+ }
+}

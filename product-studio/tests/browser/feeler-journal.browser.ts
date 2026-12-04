@@ -1,0 +1,103 @@
+/** The Feeler Journal studio in a real browser: opens from home, switches sizes and entries, prints. */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { chromium, type Browser } from "playwright-core";
+import { preview, type PreviewServer } from "vite";
+import { fileURLToPath } from "node:url";
+
+/** The public stand-in pack (placeholder words, 1 px images); the real pack is Sydni's and isn't in this repository. */
+const PACK = fileURLToPath(new URL("../fixtures/feelerPlaceholderPack.json", import.meta.url));
+
+/**
+ * Every shaded box, writing line, dot grid and table on every printed page, checked against the page's margin
+ * box (binding 0.75, outer 0.5, top and bottom 0.55 in, mirrored). Returns the ones that cross it.
+ */
+const outsideMargins = () => {
+  const out: string[] = [];
+  // The preview draws each page at its real size in inches, scaled: measured in its own inches.
+  for (const pg of Array.from(document.querySelectorAll<HTMLElement>('[data-testid="feeler-spreads"] .fj-page'))) {
+    if (pg.dataset.kind === "cover") continue;
+    const r = pg.getBoundingClientRect();
+    const ppi = r.width / parseFloat(pg.style.width);
+    const right = pg.dataset.side === "right";
+    const box = { l: r.left + (right ? 0.75 : 0.5) * ppi, r: r.right - (right ? 0.5 : 0.75) * ppi, t: r.top + 0.55 * ppi, b: r.bottom - 0.55 * ppi };
+    for (const el of Array.from(pg.querySelectorAll<HTMLElement>(".fj-field-box, .fj-lines, .fj-dots, .fj-table, .fj-fill__line, .fj-hand"))) {
+      const e = el.getBoundingClientRect();
+      if (e.width === 0 && e.height === 0) continue;
+      const tol = 0.5;
+      if (e.left < box.l - tol || e.right > box.r + tol || e.top < box.t - tol || e.bottom > box.b + tol)
+        out.push(`page ${pg.dataset.pdf} (${pg.dataset.kind}, ${pg.dataset.side}) ${el.className}: ${[e.left - box.l, box.r - e.right, e.top - box.t, box.b - e.bottom].map((x) => (x / ppi).toFixed(3)).join(" / ")} in`);
+    }
+  }
+  return out;
+};
+
+let server: PreviewServer;
+let browser: Browser;
+beforeAll(async () => {
+  server = await preview({ preview: { port: 0, host: "127.0.0.1" }, logLevel: "silent" });
+  browser = await chromium.launch({ executablePath: (import.meta.env.CHROMIUM_PATH as string | undefined) || undefined });
+});
+afterAll(async () => {
+  await browser?.close();
+  await new Promise<void>((r) => server?.httpServer.close(() => r()));
+});
+
+describe("The Feeler Journal", () => {
+  it("shows every page as spreads at the chosen sizes, with entries as a setting, and prints only its pages", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+    await ctx.route("**/rest/v1/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(server.resolvedUrls!.local[0]);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.locator('[data-create="feeler-journal"]').click();
+    await page.getByTestId("feeler-studio").waitFor();
+    // No pack on this device yet: the studio asks for it, refuses a wrong file, then keeps the pack.
+    await page.getByTestId("feeler-pack-picker").waitFor();
+    await page.getByTestId("feeler-pack-input").setInputFiles({ name: "notes.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+    await expect.poll(() => page.getByRole("alert").textContent()).toContain("isn't a Feeler Journal pack");
+    await page.getByTestId("feeler-pack-input").setInputFiles(PACK);
+    await expect.poll(() => page.getByTestId("feeler-summary").textContent()).toContain("48 pages");
+    expect(await page.getByTestId("feeler-summary").textContent()).toContain("29 writing lines on a full page, 5.60 in");
+    // Interior pages are 8 × 10 in at 96 px per inch; the cover 8.5 × 11.
+    const size = (sel: string) => page.locator(sel).first().evaluate((el) => [el.getBoundingClientRect().width, el.getBoundingClientRect().height]);
+    expect(await page.locator('.fj-page[data-kind="entry"]').first().evaluate((el) => (el as HTMLElement).style.width)).toBe("8in");
+    expect(await page.locator('.fj-page[data-kind="cover"]').first().evaluate((el) => (el as HTMLElement).style.height)).toBe("11in");
+    expect((await size('[data-testid="fj-prompt-col"]'))[0]).toBeGreaterThan(0);
+    // Sizes and entries switch without redesigning pages.
+    await page.getByTestId("feeler-interior-size").selectOption("8.5x11");
+    await expect.poll(() => page.getByTestId("feeler-summary").textContent()).toContain("33 writing lines on a full page, 6.10 in");
+    await page.getByTestId("feeler-entries").selectOption("10");
+    await expect.poll(() => page.getByTestId("feeler-summary").textContent()).toContain("138 pages");
+    await expect.poll(() => page.locator('.fj-page[data-kind="entry"][data-side="left"]').count()).toBeGreaterThanOrEqual(10);
+    // Settings and the pack are remembered.
+    await page.reload();
+    await page.locator('[data-create="feeler-journal"]').click();
+    await expect.poll(() => page.getByTestId("feeler-entries").inputValue()).toBe("10");
+    expect(await page.getByTestId("feeler-pack-picker").count()).toBe(1); // the "Replace the pack" button only
+    expect(await page.getByTestId("feeler-summary").count()).toBe(1);
+    await page.getByTestId("feeler-entries").selectOption("1");
+    // Print: only the journal's interior pages, at the interior size.
+    await page.evaluate(() => { (window as unknown as { printed: number }).printed = 0; window.print = () => { (window as unknown as { printed: number }).printed++; }; });
+    await page.getByTestId("feeler-print-interior").click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
+    expect(await page.locator(".fj-print-root .fj-page").count()).toBe(47);
+    expect(await page.evaluate(() => Array.from(document.querySelectorAll("style")).some((s) => s.textContent?.includes("@page { size: 8.5in 11in")))).toBe(true);
+    // The new colors: deep plum titles and ribbons, the lavender wash in shaded boxes.
+    expect(await page.locator('[data-testid="feeler-spreads"] .fj-title__text').first().evaluate((el) => getComputedStyle(el).color)).toBe("rgb(46, 19, 53)");
+    expect(await page.locator('[data-testid="feeler-spreads"] .fj-ribbon__body').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(46, 19, 53)");
+    expect(await page.locator('[data-testid="feeler-spreads"] .fj-field-box').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(225, 221, 226)");
+    // Every shaded box and writing line stays inside the margins, at every size (the Record page's top box included).
+    for (const size of ["7x10", "8x10", "8.5x11"]) {
+      await page.getByTestId("feeler-interior-size").selectOption(size);
+      await expect.poll(() => page.locator('[data-testid="feeler-spreads"] .fj-page[data-kind="entry"]').first().evaluate((el) => (el as HTMLElement).style.width)).toBe(`${size.split("x")[0]}in`);
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.locator('[data-testid="feeler-spreads"] [data-testid="fj-record-fields"]').count()).toBeGreaterThan(0);
+      expect(await page.evaluate(outsideMargins), size).toEqual([]);
+    }
+    expect(errors).toEqual([]);
+    await ctx.close();
+  }, 180_000);
+});
