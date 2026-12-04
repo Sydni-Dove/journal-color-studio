@@ -137,13 +137,42 @@
     });
     $('#feelerSpreadLabel').textContent = sp.length === 1 ? `Page ${sp[0].pdf} of ${pages().length}` : `Pages ${sp[0].pdf}–${sp[1].pdf} of ${pages().length}`;
     $('#feelerPageJump').value = String(S.spread);
+    markStrip();
   }
+
+  // ───────────── the page strip along the bottom (the studio's own .page-strip), one small page each ─────────────
+  let stripViews = [], stripGen = 0, stripTimer = 0;
+  const pageLabel = (p) => (p.kind === 'cover' ? 'Cover' : p.number != null ? `Page ${p.number}` : label(p));
+  function drawStrip() {
+    const box = $('#feelerStrip'); if (!box || !S.pack || !FE) return;
+    const gen = ++stripGen; stripViews.forEach((v) => { try { v.destroy(); } catch (e) { /* gone */ } }); stripViews = []; box.replaceChildren();
+    const list = pages(), W = 66, sizeOf = (p) => FE.SIZES[p.kind === 'cover' ? S.settings.cover : S.settings.interior], th = theme();
+    const items = list.map((p) => {
+      const sz = sizeOf(p), k = W / (sz.w * 96), host = h('div', { style: `width:${W}px;height:${Math.round(sz.h * 96 * k)}px;overflow:hidden;margin-bottom:3px;border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,.18);background:#fff` });
+      const inner = h('div', { style: `width:${sz.w * 96}px;height:${sz.h * 96}px;transform:scale(${k});transform-origin:0 0` }); host.append(inner);
+      const btn = h('button', { type: 'button', 'data-pdf': p.pdf, title: `${pageLabel(p)}: ${label(p)}`, onclick: () => { S.spread = spreads().findIndex((sp) => sp.some((x) => x.pdf === p.pdf)); drawSpread(); } }, host, h('span', {}, pageLabel(p)));
+      box.append(btn); return { p, inner };
+    });
+    markStrip();
+    // Drawn a few at a time so the screen stays responsive; a newer request cancels this one.
+    let i = 0;
+    const step = () => { if (gen !== stripGen) return; for (let n = 0; n < 4 && i < items.length; n++, i++) { const v = FE.createView(items[i].inner); stripViews.push(v); v.render({ pack: S.pack, settings: S.settings, theme: th, pages: [items[i].p] }); } if (i < items.length) setTimeout(step, 0); };
+    step();
+  }
+  const redrawStrip = () => { clearTimeout(stripTimer); stripTimer = setTimeout(drawStrip, 350); };
+  function markStrip() {
+    const box = $('#feelerStrip'); if (!box) return;
+    const cur = (spreads()[S.spread] || []).map((p) => String(p.pdf));
+    box.querySelectorAll('button').forEach((b) => b.classList.toggle('active', cur.includes(b.dataset.pdf)));
+    const first = box.querySelector('button.active'); if (first) { const r = first.getBoundingClientRect(), br = box.getBoundingClientRect(); if (r.left < br.left || r.right > br.right) box.scrollTo({ left: first.offsetLeft - 40, behavior: 'smooth' }); }
+  }
+
   let drawTimer = 0;
   const redraw = (soon) => { clearTimeout(drawTimer); drawTimer = setTimeout(drawSpread, soon ? 30 : 0); };
   async function refresh(rebuildArt = true) {
     if (!S.pack) return;
     if (rebuildArt) { try { await buildArt(); } catch (e) { toast(e.message); } }
-    buildPanels(); drawSpread(); persist();
+    buildPanels(); drawSpread(); redrawStrip(); persist();
   }
 
   // ───────────── small helpers ─────────────
@@ -415,14 +444,14 @@
         h('label', { class: 'btn primary fj-file' }, 'Choose the pack file', h('input', { type: 'file', accept: 'application/json', hidden: true, onchange: (e) => addPack(e.target.files[0]) }))));
       stageBody('feeler-journal').replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'The Feeler Journal'), h('p', { class: 'fj-note' }, 'Add your pack to begin. Sizes, colors, artwork and variations appear once it is in.')));
       ['feeler-color', 'feeler-art', 'feeler-vars', 'feeler-print'].forEach((id) => stageBody(id).replaceChildren(h('p', { class: 'fj-note' }, 'Add the pack first.')));
-      $('#feelerBar').hidden = true;
+      $('#feelerBar').hidden = true; const sb = $('#feelerStrip'); if (sb) sb.replaceChildren();
       return;
     }
     $('#feelerBar').hidden = false;
     stage.append(h('div', { id: 'feelerSpread', class: 'fj-spread-row' }));
     const jump = $('#feelerPageJump'); jump.replaceChildren();
     spreads().forEach((sp, i) => jump.append(h('option', { value: i }, sp.length === 1 ? `Page ${sp[0].pdf}: ${label(sp[0])}` : `Pages ${sp[0].pdf}–${sp[1].pdf}: ${label(sp[0])}`)));
-    buildPanels(); drawSpread();
+    buildPanels(); drawSpread(); drawStrip();
   }
   const label = (p) => ({ cover: 'Cover', blank: 'Blank', title: 'Title page', interiorGuide: 'Interior Guide', foundations: 'Foundations', teaching: 'Teaching', howToUse: 'How to use', guidelines: 'Guidelines', divider: 'Divider', sampleStory: 'Sample', sampleContinued: 'Sample', entryReview: 'Entry review', whereIAmNow: 'Where I am now', tracker: 'Tracker', seasonSummary: 'Season summary', entry: 'Guided entry', patterns: 'Patterns', template: 'Template' }[p.kind] || p.kind);
 
@@ -468,7 +497,8 @@
     ws.append(h('div', { id: 'feelerWs', class: 'fj-ws' },
       h('div', { class: 'workbar', id: 'feelerBar', hidden: true }, h('div', {}, h('strong', { id: 'feelerSpreadLabel' }, 'The Feeler Journal')),
         h('div', { class: 'fj-nav' }, h('button', { class: 'btn', 'aria-label': 'Previous pages', onclick: () => { S.spread--; drawSpread(); } }, '‹'), h('select', { id: 'feelerPageJump', 'aria-label': 'Go to', onchange: (e) => { S.spread = Number(e.target.value); drawSpread(); } }), h('button', { class: 'btn', 'aria-label': 'Next pages', onclick: () => { S.spread++; drawSpread(); } }, '›'))),
-      h('div', { class: 'fj-stage' })));
+      h('div', { class: 'fj-stage' }),
+      h('div', { class: 'page-strip', id: 'feelerStrip', 'aria-label': 'Pages' })));
     window.addEventListener('resize', () => { if (S.active && S.pack) redraw(true); });
     // Restore: the pack, the look and whether Feeler was open.
     Promise.all([kvGet('pack'), kvGet('studio')]).then(([pack, st]) => {
