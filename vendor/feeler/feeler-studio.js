@@ -32,7 +32,7 @@
   const kvDel = (k) => kv('readwrite', (s) => s.delete(k));
 
   // ───────────── state ─────────────
-  const DEFAULT_SETTINGS = { interior: '8x10', cover: '8.5x11', entries: 1, interiorGuide: false, colors: 'plum', corners: 'plum' };
+  const DEFAULT_SETTINGS = { interior: '8x10', cover: '8.5x11', entries: 1, interiorGuide: false, colors: 'plum', corners: 'plum', layout: 'reference' };
   const emptyLook = () => ({ palette: null, colors: {}, lineOpacity: null, corner: { source: 'pack', scale: 1, dx: 0, dy: 0, opacity: 1, top: null, bottom: null, map: {} }, cover: { custom: null, map: {} } });
   const S = { active: false, pack: null, settings: { ...DEFAULT_SETTINGS }, look: emptyLook(), variations: [], activeVar: null, myPalettes: [], studioPalettes: [], spread: 0, ready: false, art: { cornerTop: null, cornerBottom: null, cover: null } };
   let FE = null;                                   // the embedded renderer

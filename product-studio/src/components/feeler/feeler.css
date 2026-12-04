@@ -114,3 +114,23 @@
   body.fj-printing .fj-print-root { display: block !important; }
   .fj-print-root .fj-page { break-after: page; page-break-after: always; }
 }
+
+/* ───────── The reference layout (settings.layout = "reference"): the Dec 4 reference PDF. Product Studio's own layout is unchanged. ───────── */
+.fj-ref .fj-para { text-align: left; hyphens: manual; }
+.fj-ref .fj-tband { position: absolute; left: 0; right: 0; top: 2.4in; height: 2.45in; background: var(--band, #34163C); border-top: 0.03in solid var(--bandgold, var(--gold)); border-bottom: 0.03in solid var(--bandgold, var(--gold)); color: var(--band-text, #fff); text-align: center; }
+.fj-ref .fj-tband__script { position: absolute; left: 0; right: 0; top: 0.32in; font-family: "FJ Great Vibes", cursive; font-size: 80pt; line-height: 1.1; }
+.fj-ref .fj-tband__sub { position: absolute; left: 0; right: 0; top: 1.5in; font-size: 19pt; letter-spacing: 0.12em; text-transform: none; }
+.fj-ref .fj-tband__kick { position: absolute; left: 0; right: 0; top: 2.0in; font-family: "FJ DM Sans", sans-serif; font-weight: 500; font-size: 7pt; letter-spacing: 0.2em; text-transform: uppercase; }
+.fj-ref .fj-tp__tag { position: absolute; left: 0; right: 0; top: 5.0in; text-align: center; font-style: italic; font-size: 11pt; color: var(--deep); }
+.fj-ref .fj-tp__maker { position: absolute; left: 0; right: 0; top: 5.67in; text-align: center; font-family: "FJ DM Sans", sans-serif; font-weight: 600; font-size: 7pt; letter-spacing: 0.3em; text-transform: uppercase; color: var(--deep); }
+.fj-ref .fj-tp__note { position: absolute; left: 0; right: 0; top: 5.88in; text-align: center; font-style: italic; font-size: 8pt; color: var(--mauve); }
+.fj-ref .fj-tp__verse { position: absolute; left: 2in; width: 4in; top: 7.0in; text-align: center; font-style: italic; font-size: 9.5pt; line-height: 1.55; }
+.fj-ref .fj-tp__ref { font-family: "FJ DM Sans", sans-serif; font-style: normal; font-weight: 600; font-size: 6pt; letter-spacing: 0.2em; color: var(--deep); margin-top: 0.02in; }
+.fj-ref .fj-title { margin-top: -0.08in; }
+.fj-ref .fj-kicker { margin-top: 0.19in; margin-bottom: -0.09in; }
+/* Rows (reference layout): a small-caps label, the text beside it, a thin rule under each row. */
+.fj-ref .fj-rows { margin: 0.04in 0 0.12in; }
+.fj-ref .fj-rows__row { display: grid; grid-template-columns: 1.41in 1fr; align-items: start; padding: 0.07in 0 0.06in; border-bottom: 0.75pt solid var(--cell-line, rgba(59, 41, 42, 0.16)); }
+.fj-ref .fj-rows__label { font-family: "FJ DM Sans", sans-serif; font-weight: 600; font-size: 6.2pt; letter-spacing: 0.2em; text-transform: uppercase; color: var(--deep); padding-top: 0.02in; }
+.fj-ref .fj-rows__main { font-size: 8.4pt; line-height: 1.5; }
+.fj-ref .fj-rows__hint { font-family: "FJ DM Sans", sans-serif; font-size: 6.4pt; line-height: 1.4; color: var(--plum); margin-top: 0.02in; }

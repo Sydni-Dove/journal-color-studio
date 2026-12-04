@@ -15,6 +15,8 @@ import { useFeeler, useFeelerTheme } from "./FeelerPackContext";
 import "./feeler.css";
 
 const inch = (n: number) => `${n}in`;
+/** The reference layout drops the running head: the text block starts this much higher (inches). */
+const REF_BODY_UP = 0.17;
 
 /* ───────────────────────── shared pieces ───────────────────────── */
 
@@ -97,13 +99,16 @@ function PromptColumn({ section, continued, children }: { section: FeelerSection
 
 /* ───────────────────────── the page frame ───────────────────────── */
 
-type FrameProps = { page: FeelerPage; settings: FeelerSettings; head?: string; children?: ReactNode; corners?: "normal" | "title" | "none"; column?: ReactNode };
+type FrameProps = { page: FeelerPage; settings: FeelerSettings; head?: string; children?: ReactNode; corners?: "normal" | "title" | "none"; column?: ReactNode; /** Reference layout: keep the running head on this page (continuation pages). */ refHead?: boolean; /** Children are placed straight on the page (no text block), for full-bleed design. */ bare?: boolean };
 
 /** One interior page: corners, running head, body, footer with page number (outer) and Entry No. (binding side). */
-export function Frame({ page, settings, head, children, corners = "normal", column }: FrameProps) {
+export function Frame({ page, settings, head, children, corners = "normal", column, bare, refHead }: FrameProps) {
   const { content: C, images } = useFeeler();
   const theme = useFeelerTheme();
-  const g = pageGeometry(settings.interior, page.side);
+  const g0 = pageGeometry(settings.interior, page.side);
+  // The reference layout has no running head, so its text block starts higher (same bottom).
+  const ref = settings.layout === "reference", up = ref && !refHead ? REF_BODY_UP : 0;
+  const g = ref ? { ...g0, bodyTop: g0.bodyTop - up, bodyH: g0.bodyH + up } : g0;
   // The corner art: the cover's purple, or the original wine watercolor (packs made before Dec 4 carry only one set).
   const corners_ = settings.corners === "original" && images.cornerTopOriginal && images.cornerBottomOriginal
     ? { top: images.cornerTopOriginal, bottom: images.cornerBottomOriginal }
@@ -117,11 +122,13 @@ export function Frame({ page, settings, head, children, corners = "normal", colu
   const big = corners === "title";
   const topW = (big ? 3.6 : 2.1) * cScale, botW = (big ? 2.3 : 1.4) * cScale;
   const bandY = g.top, footY = g.h - g.top - FEELER_BANDS.foot;
+  // The reference layout sets the footer a little lower and the page number further in from the outer edge.
+  const footDown = ref ? 0.07 : 0, numIn = ref ? 0.42 : 0;
   const outerX = right ? g.left + g.blockW : g.left;
   const bindingX = right ? g.left : g.left + g.blockW;
   const colW = FEELER_PROMPT_COL.width + FEELER_PROMPT_COL.gap;
   return (
-    <div className={`fj-page${settings.colors === "original" ? " fj-page--original" : ""}`} style={{ width: inch(g.w), height: inch(g.h), ...themeStyle(theme) }} data-pdf={page.pdf} data-side={page.side} data-kind={page.kind} data-colors={settings.colors}>
+    <div className={`fj-page${settings.colors === "original" ? " fj-page--original" : ""}${ref ? " fj-ref" : ""}`} style={{ width: inch(g.w), height: inch(g.h), ...themeStyle(theme) }} data-pdf={page.pdf} data-side={page.side} data-kind={page.kind} data-colors={settings.colors}>
       {corners !== "none" && (
         <>
           {/* The top art sits at the art's top-left; mirrored to reach the outer top corner of a right-hand page. */}
@@ -130,7 +137,7 @@ export function Frame({ page, settings, head, children, corners = "normal", colu
           <img className="fj-corner" src={cornerSrc.bottom} alt="" style={{ width: inch(botW), bottom: cdy ? inch(cdy) : 0, [right ? "right" : "left"]: cdx ? inch(cdx) : 0, transform: right ? undefined : "scaleX(-1)", ...cFade }} />
         </>
       )}
-      {head && (
+      {head && (!ref || refHead) && (
         <div className="fj-band" style={{ left: inch(g.left), width: inch(g.blockW), top: inch(bandY), height: inch(FEELER_BANDS.head) }}>
           <span className="fj-band__rule" /><span className="fj-head">{head}</span><span className="fj-band__rule" />
         </div>
@@ -140,17 +147,19 @@ export function Frame({ page, settings, head, children, corners = "normal", colu
           {column}
         </div>
       )}
-      <div className="fj-body" style={{ left: inch(g.left + (column ? colW : 0)), top: inch(g.bodyTop), width: inch(g.blockW - (column ? colW : 0)), height: inch(g.bodyH) }}>
-        {children}
-      </div>
+      {bare ? children : (
+        <div className="fj-body" style={{ left: inch(g.left + (column ? colW : 0)), top: inch(g.bodyTop), width: inch(g.blockW - (column ? colW : 0)), height: inch(g.bodyH) }}>
+          {children}
+        </div>
+      )}
       {page.number !== null && (
         <>
-          <div className="fj-band" style={{ left: inch(g.left), width: inch(g.blockW), top: inch(footY), height: inch(FEELER_BANDS.foot) }}>
+          <div className="fj-band" style={{ left: inch(g.left), width: inch(g.blockW), top: inch(footY + footDown), height: inch(FEELER_BANDS.foot) }}>
             <span className="fj-band__rule" /><span className="fj-foot">{C.BRAND.footer}</span><span className="fj-band__rule" />
           </div>
-          <span className="fj-pnum" style={{ top: inch(footY + 0.07), [right ? "right" : "left"]: inch(right ? g.w - outerX : outerX) }}>{page.number}</span>
+          <span className="fj-pnum" style={{ top: inch(footY + 0.07 + footDown), [right ? "right" : "left"]: inch((right ? g.w - outerX : outerX) + numIn) }}>{page.number}</span>
           {isEntryPage(page) && (
-            <span className="fj-entryno" style={{ top: inch(footY + 0.09), [right ? "left" : "right"]: inch(right ? bindingX : g.w - bindingX) }}>{C.LABELS.entryNoFooter}</span>
+            <span className="fj-entryno" style={{ top: inch(footY + 0.09 + footDown), [right ? "left" : "right"]: inch(right ? bindingX : g.w - bindingX) }}>{C.LABELS.entryNoFooter}</span>
           )}
         </>
       )}
@@ -176,6 +185,18 @@ const sizeWords = (s: FeelerSizeId) => FEELER_SIZES[s].label.replace(" in", " in
 
 function TitlePage(p: { page: FeelerPage; settings: FeelerSettings }) {
   const C = useFeeler().content;
+  if (p.settings.layout === "reference") {
+    // The reference title page: a deep band with gold rules across the page, the title in white, then the line, the maker and the verse.
+    return (
+      <Frame {...p} corners="title" bare>
+        <div className="fj-tband"><div className="fj-tband__script">{C.BRAND.title[0]}</div><div className="fj-tband__sub fj-cinzel">{C.BRAND.title[1]}</div><div className="fj-tband__kick">{C.BRAND.subtitle}</div></div>
+        <p className="fj-tp__tag">{C.BRAND.tagline}</p>
+        <p className="fj-tp__maker">{C.BRAND.maker}</p>
+        {p.settings.interiorGuide && <p className="fj-tp__note">{C.LABELS.prototypeNote} · {sizeWords(p.settings.interior)}</p>}
+        <div className="fj-tp__verse"><p>{C.BRAND.titleVerse.text}</p><p className="fj-tp__ref">{C.BRAND.titleVerse.ref}</p></div>
+      </Frame>
+    );
+  }
   return (
     <Frame {...p} corners="title">
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: "0.1in" }}>
@@ -239,9 +260,11 @@ function FoundationsPage(p: { page: FeelerPage; settings: FeelerSettings }) {
 function TeachingPage(p: { page: FeelerPage; settings: FeelerSettings; n: number }) {
   const C = useFeeler().content;
   const t = C.TEACHING[p.n - 1];
+  const ref = p.settings.layout === "reference", cont = ref && p.n > 1;
   return (
-    <Frame page={p.page} settings={p.settings} head={t.title}>
-      <Title text={t.title} kicker={t.kicker} small={t.title.length > 16} />
+    <Frame page={p.page} settings={p.settings} head={t.title} refHead={cont}>
+      {/* Reference layout: the first teaching page opens with the script title; the next ones keep the running head and open with a heading. */}
+      {cont ? <Heading text={t.kicker ?? t.title} /> : <Title text={t.title} kicker={t.kicker} small={t.title.length > 16} />}
       {t.blocks.map((b, i) => {
         if (b.type === "heading") return <Heading key={i} text={b.text} />;
         if (b.type === "para") return <p key={i} className="fj-para">{b.text}</p>;
@@ -249,6 +272,18 @@ function TeachingPage(p: { page: FeelerPage; settings: FeelerSettings; n: number
           <div key={i} className="fj-field-box" style={{ marginTop: "0.08in" }}>
             <p className="fj-label">{b.label}</p>
             <p style={{ fontStyle: "italic", marginTop: "0.04in" }}>{b.text}</p>
+          </div>
+        );
+        if (b.type === "cards" && ref) return (
+          <div key={i} className="fj-rows">
+            {b.items.map((c) => (
+              <div key={c.title} className="fj-rows__row"><span className="fj-rows__label">{c.title}</span><div><p className="fj-rows__main">{c.question}</p><p className="fj-rows__hint">{c.text}</p></div></div>
+            ))}
+          </div>
+        );
+        if (b.type === "steps" && ref) return (
+          <div key={i} className="fj-rows">
+            {b.items.map((s) => <div key={s.title} className="fj-rows__row"><span className="fj-rows__label">{s.title}</span><p className="fj-rows__main">{s.text}</p></div>)}
           </div>
         );
         if (b.type === "cards") return (

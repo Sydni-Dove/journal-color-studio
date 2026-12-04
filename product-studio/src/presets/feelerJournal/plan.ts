@@ -45,6 +45,8 @@ export type FeelerSettings = {
   colors: FeelerColors;
   /** The watercolor corners: the cover's purple, or the original wine art. */
   corners: FeelerColors;
+  /** "reference" = the layout of the Dec 4 reference PDF (Feeler_Journal_Interior_8x10.pdf). Absent = Product Studio's layout. */
+  layout?: "reference";
 };
 export type FeelerColors = "plum" | "original";
 export const DEFAULT_FEELER_SETTINGS: FeelerSettings = { interior: "8x10", cover: "8.5x11", entries: 1, interiorGuide: true, colors: "plum", corners: "plum" };

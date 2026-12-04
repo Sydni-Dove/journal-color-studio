@@ -8,7 +8,8 @@ export default defineConfig({
   build: {
     lib: { entry: "src/embed/feelerEmbed.tsx", name: "FeelerEmbedBundle", formats: ["iife"], fileName: () => "feeler-embed.js" },
     outDir: "../vendor/feeler",
-    emptyOutDir: true,
+    // The folder also holds feeler-studio.js/.css (written by hand): the build must never empty it.
+    emptyOutDir: false,
     assetsInlineLimit: 0,
     cssCodeSplit: false,
     rollupOptions: { output: { assetFileNames: (a) => (a.name?.endsWith(".css") ? "feeler-embed.css" : "fonts/[name][extname]") } },
