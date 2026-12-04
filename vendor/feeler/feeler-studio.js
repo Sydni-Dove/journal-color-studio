@@ -111,24 +111,13 @@
     const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
     return { url: URL.createObjectURL(blob) };
   }
-  // The cover is a two-color paint painting (purple/blue paint and orange/pink paint), so it is recolored with the studio's own two-color
-  // watercolor model (`cloud` in color-core.js, as for its violet + peach wash): the cool paint and the warm paint each become their own
-  // color, pale stays pale, whites (the lettering) stay.
-  // The `cloud` model's cool/warm split puts dark purple partly on the warm side, so a purple band came out muddy. The cover's own split:
-  // purple and blue are the cool paint, pink, coral, orange and gold the warm paint, with the change over in the magentas; near-whites stay.
-  let coverPresetObj = null;
-  function coverPreset() {
-    if (coverPresetObj) return coverPresetObj; const ramp01 = window.ColorCore.ramp01;
-    return (coverPresetObj = { id: 'feelerCover', pigment: ['violet', 'peach'], comps: ['keep', 'violet', 'peach'], weights: (L, a, b, C, H) => {
-      const col = ramp01(C, 2, 6), th = (H - 335 + 360) % 360, warm = th <= 180 ? ramp01(th, 0, 20) : 0;
-      return [1 - col, col * (1 - warm), col * warm];
-    } });
-  }
+  // The cover is recolored the way the studio recolors its own watercolor art (the `wash` model, the same call the corner art and the prayer
+  // journals use): paint strength is kept, the paint becomes the picked color (pale stays pale), gold flecks follow the gold, whites (the lettering) stay.
   async function recoloredCover(src, paint) {
     const CC = window.ColorCore, im = await loadImg(src), k = Math.min(1, 2550 / Math.max(im.naturalWidth, im.naturalHeight));
     const w = Math.max(1, Math.round(im.naturalWidth * k)), hh = Math.max(1, Math.round(im.naturalHeight * k));
-    const targets = {}; if (paint.cool) targets.violet = paint.cool; if (paint.warm) targets.peach = paint.warm;
-    const out = CC.toneTransfer(im, w, hh, coverPreset(), targets, false, { noCache: true });
+    const targets = {}; if (paint.cool) targets.main = paint.cool; if (paint.warm) targets.gold = paint.warm;
+    const out = CC.toneTransfer(im, w, hh, 'wash', targets, false, { noCache: true });
     const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
     return { url: URL.createObjectURL(blob) };
   }
@@ -260,8 +249,10 @@
       S.look.corner.map = {};
     }
     if (!pl.fe && S.look.recolorCover !== false) {
-      // The cover's two paints take the palette's pairing for a two-color watercolor (the studio's own: stone -> cool paint, accent or vein -> warm paint).
-      S.look.cover.paint = { cool: U(pl.stone), warm: U(pl.accent || pl.vein || pl.trim) }; S.look.cover.map = {};
+      // Like the corners: the paint is the palette's own color that holds white lettering (plate first, as the studio's title plates do), gold = vein/trim.
+      const cc = [pl.plate, pl.stone, pl.frame, pl.vein, pl.accent, pl.trim].map(U).filter(Boolean);
+      const paint = cc.find((c) => contrast(c, '#FFFFFF') >= 3 && lum(c) > 0.01) || cc.find((c) => contrast(c, '#FFFFFF') >= 3) || U(pl.stone);
+      S.look.cover.paint = { cool: paint, warm: U(pl.vein || pl.trim || pl.accent) }; S.look.cover.map = {};
     }
     if (pl.designed) S.look.cover.paint = { cool: null, warm: null };
     await refresh();
@@ -401,7 +392,7 @@
     let cool = '#5B2A86', warm = '#F28A1E'; try { const f = await families(coverBase()); const chroma = (x) => Math.hypot(x.lab[1], x.lab[2]); const c = f.filter((x) => chroma(x) > 20); cool = (c.find((x) => x.lab[2] < 5) || {}).hex || cool; warm = (c.find((x) => x.lab[1] > 15 && x.lab[2] > 15) || {}).hex || warm; } catch (e) { /* defaults shown */ }
     const row = (key, label, hint, shown) => h('div', { class: 'role' }, h('label', {}, h('span', {}, label, h('small', {}, hint))), h('span', { class: 'fj-roleact' }, pt[key] ? h('button', { class: 'reset', title: 'Back to the cover\'s own color', 'aria-label': `Reset ${label}`, onclick: () => { pt[key] = null; refresh(); } }, '↺') : null,
       h('input', { type: 'color', value: (pt[key] || shown).toLowerCase(), 'aria-label': label, onchange: (e) => { pt[key] = e.target.value.toUpperCase(); refresh(); } })));
-    box.replaceChildren(h('div', { class: 'pal-group' }, 'Recolor the cover'), h('p', { class: 'fj-note' }, 'The cover\'s paint is repainted in two colors: the cool paint (purple and blue) and the warm paint (orange and pink). The lettering stays white.'), row('cool', 'Cool paint', 'Purple and blue areas', cool), row('warm', 'Warm paint', 'Orange and pink areas', warm));
+    box.replaceChildren(h('div', { class: 'pal-group' }, 'Recolor the cover'), h('p', { class: 'fj-note' }, 'The cover\'s watercolor is repainted: its paint becomes the color you pick (pale areas stay pale, dense paint takes the full color), not a tint. The lettering stays white.'), row('cool', 'Paint color', 'The cover\'s watercolor paint', cool), row('warm', 'Gold flecks', 'The fine gold in the art', warm));
   }
   // The art's own main colors, each with a picker (the same way Print Prep recolors a journal).
   async function colorPickers(sel, src, map, title, done) {
