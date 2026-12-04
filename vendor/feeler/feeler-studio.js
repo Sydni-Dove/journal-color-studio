@@ -33,11 +33,11 @@
 
   // ───────────── state ─────────────
   const DEFAULT_SETTINGS = { interior: '8x10', cover: '8.5x11', entries: 1, interiorGuide: false, colors: 'plum', corners: 'plum' };
-  const emptyLook = () => ({ colors: {}, lineOpacity: null, corner: { source: 'pack', scale: 1, dx: 0, dy: 0, opacity: 1, top: null, bottom: null, map: {} }, cover: { custom: null, map: {} } });
-  const S = { active: false, pack: null, settings: { ...DEFAULT_SETTINGS }, look: emptyLook(), variations: [], activeVar: null, spread: 0, ready: false, art: { cornerTop: null, cornerBottom: null, cover: null } };
+  const emptyLook = () => ({ palette: null, colors: {}, lineOpacity: null, corner: { source: 'pack', scale: 1, dx: 0, dy: 0, opacity: 1, top: null, bottom: null, map: {} }, cover: { custom: null, map: {} } });
+  const S = { active: false, pack: null, settings: { ...DEFAULT_SETTINGS }, look: emptyLook(), variations: [], activeVar: null, myPalettes: [], studioPalettes: [], spread: 0, ready: false, art: { cornerTop: null, cornerBottom: null, cover: null } };
   let FE = null;                                   // the embedded renderer
   let views = [];                                  // the views drawing the current spread
-  const persist = () => kvSet('studio', { active: S.active, settings: S.settings, look: S.look, variations: S.variations, activeVar: S.activeVar }).catch(() => {});
+  const persist = () => kvSet('studio', { active: S.active, settings: S.settings, look: S.look, variations: S.variations, activeVar: S.activeVar, myPalettes: S.myPalettes }).catch(() => {});
 
   // ───────────── loading the renderer (only when Feeler is first opened) ─────────────
   let loading = null;
@@ -154,6 +154,52 @@
   const sel = (label, value, options, on) => h('label', { class: 'field' }, h('span', {}, label), (() => { const s = h('select', { onchange: (e) => on(e.target.value) }, options.map(([v, t]) => h('option', { value: v, ...(String(v) === String(value) ? { selected: true } : {}) }, t))); return s; })());
   const slider = (label, value, min, max, step, fmt, on) => { const out = h('b', {}, fmt(value)); return h('label', { class: 'slider' }, h('span', {}, label, out), h('input', { type: 'range', min, max, step, value, oninput: (e) => { out.textContent = fmt(Number(e.target.value)); on(Number(e.target.value), false); }, onchange: (e) => on(Number(e.target.value), true) })); };
 
+
+  // ───────────── palettes: the studio's own list, applied onto Feeler's parts of the page ─────────────
+  const hex2 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const toHex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const blend = (a, b, t) => { const x = hex2(a), y = hex2(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
+  const lum = (h) => { const c = hex2(h).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const U = (h) => (h || '').toUpperCase();
+  const swatchesOf = (pl) => (pl.swatch || pl.swatches || (pl.fe ? [pl.fe.colors.page, pl.fe.colors.title, pl.fe.colors.ribbon, pl.fe.colors.gold, pl.fe.colors.wash] : ['stone', 'vein', 'highlight', 'plate', 'trim'].map((k) => pl[k]))).filter(Boolean);
+  // The Feeler's designed colors, as palettes (shown first, like each journal's "Original palette").
+  const designedPalettes = () => [
+    { name: 'Feeler', note: 'Deep plum and gold', fe: { colors: { ...FE.DESIGNED.plum } }, designed: 'plum' },
+    { name: 'Feeler, first prototype', note: 'Wine and blush', fe: { colors: { ...FE.DESIGNED.original } }, designed: 'original' },
+  ];
+  // A studio palette (stone / vein / highlight / plate / frame / trim / title / paper / line) → the parts of a Feeler page.
+  // `turn` re-arranges which of the palette's dark colors leads (tap the same palette again).
+  function paletteToLook(pl, turn = 0) {
+    if (pl.fe) return { colors: { ...pl.fe.colors }, lineOpacity: pl.fe.lineOpacity ?? null };
+    const paper = U(pl.paper || '#FFFFFF');
+    let inks = [pl.frame, pl.stone, pl.plate, pl.title, pl.accent, pl.trim, pl.vein].map(U).filter((c, i, a) => c && a.indexOf(c) === i && contrast(c, paper) >= 4.5);
+    if (!inks.length) inks = [lum(paper) > 0.5 ? '#2E1335' : '#FFFFFF'];
+    inks.sort((a, b) => contrast(b, paper) - contrast(a, paper));
+    const ink = inks[turn % inks.length];
+    const ribbon = ink, ribbonText = contrast(ribbon, '#FFFFFF') >= contrast(ribbon, '#1B1717') ? '#FFFFFF' : '#1B1717';
+    const tints = [pl.highlight, pl.stone, pl.plate, pl.vein].map(U).filter((c) => c && c !== paper && lum(c) > 0.7 && contrast(c, paper) > 1.04);
+    const wash = tints[0] || blend(ink, paper, 0.88);
+    const line = pl.line && contrast(U(pl.line), paper) >= 1.25 ? U(pl.line) : blend(ink, paper, 0.45);
+    return { colors: { title: ink, heading: ink, ribbon, ribbonText, gold: U(pl.trim || pl.vein || '#DF971D'), prompt: contrast(ink, '#1B1717') < 3 ? blend(ink, '#1B1717', 0.5) : ink, line, wash, thead: ribbon, theadText: ribbonText, rowAlt: wash, page: paper }, lineOpacity: 0.85 };
+  }
+  async function applyPalette(pl, turn) {
+    const again = S.look.palette && S.look.palette.name === pl.name;
+    const t = turn ?? (again ? (S.look.palette.turn + 1) : 0);
+    const m = paletteToLook(pl, t);
+    S.look.colors = m.colors; S.look.lineOpacity = m.lineOpacity; S.look.palette = { name: pl.name, turn: t };
+    if (pl.designed) { S.settings.colors = pl.designed; S.look.colors = {}; S.look.lineOpacity = null; S.look.palette = null; S.look.corner.source = pl.designed === 'original' && S.pack.images.cornerTopOriginal ? 'original' : 'pack'; S.look.corner.map = {}; }
+    else if (S.look.recolorCorners !== false && !pl.fe) {
+      // The corner art follows the palette the same way Print Prep and the Recolor page apply a palette to an artwork.
+      try { const CC = window.ColorCore, map = {}; for (const which of ['top', 'bottom']) Object.assign(map, CC.familyMapForPalette(await families(cornerBase(which)), { ...pl, name: pl.name }, t) || {}); S.look.corner.map = map; } catch (e) { S.look.corner.map = {}; }
+    }
+    await refresh();
+  }
+  async function loadStudioPalettes() {
+    if (S.studioPalettes.length) return;
+    try { const r = await fetch(BASE + '../../palettes/studio-palettes.json'); const d = await r.json(); S.studioPalettes = Array.isArray(d) ? d : []; if (S.pack && S.active) buildPanels(); } catch (e) { /* the designed palettes still work */ }
+  }
+
   // ───────────── panels (JCS's own stage / card / role / slider styling) ─────────────
   const stageBody = (id) => $(`#stage-${id}`);
   function buildPanels() {
@@ -174,23 +220,53 @@
           h('label', { class: 'btn fj-file' }, 'Replace the pack…', h('input', { type: 'file', accept: 'application/json', hidden: true, onchange: (e) => addPack(e.target.files[0]) })),
           h('button', { class: 'btn', onclick: removePack }, 'Remove it from this device'))));
 
-    // 03 · Color
+    // 03 · Color: the studio's palette cards (same markup and list as the other journals), then Fine-tune
+    const cur = S.look.palette ? S.look.palette.name : (S.settings.colors === 'original' && !hasLook() ? 'Feeler, first prototype' : (!hasLook() ? 'Feeler' : null));
+    const designedList = designedPalettes();
+    const all = [...designedList, ...S.myPalettes.map((m) => ({ ...m, mine: true })), ...S.studioPalettes];
+    const selected = all.find((pl) => pl.name === cur);
+    const card = (pl) => {
+      const on = cur === pl.name;
+      const turn = on && S.look.palette ? S.look.palette.turn : 0;
+      const b = h('button', { class: on ? 'selected' : '', title: pl.name, onclick: () => applyPalette(pl) },
+        h('div', { class: 'swatch-row' }, ...swatchesOf(pl).map((c) => h('i', { style: `background:${c}` }))),
+        h('span', {}, (pl.mine ? '★ ' : '') + pl.name, on && turn > 0 ? h('small', { class: 'pal-var' }, ` ${turn + 1}`) : null));
+      if (pl.mine) b.append(h('button', { class: 'del', type: 'button', title: `Delete ${pl.name}`, onclick: (e) => { e.stopPropagation(); if (confirm(`Delete your palette “${pl.name}”?`)) { S.myPalettes = S.myPalettes.filter((x) => x.name !== pl.name); persist(); buildPanels(); } } }, '×'));
+      return b;
+    };
+    const group = (label, items, note) => items.length ? [h('div', { class: 'pal-group' }, h('span', {}, label), note ? h('small', {}, note) : null), h('div', { class: 'pal-grid' }, ...items.map(card))] : [];
+    // "Recommended for this design": the palettes whose main dark color is closest to the Feeler plum.
+    const CCm = window.ColorCore, near = (pl) => { try { const d = CCm.hexLab('#2E1335'), cands = [pl.plate, pl.frame, pl.stone].filter(Boolean).map((c) => CCm.hexLab(U(c))); return Math.min(...cands.map((l) => Math.hypot(l[0] - d[0], l[1] - d[1], l[2] - d[2]))); } catch (e) { return 999; } };
+    const pool = S.studioPalettes.filter((pl) => pl.group !== 'Color families');
+    const rec = [...pool].sort((a, b) => near(a) - near(b)).slice(0, 6), rest = pool.filter((pl) => !rec.includes(pl));
+    const detailSwatch = ['page', 'title', 'ribbon', 'gold', 'wash', 'line'].map((k) => roleValue(k));
+    const paletteCard = h('div', { class: 'card' }, h('h2', {}, 'Palette ', h('span', {}, cur || 'Your own colors')),
+      h('p', { class: 'fj-note' }, 'Pick one palette; every part of the page follows it, and the corner art too. Fine-tune any single color under it.'),
+      h('div', { class: 'pal-quick' },
+        h('button', { class: 'btn' + (cur === 'Feeler' ? ' active' : ''), onclick: () => applyPalette(designedList[0]) }, h('span', { class: 'swatch-row' }, ...swatchesOf(designedList[0]).map((c) => h('i', { style: `background:${c}` }))), h('span', {}, h('strong', {}, 'Original palette'), h('small', {}, 'Feeler')))),
+      h('div', { class: 'pal-detail' }, h('div', {}, h('strong', {}, selected ? selected.name : 'Your own colors'), h('small', {}, S.look.palette ? (S.look.palette.turn ? `Arrangement ${S.look.palette.turn + 1}: tap it again for the next` : 'As designed: tap it again for another arrangement') : (selected ? 'As designed' : 'Edited under Fine-tune')), h('div', { class: 'swatch-row' }, ...detailSwatch.map((c) => h('i', { style: `background:${c}` }))))),
+      h('div', { class: 'palettes' },
+        ...group('Recommended for this design', [...designedList, ...rec], 'near the Feeler plum'),
+        ...group('More palettes', rest),
+        ...group('Color families', S.studioPalettes.filter((pl) => pl.group === 'Color families')),
+        ...group('Your palettes', S.myPalettes.map((m) => ({ ...m, mine: true })))),
+      !S.studioPalettes.length ? h('p', { class: 'fj-note' }, 'Loading the studio palettes…') : null,
+      h('div', { class: 'fj-row' }, h('button', { class: 'btn', onclick: () => { const n = (prompt('Name this palette') || '').trim(); if (!n) return; S.myPalettes = S.myPalettes.filter((x) => x.name !== n); S.myPalettes.push({ name: n, fe: { colors: Object.fromEntries(FE.COLOR_ROLES.map((r) => [r.key, roleValue(r.key)])), lineOpacity: S.look.lineOpacity } }); S.look.palette = { name: n, turn: 0 }; persist(); buildPanels(); toast(`Saved the palette “${n}”`); } }, 'Save these colors as a palette'),
+        h('label', { class: 'role fj-inline' }, h('label', {}, h('input', { type: 'checkbox', ...(S.look.recolorCorners !== false ? { checked: true } : {}), onchange: (e) => { S.look.recolorCorners = e.target.checked; persist(); } }), h('span', {}, 'The corner art follows the palette')))));
+
     const groups = [];
     FE.COLOR_ROLES.forEach((r) => { let g = groups.find((x) => x.name === r.group); if (!g) groups.push(g = { name: r.group, roles: [] }); g.roles.push(r); });
-    const colorsCard = h('div', { class: 'card' }, h('h2', {}, 'Color ', h('span', {}, 'each one on its own')),
-      h('div', { class: 'pal-quick' },
-        h('button', { class: 'btn' + (!hasLook() && S.settings.colors === 'plum' && S.look.corner.source !== 'original' ? ' active' : ''), onclick: () => resetAll('plum') }, h('span', { class: 'swatch-row' }, ...['#2E1335', '#DF971D', '#E1DDE2', '#FDFDFD'].map((c) => h('i', { style: `background:${c}` }))), h('span', {}, h('strong', {}, 'Original design'), h('small', {}, 'The journal as designed: deep plum'))),
-        h('button', { class: 'btn' + (S.settings.colors === 'original' && !hasLook() ? ' active' : ''), onclick: () => resetAll('original') }, h('span', { class: 'swatch-row' }, ...['#6D1226', '#DF971D', '#F6E6E5', '#FDFDFD'].map((c) => h('i', { style: `background:${c}` }))), h('span', {}, h('strong', {}, 'First prototype'), h('small', {}, 'The original wine colors and wine corners')))));
+    const fine = h('div', { class: 'card' }, h('h2', {}, 'Fine-tune ', h('span', {}, 'each part of the page')));
     groups.forEach((g) => {
-      colorsCard.append(h('div', { class: 'pal-group' }, g.name));
+      fine.append(h('div', { class: 'pal-group' }, g.name));
       g.roles.forEach((r) => {
         const changed = !!S.look.colors[r.key];
-        const input = h('input', { type: 'color', value: roleValue(r.key).toLowerCase(), 'aria-label': r.label, oninput: (e) => { S.look.colors[r.key] = e.target.value.toUpperCase(); redraw(true); }, onchange: () => { refresh(false); } });
-        colorsCard.append(h('div', { class: 'role' }, h('label', {}, h('span', {}, r.label, h('small', {}, r.hint))), h('span', { class: 'fj-roleact' }, changed ? h('button', { class: 'reset', title: 'Back to the designed color', 'aria-label': `Reset ${r.label}`, onclick: () => { delete S.look.colors[r.key]; refresh(false); } }, '↺') : null, input)));
+        const input = h('input', { type: 'color', value: roleValue(r.key).toLowerCase(), 'aria-label': r.label, oninput: (e) => { S.look.colors[r.key] = e.target.value.toUpperCase(); redraw(true); }, onchange: () => { S.look.palette = S.look.palette ? { ...S.look.palette, edited: true } : null; refresh(false); } });
+        fine.append(h('div', { class: 'role' }, h('label', {}, h('span', {}, r.label, h('small', {}, r.hint))), h('span', { class: 'fj-roleact' }, changed ? h('button', { class: 'reset', title: 'Back to the palette color', 'aria-label': `Reset ${r.label}`, onclick: () => { delete S.look.colors[r.key]; refresh(false); } }, '↺') : null, input)));
       });
     });
-    colorsCard.append(slider('Writing line strength', S.look.lineOpacity ?? FE.DESIGNED_LINE_OPACITY, 0.1, 1, 0.01, (v) => Math.round(v * 100) + '%', (v, done) => { S.look.lineOpacity = v; if (done) refresh(false); else redraw(true); }));
-    stageBody('feeler-color').replaceChildren(colorsCard);
+    fine.append(slider('Writing line strength', S.look.lineOpacity ?? FE.DESIGNED_LINE_OPACITY, 0.1, 1, 0.01, (v) => Math.round(v * 100) + '%', (v, done) => { S.look.lineOpacity = v; if (done) refresh(false); else redraw(true); }));
+    stageBody('feeler-color').replaceChildren(paletteCard, fine);
 
     // 04 · Artwork
     const hasOrig = !!S.pack.images.cornerTopOriginal;
@@ -237,7 +313,7 @@
       h('p', { class: 'fj-note' }, 'These print from the same pages as the preview. In the print window choose Save as PDF, and keep margins at None and background graphics on.'),
       h('div', { class: 'fj-row' }, h('button', { class: 'btn primary', onclick: () => printJournal('interior') }, 'Print the interior'), h('button', { class: 'btn primary', onclick: () => printJournal('cover') }, 'Print the cover'))));
   }
-  const hasLook = () => Object.keys(S.look.colors).length || S.look.lineOpacity != null || S.look.corner.source === 'custom' || S.look.corner.scale !== 1 || S.look.corner.dx || S.look.corner.dy || S.look.corner.opacity < 1 || Object.keys(S.look.corner.map).length || S.look.cover.custom || Object.keys(S.look.cover.map).length;
+  const hasLook = () => S.look.palette || Object.keys(S.look.colors).length || S.look.lineOpacity != null || S.look.corner.source === 'custom' || S.look.corner.scale !== 1 || S.look.corner.dx || S.look.corner.dy || S.look.corner.opacity < 1 || Object.keys(S.look.corner.map).length || S.look.cover.custom || Object.keys(S.look.cover.map).length;
 
   // The art's own main colors, each with a picker (the same way Print Prep recolors a journal).
   async function colorPickers(sel, src, map, title, done) {
@@ -347,6 +423,7 @@
     S.active = on; document.body.classList.toggle('feeler-mode', on);
     if (!on) { clearViews(); if (remember) persist(); return; }
     try { await loadEmbed(); } catch (e) { toast(e.message); }
+    loadStudioPalettes();
     if (S.pack) { try { await buildArt(); } catch (e) { toast(e.message); } }
     showWorkspace(); if (remember) persist();
     // Open the Journal stage with the others hidden.
@@ -382,7 +459,7 @@
     // Restore: the pack, the look and whether Feeler was open.
     Promise.all([kvGet('pack'), kvGet('studio')]).then(([pack, st]) => {
       if (pack) S.pack = pack;
-      if (st) { Object.assign(S.settings, st.settings || {}); if (st.look) S.look = Object.assign(emptyLook(), st.look); S.variations = st.variations || []; S.activeVar = st.activeVar || null; }
+      if (st) { Object.assign(S.settings, st.settings || {}); if (st.look) S.look = Object.assign(emptyLook(), st.look); S.variations = st.variations || []; S.activeVar = st.activeVar || null; S.myPalettes = st.myPalettes || []; }
       S.ready = true;
       if (st && st.active) { journal.value = 'feeler'; proto.set.call(journal, 'feeler'); activate(true, false); }
     }).catch(() => { S.ready = true; });
