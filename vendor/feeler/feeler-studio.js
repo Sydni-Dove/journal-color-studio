@@ -365,6 +365,12 @@
       if (d.kind !== 'feeler-journal-looks' || !Array.isArray(d.variations)) throw new Error('That file is not a Feeler Journal looks backup.');
       const have = new Set(S.variations.map((v) => v.id)); let n = 0;
       d.variations.forEach((v) => { if (v && v.id && v.look && !have.has(v.id)) { S.variations.push(v); n++; } });
+      // The look that was open (and perhaps never saved) when the backup was made comes back too, as a variation of its own.
+      const cur = d.current && d.current.look;
+      if (cur && JSON.stringify(cur) !== JSON.stringify(emptyLook()) && !S.variations.some((v) => JSON.stringify(v.look) === JSON.stringify(cur))) {
+        const settings = d.current.settings ? { colors: d.current.settings.colors, interior: d.current.settings.interior, cover: d.current.settings.cover } : undefined;
+        S.variations.push({ id: 'v' + Date.now().toString(36) + 'r', name: 'Restored: the look that was open', saved: Date.now(), look: structuredClone(cur), settings }); n++;
+      }
       await persist(); buildPanels(); toast(`${n} look${n === 1 ? '' : 's'} restored`);
     } catch (e) { toast(e.message || 'That file could not be read.'); }
   }
