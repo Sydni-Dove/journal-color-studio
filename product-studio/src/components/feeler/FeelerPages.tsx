@@ -102,10 +102,13 @@ type FrameProps = { page: FeelerPage; settings: FeelerSettings; head?: string; c
 export function Frame({ page, settings, head, children, corners = "normal", column }: FrameProps) {
   const { content: C, images } = useFeeler();
   const g = pageGeometry(settings.interior, page.side);
-  // The corner art: the cover's purple, or the original wine watercolor (packs made before Dec 4 carry only one set).
+  // The corner art: the cover's purple, the original wine watercolor, or the violet and orange (Dec 5) art.
+  // A pack without the chosen set falls back to the purple corners.
   const corners_ = settings.corners === "original" && images.cornerTopOriginal && images.cornerBottomOriginal
     ? { top: images.cornerTopOriginal, bottom: images.cornerBottomOriginal }
-    : { top: images.cornerTop, bottom: images.cornerBottom };
+    : settings.corners === "orange" && images.cornerTopOrange && images.cornerBottomOrange
+      ? { top: images.cornerTopOrange, bottom: images.cornerBottomOrange }
+      : { top: images.cornerTop, bottom: images.cornerBottom };
   const right = page.side === "right";
   const big = corners === "title";
   const topW = big ? 3.6 : 2.1, botW = big ? 2.3 : 1.4;
@@ -114,7 +117,7 @@ export function Frame({ page, settings, head, children, corners = "normal", colu
   const bindingX = right ? g.left : g.left + g.blockW;
   const colW = FEELER_PROMPT_COL.width + FEELER_PROMPT_COL.gap;
   return (
-    <div className={`fj-page${settings.colors === "original" ? " fj-page--original" : ""}`} style={{ width: inch(g.w), height: inch(g.h) }} data-pdf={page.pdf} data-side={page.side} data-kind={page.kind} data-colors={settings.colors}>
+    <div className={`fj-page${settings.colors === "plum" ? "" : ` fj-page--${settings.colors}`}`} style={{ width: inch(g.w), height: inch(g.h) }} data-pdf={page.pdf} data-side={page.side} data-kind={page.kind} data-colors={settings.colors}>
       {corners !== "none" && (
         <>
           {/* The top art sits at the art's top-left; mirrored to reach the outer top corner of a right-hand page. */}
@@ -198,7 +201,7 @@ function InteriorGuidePage(p: { page: FeelerPage; settings: FeelerSettings }) {
       <p className="fj-para">{C.INTERIOR_GUIDE.inside}</p>
       <Heading text={C.INTERIOR_GUIDE.specsHeading} />
       <div style={{ display: "grid", gridTemplateColumns: "1.05in 1fr", rowGap: "0.06in", columnGap: "0.12in" }}>
-        {C.INTERIOR_GUIDE.specs.map(([k, v0]) => [k, k === "Color" && C.INTERIOR_GUIDE.colorText ? C.INTERIOR_GUIDE.colorText[p.settings.colors] : v0] as [string, string]).map(([k, v]) => [<span key={k} className="fj-label" style={{ paddingTop: "0.03in" }}>{k}</span>, <span key={k + "v"} style={{ fontSize: "8.6pt", lineHeight: 1.45 }}>{fill(v)}</span>])}
+        {C.INTERIOR_GUIDE.specs.map(([k, v0]) => [k, C.INTERIOR_GUIDE.specsByColors?.[p.settings.colors]?.[k] ?? (k === "Color" ? C.INTERIOR_GUIDE.colorText?.[p.settings.colors] : undefined) ?? v0] as [string, string]).map(([k, v]) => [<span key={k} className="fj-label" style={{ paddingTop: "0.03in" }}>{k}</span>, <span key={k + "v"} style={{ fontSize: "8.6pt", lineHeight: 1.45 }}>{fill(v)}</span>])}
       </div>
       <div className="fj-field-box" style={{ marginTop: "0.18in" }}>
         <p className="fj-label">{C.INTERIOR_GUIDE.openLabel}</p>
@@ -343,9 +346,16 @@ function RecordFields({ sample }: { sample?: { entryTitle: string; howItCame: st
       {sample ? (
         <Fill label={C.LABELS.howItCame} value={sample.howItCame} />
       ) : (
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.04in 0.14in", paddingTop: "0.05in" }}>
-          <span className="fj-label">{C.LABELS.howItCame}</span>
-          {C.HOW_IT_CAME.map((h) => <span key={h} className="fj-check" style={{ fontSize: "7.6pt" }}><span className="fj-dot" />{h}</span>)}
+        // Two rows of options, four each, beside the label.
+        <div style={{ display: "flex", alignItems: "flex-start", gap: "0.14in", paddingTop: "0.05in" }}>
+          <span className="fj-label" style={{ paddingTop: "0.02in", flex: "none" }}>{C.LABELS.howItCame}</span>
+          <div style={{ display: "grid", gap: "0.04in", minWidth: 0 }} data-testid="fj-how-it-came">
+            {[C.HOW_IT_CAME.slice(0, 4), C.HOW_IT_CAME.slice(4)].map((row, i) => (
+              <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: "0.04in 0.14in" }}>
+                {row.map((h) => <span key={h} className="fj-check" style={{ fontSize: "7.6pt" }}><span className="fj-dot" />{h}</span>)}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

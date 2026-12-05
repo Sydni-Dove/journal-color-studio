@@ -27,6 +27,8 @@ export const FEELER_COLORS = {
   // Deep plum for titles, labels and headings (replaced wine #6D1226 and ribbon #701E32, Dec 4); the shaded
   // boxes are a 30% wash of dusty lavender #9C8E9F on the page (replaced blush #F6E6E5).
   deep: "#2E1335", gold: "#DF971D", wash: "#E1DDE2", charcoal: "#1B1717",
+  // Plum and orange (Dec 5): orange in place of gold; lines plum #5E2554 at 55%, 0.65 pt.
+  deepPlum: "#4A183A", ribbonPlum: "#5E2554", orange: "#E07B39",
   // The original Prototype 3 colors, still offered as "Original colors".
   wine: "#6D1226", ribbon: "#701E32", blush: "#F6E6E5",
   plum: "#3B292A", mauve: "#9C8E9F", page: "#FDFDFD", band: "#34163C", bandGold: "#E6A742", ink: "#1D2A5C",
@@ -41,12 +43,12 @@ export type FeelerSettings = {
   entries: number;
   /** The Interior Guide page is for review only, not part of the final journal. */
   interiorGuide: boolean;
-  /** Deep plum titles with the lavender wash (Dec 4), or the original wine, ribbon and blush (Prototype 3). */
+  /** Deep plum titles with the lavender wash (Dec 4), the original wine, ribbon and blush (Prototype 3), or plum and orange (Dec 5). */
   colors: FeelerColors;
-  /** The watercolor corners: the cover's purple, or the original wine art. */
+  /** The watercolor corners: the cover's purple, the original wine art, or the violet and orange art (Dec 5). */
   corners: FeelerColors;
 };
-export type FeelerColors = "plum" | "original";
+export type FeelerColors = "plum" | "original" | "orange";
 export const DEFAULT_FEELER_SETTINGS: FeelerSettings = { interior: "8x10", cover: "8.5x11", entries: 1, interiorGuide: true, colors: "plum", corners: "plum" };
 
 /** Geometry of an interior page: the text block and its body (inside the head and footer bands). */

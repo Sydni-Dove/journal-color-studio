@@ -31,7 +31,9 @@ export type FeelerContent = {
   INTERIOR_GUIDE: {
     title: string; kicker: string; intro: string; insideHeading: string; inside: string; specsHeading: string; specs: [string, string][]; openLabel: string; open: string;
     /** The "Color" spec line for each color choice (replaces the one in `specs`). */
-    colorText?: Record<"plum" | "original", string>;
+    colorText?: Partial<Record<"plum" | "original" | "orange", string>>;
+    /** Any spec line by its label, per color version (e.g. "Writing lines" for plum and orange); wins over `colorText`. */
+    specsByColors?: Partial<Record<"plum" | "original" | "orange", Record<string, string>>>;
   };
   FOUNDATIONS: { title: string; kicker: string; intro: string; verses: [string, string, string][]; notice: string };
   TEACHING: { title: string; kicker: string; blocks: TeachingBlock[] }[];
@@ -63,9 +65,13 @@ export type FeelerPack = {
   content: FeelerContent;
   /**
    * Data URLs (PNG or JPEG). The cover is the 8.5 × 11 in art; the corners are the cover's purple, and the
-   * `…Original` corners the original wine watercolor (optional: packs before Dec 4 don't have them).
+   * `…Original` corners the original wine watercolor (optional: packs before Dec 4 don't have them), and the
+   * `…Orange` corners the violet, magenta and orange art (Dec 5; optional).
    */
-  images: { cover: string; cornerTop: string; cornerBottom: string; cornerTopOriginal?: string; cornerBottomOriginal?: string };
+  images: {
+    cover: string; cornerTop: string; cornerBottom: string;
+    cornerTopOriginal?: string; cornerBottomOriginal?: string; cornerTopOrange?: string; cornerBottomOrange?: string;
+  };
 };
 
 const CONTENT_KEYS: (keyof FeelerContent)[] = [
@@ -89,7 +95,7 @@ export function parsePack(text: string): FeelerPack {
   for (const k of ["cover", "cornerTop", "cornerBottom"] as const) {
     if (typeof p.images?.[k] !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(p.images[k])) throw new Error(`The pack's ${k} image is missing.`);
   }
-  for (const k of ["cornerTopOriginal", "cornerBottomOriginal"] as const) {
+  for (const k of ["cornerTopOriginal", "cornerBottomOriginal", "cornerTopOrange", "cornerBottomOrange"] as const) {
     const v = p.images?.[k];
     if (v !== undefined && (typeof v !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(v))) throw new Error(`The pack's ${k} image isn't a picture.`);
   }
