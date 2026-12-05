@@ -33,6 +33,36 @@ describe("The Feeler Journal", () => {
     expect(await page.locator('.fj-page[data-kind="entry"]').first().evaluate((el) => (el as HTMLElement).style.width)).toBe("8in");
     expect(await page.locator('.fj-page[data-kind="cover"]').first().evaluate((el) => (el as HTMLElement).style.height)).toBe("11in");
     expect((await size('[data-testid="fj-prompt-col"]'))[0]).toBeGreaterThan(0);
+    // Field boxes, fill-in lines, checklists and writing lines stay inside the page margins at every size;
+    // "How it came" is two rows (Feeling … Daydream / Smell … Other).
+    const overflow = () => page.evaluate(() => {
+      const bad: string[] = [];
+      document.querySelectorAll(".fj-spreads .fj-page").forEach((pg) => {
+        const body = pg.querySelector(".fj-body");
+        if (!body) return;
+        const b = body.getBoundingClientRect();
+        body.querySelectorAll(".fj-field-box, .fj-lines, .fj-fill, .fj-check").forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.right > b.right + 0.5 || r.left < b.left - 0.5) bad.push(`${pg.getAttribute("data-pdf")}:${el.className}`);
+        });
+      });
+      return bad;
+    });
+    expect(await page.locator('[data-testid="fj-how-it-came"]').first().locator("[data-row]").allTextContents()).toEqual(["FeelingPicture or visionThoughtDaydream", "SmellWordsEmotions on peopleOther"]);
+    for (const size of ["7x10", "8.5x11", "8x10"]) {
+      await page.getByTestId("feeler-interior-size").selectOption(size);
+      await page.waitForTimeout(300);
+      expect(await overflow()).toEqual([]);
+    }
+    // The Dec 5 palette: deep plum titles, ribbon plum ribbons, orange rules, lavender boxes, plum writing lines.
+    const css = await page.locator('.fj-page[data-kind="entry"]').first().evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return ["--wine", "--ribbon", "--gold", "--blush", "--line", "--line-w"].map((v) => cs.getPropertyValue(v).trim());
+    });
+    expect(css.slice(0, 4)).toEqual(["#4A183A", "#5E2554", "#E07B39", "#E1DDE2"]);
+    expect(css[4].replace(/\s/g, "").replace(",.", ",0.")).toBe("rgba(94,37,84,0.55)");
+    expect(parseFloat(css[5])).toBeCloseTo(0.65, 6);
+    expect(css[5].endsWith("pt")).toBe(true);
     // Sizes and entries switch without redesigning pages.
     await page.getByTestId("feeler-interior-size").selectOption("8.5x11");
     await expect.poll(() => page.getByTestId("feeler-summary").textContent()).toContain("33 writing lines on a full page, 6.10 in");

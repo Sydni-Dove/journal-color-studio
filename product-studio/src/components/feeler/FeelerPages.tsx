@@ -325,16 +325,26 @@ function DividerPage(p: { page: FeelerPage; settings: FeelerSettings; id: "sampl
 function RecordFields({ sample }: { sample?: { entryTitle: string; howItCame: string } }) {
   return (
     <div className="fj-field-box" style={{ flex: "none", display: "grid", gap: "0.02in", marginBottom: "0.06in" }} data-testid="fj-record-fields">
-      <Fill label="Entry Title" value={sample?.entryTitle} />
-      <div style={{ display: "flex", gap: "0.16in" }}>
-        <Fill label="Entry No." /><Fill label="Date of Experience" /><Fill label="Date Recorded" />
+      <div style={{ display: "flex", gap: "0.16in", minWidth: 0 }}>
+        <div style={{ flex: "3 1 0", minWidth: 0, display: "flex" }}><Fill label="Entry Title" value={sample?.entryTitle} /></div>
+        <div style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}><Fill label="Entry No." /></div>
+      </div>
+      <div style={{ display: "flex", gap: "0.16in", minWidth: 0 }}>
+        <Fill label="Date of Experience" /><Fill label="Date Recorded" />
       </div>
       {sample ? (
         <Fill label="How it came" value={sample.howItCame} />
       ) : (
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.04in 0.14in", paddingTop: "0.05in" }}>
-          <span className="fj-label">How it came</span>
-          {HOW_IT_CAME.map((h) => <span key={h} className="fj-check" style={{ fontSize: "7.6pt" }}><span className="fj-dot" />{h}</span>)}
+        <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", alignItems: "start", columnGap: "0.12in", paddingTop: "0.05in" }} data-testid="fj-how-it-came">
+          <span className="fj-label" style={{ paddingTop: "0.02in" }}>How it came</span>
+          {/* Two rows: Feeling, Picture or vision, Thought, Daydream / Smell, Words, Emotions on people, Other. */}
+          <div style={{ display: "grid", gap: "0.04in", minWidth: 0 }}>
+            {[HOW_IT_CAME.slice(0, 4), HOW_IT_CAME.slice(4)].map((row, i) => (
+              <div key={i} style={{ display: "flex", gap: "0.12in", flexWrap: "nowrap", minWidth: 0 }} data-row={i + 1}>
+                {row.map((h) => <span key={h} className="fj-check" style={{ fontSize: "7.4pt", whiteSpace: "nowrap" }}><span className="fj-dot" />{h}</span>)}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

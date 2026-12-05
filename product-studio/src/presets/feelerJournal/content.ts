@@ -24,10 +24,10 @@ export const INTERIOR_GUIDE = {
   specs: [
     ["Trim", "{size} interior for now, double-sided, undated · cover {cover}"],
     ["Margins", "Binding 0.75 in · outer 0.5 in · top and bottom 0.55 in (spiral or lay-flat safe)"],
-    ["Writing lines", "College rule, 9/32 in (7.1 mm) · {lines} lines on a full page · deep plum #3B292A at 45%, lighter than your Canva pages so handwriting stands out"],
+    ["Writing lines", "College rule, 9/32 in (7.1 mm) · {lines} lines on a full page · plum #5E2554 at 55%, 0.65 pt, lighter than your Canva pages so handwriting stands out"],
     ["Prompts", "Left margin rail, 0.98 in wide · writing area about 83% of the text block"],
     ["Type", "Great Vibes page titles (echoing the cover script) · Playfair Display ribbons · Lora prompts and teaching · DM Sans labels · Cinzel accent"],
-    ["Color", "From your Canva pages and cover: wine #6D1226 · ribbon #701E32 · gold #DF971D · blush #F6E6E5 · line plum #3B292A · mauve #9C8E9F, with your own watercolor corner art"],
+    ["Color", "From your mockup and cover: deep plum #4A183A · ribbon plum #5E2554 · orange #E07B39 · lavender wash #E1DDE2, with your own watercolor corner art in violet, magenta and orange"],
     ["Identifiers", "Page number on the outer edge · Entry No. on the binding side of every entry page"],
   ] as [string, string][],
   openLabel: "Decisions still open",

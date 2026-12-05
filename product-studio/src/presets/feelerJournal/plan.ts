@@ -23,9 +23,12 @@ export const FEELER_ROW = 9 / 32;
 /** The prompt column on the left of every guided entry page, and the gap before the writing lines. */
 export const FEELER_PROMPT_COL = { width: 0.98, gap: 0.17, contentTop: 0.62 } as const;
 
+/** Dec 5 palette (Sydni approved): deep plum, ribbon plum, orange in place of gold, lavender wash in place of blush. */
 export const FEELER_COLORS = {
-  wine: "#6D1226", ribbon: "#701E32", gold: "#DF971D", blush: "#F6E6E5", charcoal: "#1B1717",
-  plum: "#3B292A", mauve: "#9C8E9F", page: "#FDFDFD", band: "#34163C", bandGold: "#E6A742", ink: "#1D2A5C",
+  plum: "#4A183A", ribbon: "#5E2554", orange: "#E07B39", lavender: "#E1DDE2", charcoal: "#1B1717",
+  prompt: "#3B292A", mauve: "#9C8E9F", page: "#FDFDFD", band: "#34163C", ink: "#1D2A5C",
+  /** Writing lines: ribbon plum at 55%, 0.65 pt. */
+  line: { color: "#5E2554", opacity: 0.55, weightPt: 0.65 },
 } as const;
 
 export const FEELER_ENTRY_OPTIONS = [1, 10, 15, 20, 25] as const;
