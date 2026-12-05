@@ -49,7 +49,9 @@ export type FeelerSettings = {
   corners: FeelerColors;
 };
 export type FeelerColors = "plum" | "original" | "orange";
-export const DEFAULT_FEELER_SETTINGS: FeelerSettings = { interior: "8x10", cover: "8.5x11", entries: 1, interiorGuide: true, colors: "plum", corners: "plum" };
+export const DEFAULT_FEELER_SETTINGS: FeelerSettings = { interior: "8x10", cover: "8.5x11", entries: 1, interiorGuide: true, colors: "orange", corners: "orange" };
+/** Saved settings older than this opened on Deep Plum; they switch once to Plum and orange (Sydni, Dec 5). */
+export const FEELER_DEFAULTS_VERSION = 2;
 
 /** Geometry of an interior page: the text block and its body (inside the head and footer bands). */
 export function pageGeometry(size: FeelerSizeId, side: "left" | "right") {

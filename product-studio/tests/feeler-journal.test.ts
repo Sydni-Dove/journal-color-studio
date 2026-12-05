@@ -6,7 +6,7 @@ import placeholder from "./fixtures/feelerPlaceholderPack.json";
 
 describe("The Feeler Journal plan", () => {
   it("starts at 8 × 10 interior, 8.5 × 11 cover, and is 48 pages with one guided entry", () => {
-    expect(DEFAULT_FEELER_SETTINGS).toMatchObject({ interior: "8x10", cover: "8.5x11", colors: "plum", corners: "plum" });
+    expect(DEFAULT_FEELER_SETTINGS).toMatchObject({ interior: "8x10", cover: "8.5x11", colors: "orange", corners: "orange" });
     const pages = feelerPages(DEFAULT_FEELER_SETTINGS);
     expect(pages).toHaveLength(48);
     const at = (pdf: number) => pages[pdf - 1];

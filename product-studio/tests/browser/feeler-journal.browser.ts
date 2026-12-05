@@ -59,6 +59,9 @@ describe("The Feeler Journal", () => {
     await page.getByTestId("feeler-pack-input").setInputFiles({ name: "notes.json", mimeType: "application/json", buffer: Buffer.from("{}") });
     await expect.poll(() => page.getByRole("alert").textContent()).toContain("isn't a Feeler Journal pack");
     await page.getByTestId("feeler-pack-input").setInputFiles(PACK);
+    // The studio opens on Plum and orange (Dec 5), with its own corners.
+    await expect.poll(() => page.getByTestId("feeler-colors").inputValue()).toBe("orange");
+    expect(await page.getByTestId("feeler-corners").inputValue()).toBe("orange");
     await expect.poll(() => page.getByTestId("feeler-summary").textContent()).toContain("48 pages");
     expect(await page.getByTestId("feeler-summary").textContent()).toContain("29 writing lines on a full page, 5.60 in");
     // Interior pages are 8 × 10 in at 96 px per inch; the cover 8.5 × 11.
@@ -85,7 +88,9 @@ describe("The Feeler Journal", () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
     expect(await page.locator(".fj-print-root .fj-page").count()).toBe(47);
     expect(await page.evaluate(() => Array.from(document.querySelectorAll("style")).some((s) => s.textContent?.includes("@page { size: 8.5in 11in")))).toBe(true);
-    // The new colors: deep plum titles and ribbons, the lavender wash in shaded boxes.
+    // Deep plum (Dec 4): deep plum titles and ribbons, the lavender wash in shaded boxes.
+    await page.getByTestId("feeler-colors").selectOption("plum");
+    await page.getByTestId("feeler-corners").selectOption("plum");
     expect(await page.locator('[data-testid="feeler-spreads"] .fj-title__text').first().evaluate((el) => getComputedStyle(el).color)).toBe("rgb(46, 19, 53)");
     expect(await page.locator('[data-testid="feeler-spreads"] .fj-ribbon__body').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(46, 19, 53)");
     expect(await page.locator('[data-testid="feeler-spreads"] .fj-field-box').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(225, 221, 226)");

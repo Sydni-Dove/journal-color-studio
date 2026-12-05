@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  DEFAULT_FEELER_SETTINGS, FEELER_ENTRY_OPTIONS, FEELER_SIZES, feelerPages, pageGeometry,
+  DEFAULT_FEELER_SETTINGS, FEELER_DEFAULTS_VERSION, FEELER_ENTRY_OPTIONS, FEELER_SIZES, feelerPages, pageGeometry,
   type FeelerColors, type FeelerPage, type FeelerSettings, type FeelerSizeId,
 } from "../../presets/feelerJournal/plan";
 import { forgetPack, loadSavedPack, parsePack, savePack, type FeelerPack } from "../../presets/feelerJournal/pack";
@@ -19,8 +19,10 @@ const SIZE_IDS = Object.keys(FEELER_SIZES) as FeelerSizeId[];
 
 function loadSettings(): FeelerSettings {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<FeelerSettings> | null;
+    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as (Partial<FeelerSettings> & { defaults?: number }) | null;
     if (!s) return DEFAULT_FEELER_SETTINGS;
+    // Settings saved before Plum and orange became the opening version start on it once; later choices are kept.
+    if (s.defaults !== FEELER_DEFAULTS_VERSION) { s.colors = DEFAULT_FEELER_SETTINGS.colors; s.corners = DEFAULT_FEELER_SETTINGS.corners; }
     return {
       interior: SIZE_IDS.includes(s.interior as FeelerSizeId) ? (s.interior as FeelerSizeId) : DEFAULT_FEELER_SETTINGS.interior,
       cover: SIZE_IDS.includes(s.cover as FeelerSizeId) ? (s.cover as FeelerSizeId) : DEFAULT_FEELER_SETTINGS.cover,
@@ -101,7 +103,7 @@ export function FeelerJournalStudio({ onBack }: { onBack: () => void }) {
   const [printing, setPrinting] = useState<PrintJob>(null);
   const set = <K extends keyof FeelerSettings>(k: K, v: FeelerSettings[K]) => setSettings((s) => ({ ...s, [k]: v }));
   useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode: settings just aren't remembered */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ ...settings, defaults: FEELER_DEFAULTS_VERSION })); } catch { /* private mode: settings just aren't remembered */ }
   }, [settings]);
 
   const pages = useMemo(() => feelerPages(settings), [settings]);
