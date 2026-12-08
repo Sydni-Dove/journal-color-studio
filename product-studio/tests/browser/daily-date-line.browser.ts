@@ -1,0 +1,84 @@
+/**
+ * Undated daily pages in the real editor (Sydni, Dec 8: "Add those settings", "and no lines too"): Add to page →
+ * "Date and day write-in lines" turns the typed underscores into drawn solid, dashed or dotted lines, or labels only.
+ */
+import { openArea } from "./areas";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { chromium, type Browser, type Page } from "playwright-core";
+import { preview, type PreviewServer } from "vite";
+import { mkdir } from "node:fs/promises";
+import { resolveDocument } from "../../src/engines/document/resolve";
+import { addDaily } from "../../src/engines/recipe/pageBuilder";
+import { createProject } from "../../src/presets/products/projectFactory";
+import type { ProductProject } from "../../src/types/project";
+
+let server: PreviewServer | undefined, browser: Browser, base: string;
+const artifacts = process.env.QA_ARTIFACT_DIR;
+beforeAll(async () => {
+  server = await preview({ preview: { port: 0, host: "127.0.0.1" }, logLevel: "silent" });
+  base = server.resolvedUrls!.local[0];
+  browser = await chromium.launch({ executablePath: (import.meta.env.CHROMIUM_PATH as string | undefined) || undefined, args: ["--no-proxy-server"] });
+  if (artifacts) await mkdir(artifacts, { recursive: true });
+}, 60_000);
+afterAll(async () => {
+  await browser?.close();
+  if (server) await new Promise<void>((r) => server!.httpServer.close(() => r()));
+});
+
+const project = () =>
+  createProject("planner", {
+    name: "Mini Undated QA",
+    dimensions: { sizePresetId: "5.5x8.5", orientation: "portrait" },
+    production: { bindingType: "coil", printProfileId: "coil-generic", duplex: true },
+    calendar: { startDate: "2027-01-01", endDate: "2027-12-31", weekStart: 1, sixRowMonths: true, undated: { unit: "day", count: 3 } },
+    recipe: { items: [], ordering: "chronological", structure: addDaily([]) },
+  } as never);
+
+async function open(p: ProductProject): Promise<Page> {
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: artifacts ? 2 : 1 })).newPage();
+  await page.goto(base);
+  await page.evaluate((p) => {
+    localStorage.setItem(`dove-product-studio:v1:project:${p.id}`, JSON.stringify(p));
+    localStorage.setItem("dove-product-studio:v1:index", JSON.stringify([{ id: p.id, name: p.name, productType: p.productType, sizePresetId: p.dimensions.sizePresetId, updatedAt: p.updatedAt, variantCount: 0 }]));
+  }, p);
+  await page.reload();
+  await page.locator(".card", { hasText: p.name }).first().getByRole("button", { name: "Open", exact: true }).click();
+  await page.waitForSelector(".ps-page--editor");
+  return page;
+}
+const shot = async (page: Page, name: string) => {
+  if (artifacts) await page.locator(".ps-page--editor").screenshot({ path: `${artifacts}/${name}.png` });
+};
+
+describe("Date and day write-in lines", () => {
+  it("typed by default; dotted, solid and no lines from Add to page; labels renamed", async () => {
+    const p = project();
+    const i = resolveDocument(p).recipe.pages.findIndex((x) => x.layoutId === "planner-daily");
+    const page = await open(p);
+    await page.getByLabel("Page number", { exact: true }).fill(String(i + 1));
+    await page.getByLabel("Page number", { exact: true }).press("Enter");
+    const ed = page.locator(".ps-page--editor");
+    await expect.poll(() => ed.locator('[data-node="dy-day"]').textContent()).toMatch(/^Day _+$/);
+    await shot(page, "date-line-typed");
+
+    await openArea(page, "add");
+    const panel = page.getByTestId("daily-date-line");
+    await panel.getByLabel("Line style").selectOption("dotted");
+    await expect.poll(() => ed.locator('path[data-node="dy-header-line"]').getAttribute("data-dash")).toBe("dotted");
+    await expect.poll(() => ed.locator('path[data-node="dy-day-line"]').getAttribute("data-dash")).toBe("dotted");
+    expect(await ed.locator('[data-node="dy-day"]').textContent()).toBe("Day");
+    await shot(page, "date-line-dotted");
+
+    await panel.getByLabel("Line style").selectOption("solid");
+    await expect.poll(() => ed.locator('path[data-node="dy-day-line"]').count()).toBe(1);
+    expect(await ed.locator('path[data-node="dy-day-line"]').getAttribute("data-dash")).toBeNull();
+    await panel.getByLabel("Day label").fill("Weekday");
+    await expect.poll(() => ed.locator('[data-node="dy-day"]').textContent()).toBe("Weekday");
+    await shot(page, "date-line-solid");
+
+    await panel.getByLabel("Line style").selectOption("none");
+    await expect.poll(() => ed.locator('path[data-node$="-line"][data-node^="dy-"]').count()).toBe(0);
+    expect(await ed.locator('[data-node="dy-header-title"]').textContent()).toBe("Date");
+    await shot(page, "date-line-none");
+  }, 90_000);
+});

@@ -63,7 +63,24 @@ export type ListPageOptions = {
   noSections?: boolean;
 };
 
+/** How an undated daily page's write-in lines for the date and the weekday are drawn. */
+export type FillInLineStyle = "typed" | "solid" | "dashed" | "dotted" | "none";
+export type DailyDateLineOptions = {
+  /** "typed" = the original typed underscores (absent = typed, so saved books are unchanged); "none" = labels only. */
+  style?: FillInLineStyle;
+  /** Length of each drawn line (inches). */
+  lengthIn?: number;
+  /** Thickness of each drawn line (points). */
+  weightPt?: number;
+  /** The date label (absent = the Wording's "Date"). */
+  dateLabel?: string;
+  /** The weekday label on an undated planner's day (absent = "Day"). */
+  dayLabel?: string;
+};
+
 export type LayoutOptions = {
+  /** Undated daily pages: the "Date ____" and "Day ____" write-in lines (Style → Layout → Daily page sections). */
+  dailyDateLine?: DailyDateLineOptions;
   /** Every table in the product (Style → Tables). Absent: the studio's original table look. */
   tableStyle?: import("./stationery").TableStyle;
   /** Devotional Spread Mommy pages: the art's share of the page, the activity sizes and the writing-line spacing. */

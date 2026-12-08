@@ -24,10 +24,10 @@ import { FILL_IN, isUndated, MONTH_NAMES, WEEKDAY_NAMES } from "../../engines/ca
 import { getLayoutMeasurer, styleForRole } from "../../engines/typography/textMeasure";
 import { STUDIO_PLANNER, STUDIO_STROKES } from "../../presets/studioDefaults";
 import type { Rect } from "../../types/geometry";
-import type { LayoutDiagnostic, LayoutMetric, LayoutNode, SolvedPage } from "../../types/layout";
-import type { LayoutOptions } from "../../types/project";
+import type { LayoutDiagnostic, LayoutMetric, LayoutNode, LinesNode, SolvedPage } from "../../types/layout";
+import type { FillInLineStyle, LayoutOptions } from "../../types/project";
 import type { SpacingTokens, TypographySettings, WordingKey } from "../../types/tokens";
-import { headerTitle, pageFrame, section } from "../shared/components";
+import { headerTitle, pageFrame, positionText, section } from "../shared/components";
 import { group, lineBoxIn, rule, text } from "../shared/nodes";
 import { distributeEqual } from "../../engines/layout/math";
 import type { FitContext, FitResult, LayoutContext, LayoutDefinition } from "../shared/types";
@@ -259,6 +259,55 @@ function scheduleNodes(rect: Rect, f: Frame, ctx: LayoutContext): { nodes: Layou
   return { nodes, diagnostics };
 }
 
+/** Drawn write-in lines on undated daily pages: their default length (inches) and the limits the settings allow. */
+export const DATE_LINE = { lengthIn: 1.5, minLengthIn: 0.3, maxLengthIn: 4, minWeightPt: 0.25, maxWeightPt: 3 } as const;
+
+/** The undated daily page's "Date ____" / "Day ____" settings, with defaults (absent = the typed underscores, unchanged). */
+export function dailyDateLineOf(o: Pick<LayoutOptions, "dailyDateLine">, dateWord: string) {
+  const d = o.dailyDateLine ?? {};
+  const style: FillInLineStyle = d.style ?? "typed";
+  return {
+    style,
+    lengthIn: Math.min(DATE_LINE.maxLengthIn, Math.max(DATE_LINE.minLengthIn, d.lengthIn ?? DATE_LINE.lengthIn)),
+    weightPt: Math.min(DATE_LINE.maxWeightPt, Math.max(DATE_LINE.minWeightPt, d.weightPt ?? STUDIO_STROKES.writingLinePt)),
+    dateLabel: d.dateLabel?.trim() || dateWord,
+    dayLabel: d.dayLabel?.trim() || "Day",
+  };
+}
+type DateLine = ReturnType<typeof dailyDateLineOf>;
+/** Room a drawn line takes after its label (none for labels only). */
+const trailOf = (f: DateLine, gap: number) => (f.style === "none" ? 0 : gap + f.lengthIn);
+
+/** One drawn write-in line (solid, dashed or dotted), in the writing-line color. */
+function writeInLine(id: string, x1: number, x2: number, y: number, f: DateLine): LinesNode[] {
+  if (f.style === "none" || f.style === "typed") return [];
+  return [{
+    type: "lines", id, component: "PageHeader", rect: { x: x1, y, w: x2 - x1, h: 0 }, functional: true,
+    orientation: "horizontal", positions: [y], from: x1, to: x2, strokePt: f.weightPt, color: "line", opacity: 1,
+    ...(f.style === "solid" ? {} : { dash: f.style }),
+  }];
+}
+
+/**
+ * A header title that is a label with its drawn line after it ("Date ____"): one positionable unit, as the
+ * desk pad's "Week of". Keeps headerTitle's ids (`<id>-title`, `<id>-rule`).
+ */
+function fillInTitle(id: string, ctx: LayoutContext, zones: ReturnType<typeof pageFrame>["zones"], label: string, role: "weekTitle" | "pageTitle", f: DateLine) {
+  const s = ctx.spacing;
+  const trail = trailOf(f, s.checkboxGap);
+  const t = positionText(ctx, "pageTitle", zones, `${id}-title`, label, role, "header-left", { trailingIn: trail });
+  const h = zones.header;
+  const y = t.ink.y + t.ink.h - s.boxPadding;
+  return {
+    nodes: [
+      t.node,
+      ...writeInLine(`${id}-line`, t.ink.x + t.ink.w - f.lengthIn, t.ink.x + t.ink.w, y, f),
+      rule(`${id}-rule`, h.x, h.y + h.h, h.x + h.w, h.y + h.h, { strokePt: STUDIO_STROKES.headerRulePt, component: "PageHeader" }),
+    ] as LayoutNode[],
+    diagnostics: t.diagnostics,
+  };
+}
+
 function solveDaily(ctx: LayoutContext, dated: boolean): SolvedPage {
   const s = ctx.spacing;
   const frameP = pageFrame(ctx, 0, { headerH: STUDIO_PLANNER.dailyDateHeader.valueIn });
@@ -266,6 +315,15 @@ function solveDaily(ctx: LayoutContext, dated: boolean): SolvedPage {
   const diagnostics: LayoutDiagnostic[] = [...frameP.diagnostics];
   const z = frameP.zones.header;
   const right = (id: string, value: string) => text(id, { x: z.x, y: z.y, w: z.w, h: z.h - s.titleToRuleGap }, value, "label", { component: "PageHeader", align: "right", vAlign: "bottom" });
+  // A label at the header's right with its drawn line after it, ending at the right edge.
+  const rightFillIn = (id: string, label: string, f: DateLine): LayoutNode[] => {
+    const trail = trailOf(f, s.checkboxGap);
+    const bottom = z.y + z.h - s.titleToRuleGap;
+    return [
+      text(id, { x: z.x, y: z.y, w: z.w - trail, h: z.h - s.titleToRuleGap }, label, "label", { component: "PageHeader", align: "right", vAlign: "bottom" }),
+      ...writeInLine(`${id}-line`, z.x + z.w - f.lengthIn, z.x + z.w, bottom - s.boxPadding, f),
+    ];
+  };
   if (dated) {
     if (ctx.period.kind !== "day" || !ctx.calendar) throw new Error("The daily planner needs a date range and repeats every day.");
     const iso = ctx.period.iso;
@@ -273,30 +331,52 @@ function solveDaily(ctx: LayoutContext, dated: boolean): SolvedPage {
     if (!day) throw new Error(`Day ${iso} not in calendar.`);
     // An undated planner's day: fill-in lines for the date and the weekday; the rest of the page is unchanged.
     const undated = isUndated(ctx.calendar);
-    const t = headerTitle("dy-header", ctx, frameP.zones, "pageTitle", undated ? `${ctx.wording.date} ${FILL_IN}` : `${WEEKDAY_NAMES[day.weekday]}, ${MONTH_NAMES[day.month - 1]} ${day.day}`, "weekTitle", "header-left");
-    nodes.push(...t.nodes, undated ? right("dy-day", `Day ${FILL_IN}`) : right("dy-year", String(day.year)));
-    diagnostics.push(...t.diagnostics);
+    const f = dailyDateLineOf(ctx.options, ctx.wording.date);
+    if (undated && f.style !== "typed") {
+      // Drawn lines (solid, dashed, dotted) or labels only (Dec 8). On a narrow page both lines shorten
+      // together so the Date line never runs into the Day label.
+      const m = getLayoutMeasurer().measure;
+      const labelsW = m(f.dateLabel, styleForRole(ctx.typography, "weekTitle")) + m(f.dayLabel, styleForRole(ctx.typography, "label"));
+      const room = (z.w - labelsW - 2 * s.checkboxGap - 0.3) / 2;
+      const fit = f.style === "none" ? f : { ...f, lengthIn: Math.max(DATE_LINE.minLengthIn, Math.min(f.lengthIn, room)) };
+      const t = fillInTitle("dy-header", ctx, frameP.zones, f.dateLabel, "weekTitle", fit);
+      nodes.push(...t.nodes, ...rightFillIn("dy-day", f.dayLabel, fit));
+      diagnostics.push(...t.diagnostics);
+    } else {
+      const t = headerTitle("dy-header", ctx, frameP.zones, "pageTitle", undated ? `${f.dateLabel} ${FILL_IN}` : `${WEEKDAY_NAMES[day.weekday]}, ${MONTH_NAMES[day.month - 1]} ${day.day}`, "weekTitle", "header-left");
+      nodes.push(...t.nodes, undated ? right("dy-day", `${f.dayLabel} ${FILL_IN}`) : right("dy-year", String(day.year)));
+      diagnostics.push(...t.diagnostics);
+    }
   } else {
     // Undated sheet: the pad's title, and a date line the writer fills in.
     // The date line fills the header's free width; on a narrow pad the date line IS the header.
     const m = getLayoutMeasurer().measure;
+    const f = dailyDateLineOf(ctx.options, ctx.wording.date);
+    const drawn = f.style !== "typed";
     const titleW = m(ctx.wording.dailyPlan, styleForRole(ctx.typography, "weekTitle"));
     const labelStyle = styleForRole(ctx.typography, "label");
     const line = (w: number) => {
       let u = "____";
-      while (m(`${ctx.wording.date} ${u}__`, labelStyle) <= w) u += "__";
-      return `${ctx.wording.date} ${u}`;
+      while (m(`${f.dateLabel} ${u}__`, labelStyle) <= w) u += "__";
+      return `${f.dateLabel} ${u}`;
     };
     const room = z.w - titleW - 0.25;
-    if (room >= m(`${ctx.wording.date} ______________`, labelStyle)) {
+    const need = drawn ? m(f.dateLabel, labelStyle) + trailOf(f, s.checkboxGap) : m(`${f.dateLabel} ______________`, labelStyle);
+    if (room >= need) {
       const t = headerTitle("dy-header", ctx, frameP.zones, "pageTitle", ctx.wording.dailyPlan, "weekTitle", "header-left");
-      nodes.push(...t.nodes, right("dy-date", line(Math.min(room, 2.2))));
+      nodes.push(...t.nodes, ...(drawn ? rightFillIn("dy-date", f.dateLabel, f) : [right("dy-date", line(Math.min(room, 2.2)))]));
+      diagnostics.push(...t.diagnostics);
+    } else if (drawn) {
+      // On a narrow pad the date line IS the header; the drawn line keeps to the header's width.
+      const fit = { ...f, lengthIn: Math.min(f.lengthIn, Math.max(DATE_LINE.minLengthIn, z.w - m(f.dateLabel, styleForRole(ctx.typography, "pageTitle")) - s.checkboxGap)) };
+      const t = fillInTitle("dy-header", ctx, frameP.zones, f.dateLabel, "pageTitle", fit);
+      nodes.push(...t.nodes);
       diagnostics.push(...t.diagnostics);
     } else {
       const titleStyle = styleForRole(ctx.typography, "pageTitle");
       let u = "____";
-      while (m(`${ctx.wording.date} ${u}__`, titleStyle) <= Math.min(z.w * 0.85, 2.8)) u += "__";
-      const t = headerTitle("dy-header", ctx, frameP.zones, "pageTitle", `${ctx.wording.date} ${u}`, "pageTitle", "header-left");
+      while (m(`${f.dateLabel} ${u}__`, titleStyle) <= Math.min(z.w * 0.85, 2.8)) u += "__";
+      const t = headerTitle("dy-header", ctx, frameP.zones, "pageTitle", `${f.dateLabel} ${u}`, "pageTitle", "header-left");
       nodes.push(...t.nodes);
       diagnostics.push(...t.diagnostics);
     }

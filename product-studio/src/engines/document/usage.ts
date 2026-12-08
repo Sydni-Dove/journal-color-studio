@@ -42,6 +42,8 @@ export type ProjectUsage = {
   writingRows: boolean;
   /** A daily layout is in the product: its section list and schedule hours apply. */
   dailySections: boolean;
+  /** An undated daily page with "Date ____" / "Day ____" write-in lines. */
+  dailyDateLine: boolean;
   /** A daily schedule is in the product: printed or blank times apply. */
   scheduleTimes: boolean;
   pageNumbers: boolean;
@@ -181,6 +183,7 @@ export function computeUsage(doc: ResolvedDocument): ProjectUsage {
     mixedPageOrientation: new Set(doc.recipe.pages.map((p, i) => trimForPage(doc, p, i).orientation)).size > 1,
     datePlacement: any((c) => c.supportsDatePlacement),
     dailySections: daily,
+    dailyDateLine: layouts.some((l) => l.layout.id === "notepad-daily" || (l.layout.id === "planner-daily" && !!doc.project.calendar?.undated)),
     scheduleTimes: any((c) => !!c.supportsScheduleTimes),
     sectionsPerDay: layouts.some((l) => l.layout.capability.supportsSectionsPerDay && l.fit.ok && l.fit.variant === "vertical"),
     weeklyOrientation: weeklyOrientationUsage(doc, layouts),

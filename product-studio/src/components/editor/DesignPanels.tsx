@@ -3,7 +3,7 @@
  * only when the current product consumes it, so none is a placebo.
  */
 import { ROLE_LABEL, rolesFor } from "../../design-library/placement";
-import { DAILY_SECTIONS, dailySectionsOf, type DailySection } from "../../layouts/planner/dailyConfigurable";
+import { DAILY_SECTIONS, DATE_LINE, dailyDateLineOf, dailySectionsOf, type DailySection } from "../../layouts/planner/dailyConfigurable";
 import { fillerKindOf, monthlyArrangementOf, monthlySidebarOf, spreadModeOf, weeklyNotesOf, weeklyPlanNotesOf, weeklyPlanPrioritiesOf, weeklySidebarOf, type PlannerSection } from "../../layouts/planner/plannerOptions";
 import { findAsset } from "../../design-library/library";
 import { applyVariant, resolveDocument, type ResolvedDocument } from "../../engines/document/resolve";
@@ -21,7 +21,7 @@ import { JCS_SNAPSHOT } from "../../design-library/library";
 import { COMPOSITION_ANCHORS, type AlignX, type AlignY, type CompositionAnchor, type DecorationPlacementOverrides } from "../../types/composition";
 import type { ElementPosition, SemanticTextKey, TextAnchor } from "../../types/layout";
 import { defaultCorners, edgesFor, isObjectPlacement, normalizeDecoration, opacityCap, placementsFor, titlePositionsFor, type PieceReport } from "../../themes/decorationPlan";
-import type { ProductProject } from "../../types/project";
+import type { FillInLineStyle, ProductProject } from "../../types/project";
 import type { CornerSet, DecorativePlacement, DecorativeTheme, EdgeTreatment, FunctionalPatternKind, TitleAccentPosition } from "../../types/theme";
 import type { ColorToken, ColorTokens, FontGroup, SpacingDensity, WordingKey } from "../../types/tokens";
 import { AppliesTo, Check, Field, NumberField, Section, Segmented, Select, type EditorNav } from "./ui";
@@ -158,6 +158,7 @@ export function LayoutPanel({ project, update, usage, nav, part = "layout" }: Pa
       {is.writing && usage.sectionsPerDay && <NumberField label="Sections per day" step={1} min={1} max={6} value={o.sectionsPerDay} onChange={(v) => set({ sectionsPerDay: Math.max(1, Math.round(v)) })} />}
       {is.writing && usage.writingRows && <NumberField label="Writing lines per day" step={1} min={1} max={8} value={o.writingRowsPerDay} onChange={(v) => set({ writingRowsPerDay: Math.max(1, Math.round(v)) })} />}
       {is.add && usage.dailySections && <DailySectionsControl project={project} set={set} />}
+      {is.add && usage.dailyDateLine && <DailyDateLineControl project={project} set={set} />}
       {is.layout && usage.scheduleTimes && !usage.dailySections && (
         <Segmented
           label="Schedule times"
@@ -385,6 +386,52 @@ function DailySectionsControl({ project, set }: { project: ProductProject; set: 
         </div>
       )}
       {chosen.includes("schedule") && o.scheduleTimes !== "blank" && <Check label="Add half-hour rows" checked={o.halfHours} onChange={(halfHours) => set({ halfHours })} />}
+    </div>
+  );
+}
+
+const DATE_LINE_STYLES: { value: FillInLineStyle; label: string }[] = [
+  { value: "typed", label: "Typed ____ (original)" },
+  { value: "solid", label: "Solid line" },
+  { value: "dashed", label: "Dashed line" },
+  { value: "dotted", label: "Dotted line" },
+  { value: "none", label: "No lines" },
+];
+
+/**
+ * Undated daily pages: how the "Date ____" and "Day ____" write-in lines are drawn (Sydni, Dec 8: "Add those
+ * settings", "and no lines too"). Untouched books keep the typed underscores.
+ */
+function DailyDateLineControl({ project, set }: { project: ProductProject; set: (patch: Partial<ProductProject["layoutOptions"]>) => void }) {
+  const dateWord = project.wording.date ?? DEFAULT_WORDING.date;
+  const cur = project.layoutOptions.dailyDateLine ?? {};
+  const f = dailyDateLineOf(project.layoutOptions, dateWord);
+  const patch = (p: Partial<NonNullable<ProductProject["layoutOptions"]["dailyDateLine"]>>) => set({ dailyDateLine: { ...cur, ...p } });
+  const drawn = f.style === "solid" || f.style === "dashed" || f.style === "dotted";
+  const isPlanner = !!project.calendar?.undated;
+  return (
+    <div className="field-group" data-testid="daily-date-line">
+      <div className="field-label">Date and day write-in lines</div>
+      <p className="hint">The lines on each undated daily page where you write the date{isPlanner ? " and the day" : ""}. On a small page the lines shorten to fit beside their labels.</p>
+      <Select label="Line style" value={f.style} options={DATE_LINE_STYLES} onChange={(style) => patch({ style })} />
+      {drawn && (
+        <div className="row">
+          <NumberField label={`Line length (in, ${DATE_LINE.minLengthIn}–${DATE_LINE.maxLengthIn})`} step={0.1} min={DATE_LINE.minLengthIn} max={DATE_LINE.maxLengthIn} value={f.lengthIn} onChange={(v) => patch({ lengthIn: Math.min(DATE_LINE.maxLengthIn, Math.max(DATE_LINE.minLengthIn, v)) })} />
+          <NumberField label={`Line thickness (pt, ${DATE_LINE.minWeightPt}–${DATE_LINE.maxWeightPt})`} step={0.25} min={DATE_LINE.minWeightPt} max={DATE_LINE.maxWeightPt} value={f.weightPt} onChange={(v) => patch({ weightPt: Math.min(DATE_LINE.maxWeightPt, Math.max(DATE_LINE.minWeightPt, v)) })} />
+        </div>
+      )}
+      <div className="row">
+        <label className="field">
+          <span>Date label</span>
+          <input type="text" aria-label="Date label" value={cur.dateLabel ?? dateWord} onChange={(e) => patch({ dateLabel: e.target.value })} />
+        </label>
+        {isPlanner && (
+          <label className="field">
+            <span>Day label</span>
+            <input type="text" aria-label="Day label" value={cur.dayLabel ?? "Day"} onChange={(e) => patch({ dayLabel: e.target.value })} />
+          </label>
+        )}
+      </div>
     </div>
   );
 }
