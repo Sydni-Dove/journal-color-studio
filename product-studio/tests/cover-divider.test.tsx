@@ -136,21 +136,44 @@ describe("Neutral Cheetah Luxe cover composition (the design's type and artwork,
     });
   const SIZES = ["8.5x11", "8x10", "7x9", "7x9.25", "6x9", "5.5x8.5", "a5"];
 
-  it("the design's script title applies by itself; the project's other fonts are untouched", () => {
+  it("the design's script title applies by itself, on its own pages; the project's other fonts are untouched", () => {
     const doc = resolveDocument(themed("8.5x11"));
     expect(doc.project.typography.fonts.cover).not.toBe(LUXE_TITLE_FONT);
-    expect(doc.typography.roles.coverTitle).toMatchObject({ family: LUXE_TITLE_FONT, transform: "none", lineHeight: 0.7 });
+    expect(doc.typography.roles.coverTitle).toMatchObject({ transform: "none", lineHeight: 0.7 });
     expect(doc.typography.roles.coverSubtitle).toMatchObject({ transform: "uppercase", trackingEm: LUXE_SUBTITLE_STYLE.trackingEm });
     expect(doc.typography.roles.pageTitle.family).toBeUndefined();
     expect(doc.typography.fonts).toEqual(doc.project.typography.fonts);
+    // The Luxe cover's title is lettered in the design's script (the title itself carries it, measured and drawn).
+    const titleOf = (d: ReturnType<typeof resolveDocument>, layout: string) => {
+      const i = d.recipe.pages.findIndex((p) => p.layoutId === layout);
+      return solvePage(d, i).nodes.find((n) => n.id === "cover-title") as { family?: string } | undefined;
+    };
+    expect(titleOf(doc, "cover-page")?.family).toBe(LUXE_TITLE_FONT);
     // A script cover font the project chose is kept.
     const own = themed("8.5x11");
     own.typography = { ...own.typography, fonts: { ...own.typography.fonts, cover: "Great Vibes" } };
     expect(resolveDocument(own).typography.roles.coverTitle.family).toBeUndefined();
+    expect(titleOf(resolveDocument(own), "cover-page")?.family).toBeUndefined();
     // A book whose covers are all "plain" keeps the project's own cover type.
     const plain = themed("8.5x11");
     plain.recipe = { items: [], ordering: "sequential", structure: [step("cover-page", { type: "once" }, { title: "Plan", cover: { preset: "plain" } })] };
     expect(resolveDocument(plain).typography.roles.coverTitle.family).toBeUndefined();
+  });
+
+  it("a solid cover follows the Cover font chosen for it, every time, even with a Luxe back cover in the book (Font stopped updating, Dec 8)", () => {
+    const book = themed("8.5x11");
+    book.recipe = { items: [], ordering: "sequential", structure: [
+      step("cover-page", { type: "once" }, { title: "Plan", cover: { preset: "solid" } }),
+      step("notes", { type: "once" }),
+      step("back-cover", { type: "once" }, {}),
+    ] };
+    for (const font of ["Great Vibes", "Lora", "Montserrat", "Cinzel", "Dancing Script", "Playfair Display"]) {
+      book.typography = { ...book.typography, fonts: { ...book.typography.fonts, cover: font } };
+      const doc = resolveDocument(book);
+      const t = solvePage(doc, 0).nodes.find((n) => n.id === "cover-title") as { family?: string; role: "coverTitle" };
+      // Drawn in the chosen font: no font of its own, and the role has none either, so the Cover font applies.
+      expect(t.family ?? doc.typography.roles.coverTitle.family ?? doc.typography.fonts.cover).toBe(font);
+    }
   });
 
   for (const size of SIZES) {

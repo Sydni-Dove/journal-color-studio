@@ -30,6 +30,9 @@ export const isScriptFont = (family: string) => {
   return f.family === family && (f.category === "script" || f.category === "handwritten");
 };
 
+/** The script a Luxe title is lettered in: the book's cover font when it is a script, otherwise the design's own. */
+export const luxeTitleFont = (coverFont: string) => (isScriptFont(coverFont) ? coverFont : LUXE_TITLE_FONT);
+
 /**
  * The type a Neutral Cheetah Luxe cover or divider is designed with: its script
  * title and spaced subtitle. The project's cover font is kept when it is
@@ -41,13 +44,14 @@ export function withLuxeCoverType(
   t: TypographySettings,
   overrides: Partial<Record<"coverTitle" | "coverSubtitle", Partial<TypographyRoleStyle>>> = {},
 ): TypographySettings {
-  const font = isScriptFont(t.fonts.cover) ? t.fonts.cover : LUXE_TITLE_FONT;
-  const family = font === t.fonts.cover ? undefined : font;
+  const font = luxeTitleFont(t.fonts.cover);
   return {
     ...t,
     roles: {
       ...t.roles,
-      coverTitle: { ...t.roles.coverTitle, ...luxeTitleStyle(font), ...(overrides.coverTitle ?? {}), family, transform: "none" },
+      // The script itself is chosen on the Luxe pages only (luxeTitleFamily, layouts/book/coverDivider.ts): a solid or
+      // artwork cover in the same book keeps the Cover font chosen for it, whatever that font is.
+      coverTitle: { ...t.roles.coverTitle, ...luxeTitleStyle(font), ...(overrides.coverTitle ?? {}), family: undefined, transform: "none" },
       coverSubtitle: { ...t.roles.coverSubtitle, ...LUXE_SUBTITLE_STYLE, ...(overrides.coverSubtitle ?? {}) },
     },
   };

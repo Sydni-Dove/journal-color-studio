@@ -10,7 +10,7 @@ import { minimumAreaFit, type LayoutContext, type LayoutDefinition } from "../sh
 import { classifyComposition, fitSubtitle, fitTitle, placeDecoration, SCRIPT_ASCENT_EM, SCRIPT_DESCENT_EM, SCRIPT_DESCENT_SHORT_EM, type MeasureText, type ProtectedZone } from "./composition";
 import { COMPOSITION_PRESETS, LUXE_DECORATION } from "./luxeComposition";
 import { findCoverSurface } from "../../design-library/coverSurfaces";
-import { isScriptFont } from "../../presets/coverLuxe";
+import { isScriptFont, luxeTitleFont } from "../../presets/coverLuxe";
 
 /**
  * The edge a tab prints on: the outer (fore) edge, away from the binding — the
@@ -567,10 +567,25 @@ function solveResponsive(ctx: LayoutContext, divider: boolean): SolvedPage[] {
 }
 
 const flat = (opt?: CoverDividerSettings) => opt?.preset === "solid" || opt?.preset === "surface";
+const isLuxe = (opt?: CoverDividerSettings) => (opt?.preset ?? "neutral-cheetah-luxe") === "neutral-cheetah-luxe";
+
+/**
+ * A Luxe page letters its title in script: the book's Cover font when it is a script, otherwise the design's own
+ * (luxeTitleFont). That choice belongs to the Luxe page alone: it is measured with it and its title node carries it,
+ * so a solid or artwork cover elsewhere in the same book still follows the Cover font chosen for it.
+ */
+function withLuxeTitle(ctx: LayoutContext, solvePages: (c: LayoutContext) => SolvedPage[]): SolvedPage[] {
+  if (!isLuxe(ctx.module?.cover)) return solvePages(ctx);
+  const family = luxeTitleFont(ctx.typography.fonts.cover);
+  if (family === ctx.typography.fonts.cover) return solvePages(ctx);
+  const roles = ctx.typography.roles;
+  const lctx = { ...ctx, typography: { ...ctx.typography, roles: { ...roles, coverTitle: { ...roles.coverTitle, family } } } };
+  return solvePages(lctx).map((pg) => ({ ...pg, nodes: pg.nodes.map((n) => (n.type === "text" && n.role === "coverTitle" ? { ...n, family } : n)) }));
+}
 const solve = (ctx: LayoutContext, divider: boolean) =>
   flat(ctx.module?.cover)
     ? solveFlat(ctx, divider)
-    : withWording(ctx.module?.cover?.autoFit === false ? solveReference(ctx, divider) : solveResponsive(ctx, divider), ctx.module?.cover ?? {});
+    : withLuxeTitle(ctx, (c) => withWording(c.module?.cover?.autoFit === false ? solveReference(c, divider) : solveResponsive(c, divider), c.module?.cover ?? {}));
 const capability = { ...guidedPage.capability, supportsPatterns: [], supportsLineStyle: false, supportsPageNumbers: false, supportsFooter: false, wordingKeys: [] };
 /**
  * END COVER (back of the book): the same design turned half a turn, so the
@@ -655,7 +670,7 @@ function solveBackResponsive(ctx: LayoutContext): SolvedPage[] {
 const solveBack = (ctx: LayoutContext) =>
   flat(ctx.module?.cover)
     ? solveFlatBack(ctx)
-    : withWording(ctx.module?.cover?.autoFit === false ? solveBackReference(ctx) : solveBackResponsive(ctx), ctx.module?.cover ?? {});
+    : withLuxeTitle(ctx, (c) => withWording(c.module?.cover?.autoFit === false ? solveBackReference(c) : solveBackResponsive(c), c.module?.cover ?? {}));
 
 export const coverPage: LayoutDefinition = { id: "cover-page", label: "Cover page", description: "Reusable front cover, section cover or title page.", family: "shared", pages: 1, period: "none", capability, fit: minimumAreaFit(1.5, 2.5), solve: (ctx) => solve(ctx, false) };
 export const dividerPage: LayoutDefinition = { ...coverPage, id: "divider-page", label: "Divider / tab page", description: "Section opener with optional interior printed tab.", solve: (ctx) => solve(ctx, true) };
