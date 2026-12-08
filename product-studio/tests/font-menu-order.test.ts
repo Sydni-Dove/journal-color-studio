@@ -28,6 +28,6 @@ describe("font menus", () => {
   it("per-heading font menus use the same groups", () => {
     const o = fontOptions("Same as Style");
     expect(o[0]).toEqual({ value: "", label: "Same as Style" });
-    expect([...new Set(o.slice(1).map((x) => x.group))]).toEqual(fontGroups().map((g) => g.heading));
+    expect([...new Set(o.slice(1).map((x) => (x as { group?: string }).group))]).toEqual(fontGroups().map((g) => g.heading));
   });
 });
