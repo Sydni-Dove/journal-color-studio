@@ -135,7 +135,10 @@ describe("Coloring Book — a first-time customer, start to export", () => {
     expect(finished).toContain("The Brave First Step");
     expect(finished).toContain("Proverbs 31:26 (NIV)");
     expect(finished.replace(/\s+/g, "")).not.toContain("Shespeakswithwisdom"); // not approved yet: never printed
+    // …and the page says so, so the reference shown alone isn't mistaken for a tiny verse.
+    await expect(editor.getByTestId("verse-waiting").textContent()).resolves.toContain("until you approve this wording, the page shows only the reference");
     await editor.getByTestId("approve-verse").click();
+    await expect.poll(() => editor.getByTestId("verse-waiting").count()).toBe(0);
     // The page draws each wrapped line separately: compare without line breaks.
     const flat = async () => ((await editor.getByTestId("finished-page").textContent()) ?? "").replace(/\s+/g, "");
     // The reference on its own line under the words (no dash before it).

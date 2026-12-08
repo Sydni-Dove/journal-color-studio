@@ -483,6 +483,9 @@ function ScriptureEditor({ book, scene, set, say }: { book: StepProps["book"]; s
             {scene.verseApproved && <button type="button" className="btn btn--ghost" onClick={() => set({ verseApproved: undefined })}>Undo approval</button>}
           </div>
           {problem && <p className="hint" role="alert">{problem}</p>}
+          {scene.verseText?.trim() && !scene.verseApproved && (
+            <p className="notice notice--warn" data-testid="verse-waiting">Not on the page yet: until you approve this wording, the page shows only the reference (in small letters), never unchecked words. Approve it and the verse appears at full size. Editing the wording, or changing the reference, asks you to approve it again.</p>
+          )}
           <p className="hint">{t.publicDomain ? "Fetched word for word from a public-domain text; still read it before approving." : `Product Studio never writes ${t.id} wording itself. Copy it from your Bible or the publisher's site, check it, then approve. Only approved wording prints.`}</p>
           {t.id === "KJV" ? (
             <div className="field" data-testid="verse-use">
