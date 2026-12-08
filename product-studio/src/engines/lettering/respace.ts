@@ -14,9 +14,38 @@ export type RespaceReport = {
   pieces: number[];
   /** Lines where fewer pieces were found than letters typed: some letters touch and move together. */
   joined: { line: number; letters: number; pieces: number }[];
-  /** The original gap between pieces (pixels, median), for the slider's starting value. */
+  /** The original gap between letters (pixels, median, word gaps left out), for the slider's starting value. */
   originalGapPx: number;
+  /** The original gap between words (pixels, median), for the word-gap slider; null when no word gaps were found. */
+  originalWordGapPx: number | null;
+  /** Word gaps kept on each line. */
+  words: number[];
 };
+
+/**
+ * Which gaps on each line are between words (true) rather than between letters. With the words typed and every
+ * letter its own piece, the typed spaces say exactly where; otherwise a gap clearly wider than the line's usual
+ * letter gap (and at least a fifth of the line's height) is a word gap.
+ */
+export function wordGaps(lines: { x0: number; x1: number; y0: number; y1: number }[][], text?: string): boolean[][] {
+  const typed = (text ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const all = lines.flatMap((g) => g.slice(1).map((p, k) => p.x0 - g[k].x1 - 1));
+  const base = median(all.filter((x) => x <= median(all) * 1.5));
+  return lines.map((g, k) => {
+    const words = typed.length === lines.length ? typed[k].split(/\s+/).filter(Boolean) : null;
+    if (words && words.join("").length === g.length) {
+      const ends = new Set<number>();
+      let n = 0;
+      for (const w of words.slice(0, -1)) ends.add((n += w.length) - 1);
+      return g.slice(1).map((_, i) => ends.has(i));
+    }
+    const h = Math.max(1, ...g.map((p) => p.y1 - p.y0 + 1));
+    return g.slice(1).map((p, i) => {
+      const gap = p.x0 - g[i].x1 - 1;
+      return gap > Math.max(base * 1.8, h * 0.2);
+    });
+  });
+}
 
 /** The letters' pieces: each its pixels (indices into the image) and its box, grouped by line, left to right. */
 export function letterPieces(px: Pixels) {
@@ -87,11 +116,17 @@ const median = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math
  * The lettering with its letters set `gapPx` apart (outline to outline), each line centred where it was.
  * The image grows wider only if a line no longer fits. `text`: what it says, one line per line (for the report).
  */
-export function respaceLettering(px: Pixels, gapPx: number, opts: { text?: string; background?: "white" | "none" } = {}): { pixels: Pixels; report: RespaceReport } {
+export function respaceLettering(px: Pixels, gapPx: number, opts: { text?: string; background?: "white" | "none"; wordGapPx?: number } = {}): { pixels: Pixels; report: RespaceReport } {
   const { width: W, height: H, data } = px;
   const lines = letterPieces(px);
-  const gaps = lines.flatMap((g) => g.slice(1).map((p, k) => p.x0 - g[k].x1 - 1));
-  const widths = lines.map((g) => g.reduce((n, p) => n + (p.x1 - p.x0 + 1), 0) + Math.max(0, g.length - 1) * gapPx);
+  // Word gaps are kept as word spaces, apart from the letter gap.
+  const isWord = wordGaps(lines, opts.text);
+  const gapsOf = (want: boolean) => lines.flatMap((g, k) => g.slice(1).flatMap((p, i) => (isWord[k][i] === want ? [p.x0 - g[i].x1 - 1] : [])));
+  const gaps = gapsOf(false), wgaps = gapsOf(true);
+  const lineH = median(lines.map((g) => Math.max(1, ...g.map((p) => p.y1 - p.y0 + 1))));
+  const wordGap = Math.max(gapPx + 1, Math.round(opts.wordGapPx ?? (wgaps.length ? median(wgaps) : lineH * 0.35)));
+  const gapAt = (k: number, i: number) => (isWord[k][i] ? wordGap : gapPx);
+  const widths = lines.map((g, k) => g.reduce((n, p) => n + (p.x1 - p.x0 + 1), 0) + g.slice(1).reduce((n, _, i) => n + gapAt(k, i), 0));
   const pad = Math.round(H * 0.02);
   const outW = Math.max(W, ...widths.map((w) => w + 2 * pad));
   const out = new Uint8ClampedArray(outW * H * 4);
@@ -102,7 +137,7 @@ export function respaceLettering(px: Pixels, gapPx: number, opts: { text?: strin
     if (!g.length) continue;
     const mid = (g[0].x0 + g[g.length - 1].x1) / 2;
     let x = Math.round(Math.min(Math.max(pad, mid - widths[k] / 2), outW - pad - widths[k]));
-    for (const p of g) {
+    for (const [pi, p] of g.entries()) {
       const dx = x - p.x0;
       const done = new Set<number>();
       const copy = (i: number) => {
@@ -121,10 +156,10 @@ export function respaceLettering(px: Pixels, gapPx: number, opts: { text?: strin
         const sx = i % W;
         for (const j of [sx > 0 ? i - 1 : -1, sx < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < W * H && outside[j]) copy(j);
       }
-      x += p.x1 - p.x0 + 1 + gapPx;
+      x += p.x1 - p.x0 + 1 + (pi < g.length - 1 ? gapAt(k, pi) : 0);
     }
   }
   const typed = (opts.text ?? "").split(/\r?\n/).map((l) => l.replace(/\s/g, "")).filter(Boolean);
   const joined = typed.length === lines.length ? lines.flatMap((g, k) => (g.length < typed[k].length ? [{ line: k + 1, letters: typed[k].length, pieces: g.length }] : [])) : [];
-  return { pixels: { width: outW, height: H, data: out }, report: { pieces: lines.map((g) => g.length), joined, originalGapPx: median(gaps) } };
+  return { pixels: { width: outW, height: H, data: out }, report: { pieces: lines.map((g) => g.length), joined, originalGapPx: median(gaps), originalWordGapPx: wgaps.length ? median(wgaps) : null, words: isWord.map((w) => w.filter(Boolean).length) } };
 }

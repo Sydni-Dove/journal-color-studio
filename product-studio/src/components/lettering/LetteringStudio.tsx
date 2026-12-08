@@ -66,7 +66,7 @@ export function LetteringStudio({ onBack, projects, loadProject, pictures, onPla
   const [position, setPosition] = useState<LetteringPosition>("top");
   const fileRef = useRef<HTMLInputElement>(null);
   // Fixing the sample's own spacing
-  const [respaced, setRespaced] = useState<{ url: string; blob: Blob; report: RespaceReport; gapIn: number; dpi: number; widthPx: number; heightPx: number } | null>(null);
+  const [respaced, setRespaced] = useState<{ url: string; blob: Blob; report: RespaceReport; gapIn: number; wordGapIn: number; dpi: number; widthPx: number; heightPx: number } | null>(null);
   const [respacing, setRespacing] = useState(false);
   const [placeWhat, setPlaceWhat] = useState<"drawn" | "respaced">("drawn");
 
@@ -79,7 +79,9 @@ export function LetteringStudio({ onBack, projects, loadProject, pictures, onPla
   };
   const set = (patch: Partial<LetteringStyle>) => setStyle((s) => ({ ...s, ...patch }));
   const drawStyle = useMemo(() => (sameSize ? style : { ...style, canvas: undefined }), [style, sameSize]);
-  const layout = useMemo(() => (font && words.trim() ? layoutLettering(font, words, drawStyle) : null), [font, words, drawStyle]);
+  // Long lines wrap (or the whole lettering shrinks) to fit this width; with the sample's size, its width is used.
+  const [maxWidthIn, setMaxWidthIn] = useState(7.5);
+  const layout = useMemo(() => (font && words.trim() ? layoutLettering(font, words, drawStyle, drawStyle.canvas ? {} : { maxWidthIn }) : null), [font, words, drawStyle, maxWidthIn]);
   const svg = useMemo(() => (layout ? letteringSvg(layout, { background: white ? "white" : "none" }) : ""), [layout, white]);
   const fileBase = (words.split(/\s+/).slice(0, 4).join("-").replace(/[^A-Za-z0-9-]+/g, "") || "lettering").toLowerCase();
 
@@ -121,7 +123,7 @@ export function LetteringStudio({ onBack, projects, loadProject, pictures, onPla
     }
   };
   /** Separate the sample's letters and set them `gapIn` apart (null: keep the sample's own typical gap). */
-  const respace = async (gapIn: number | null) => {
+  const respace = async (gapIn: number | null, wordGapIn: number | null = null) => {
     if (!sample) return;
     setRespacing(true);
     try {
@@ -130,11 +132,13 @@ export function LetteringStudio({ onBack, projects, loadProject, pictures, onPla
       const pxPerIn = dpi * scale;
       const first = gapIn === null ? respaceLettering(pixels, 0, { text: sampleText }) : null;
       const gap = gapIn ?? +((first!.report.originalGapPx || pxPerIn * 0.08) / pxPerIn).toFixed(3);
-      const r = respaceLettering(pixels, Math.max(0, Math.round(gap * pxPerIn)), { text: sampleText.trim() || undefined, background: white ? "white" : "none" });
+      // Word gaps are kept as words: the sample's own, until the word-gap slider sets them.
+      const r = respaceLettering(pixels, Math.max(0, Math.round(gap * pxPerIn)), { text: sampleText.trim() || undefined, background: white ? "white" : "none", ...(wordGapIn !== null ? { wordGapPx: Math.round(wordGapIn * pxPerIn) } : {}) });
+      const wgap = wordGapIn ?? +((r.report.originalWordGapPx ?? 0) / pxPerIn).toFixed(3);
       const blob = await pixelsToPng(r.pixels);
       setRespaced((old) => {
         if (old) URL.revokeObjectURL(old.url);
-        return { url: URL.createObjectURL(blob), blob, report: r.report, gapIn: gap, dpi: pxPerIn, widthPx: r.pixels.width, heightPx: r.pixels.height };
+        return { url: URL.createObjectURL(blob), blob, report: r.report, gapIn: gap, wordGapIn: wgap, dpi: pxPerIn, widthPx: r.pixels.width, heightPx: r.pixels.height };
       });
     } catch (err) {
       say(err instanceof Error ? err.message : "The letters couldn't be separated.");
@@ -240,12 +244,14 @@ export function LetteringStudio({ onBack, projects, loadProject, pictures, onPla
             {sample && (
               <div className="lettering-respace" data-testid="lettering-respace">
                 <h3>Fix the spacing of this image</h3>
-                <p className="hint">Lifts each letter out exactly as drawn and sets them again with even gaps. Good for art brought back from ChatGPT.</p>
+                <p className="hint">Lifts each letter out exactly as drawn and sets them again with even gaps; the spaces between words stay word spaces. Good for art brought back from ChatGPT.</p>
+                <p className="hint" data-testid="respace-note">This keeps the art exactly as drawn, including any marks inside the letters: it moves letters, it doesn't clean them. To get clean lettering, use “Measure this lettering” and draw your words in step 3.</p>
                 {!respaced ? (
                   <button type="button" className="btn" disabled={respacing} onClick={() => void respace(null)} data-testid="lettering-respace-start">{respacing ? "Separating…" : "Separate the letters and even the gaps"}</button>
                 ) : (
                   <>
-                    <Num label="Gap between letters" value={respaced.gapIn} min={0} max={1} step={0.01} unit="in" onChange={(g) => void respace(g)} testId="respace-gap" />
+                    <Num label="Gap between letters" value={respaced.gapIn} min={0} max={1} step={0.01} unit="in" onChange={(g) => void respace(g, respaced.wordGapIn || null)} testId="respace-gap" />
+                    <Num label="Gap between words" value={respaced.wordGapIn} min={0} max={2} step={0.01} unit="in" onChange={(w) => void respace(respaced.gapIn, w)} testId="respace-word-gap" hint={respaced.report.words.some(Boolean) ? `${respaced.report.words.reduce((a, b) => a + b, 0)} word space${respaced.report.words.reduce((a, b) => a + b, 0) === 1 ? "" : "s"} found and kept.` : "No word spaces found (one word per line)."} />
                     <div className="lettering-preview lettering-preview--image"><img src={respaced.url} alt="The lettering with even spacing" data-testid="respaced-image" /></div>
                     <p className="hint" data-testid="respace-report">
                       {respaced.report.pieces.map((n, k) => `Line ${k + 1}: ${n} piece${n === 1 ? "" : "s"}`).join(" · ")}. {respaced.widthPx} × {respaced.heightPx} px.
@@ -282,6 +288,7 @@ export function LetteringStudio({ onBack, projects, loadProject, pictures, onPla
             <Num label="Letter width" value={style.widthScale} min={0.6} max={1.6} step={0.01} unit="× the font's" onChange={(widthScale) => set({ widthScale })} testId="set-width" />
             <Num label="Outline thickness" value={style.outlinePt} min={0.5} max={12} step={0.1} unit="pt" onChange={(outlinePt) => set({ outlinePt })} testId="set-outline" />
             <Num label="Roundness (puff)" value={+(style.puffIn * 72).toFixed(1)} min={0} max={24} step={0.1} unit="pt" onChange={(v) => set({ puffIn: v / 72 })} testId="set-round" hint="How far the letters swell past their shape; corners round as they swell." />
+            <Num label="Playful bounce" value={style.bounce ?? 0} min={0} max={1} step={0.05} unit="0 = straight" onChange={(bounce) => set({ bounce })} testId="set-bounce" hint="Each letter tips and hops a little, like hand-drawn lettering." />
             <Num label="Spacing between letters" value={style.spacingIn} min={-0.5} max={0.5} step={0.005} unit="in" onChange={(spacingIn) => set({ spacingIn })} testId="set-spacing" hint="Below 0 the letters overlap and share one outline." />
             <Num label="Line spacing" value={style.lineGapIn} min={-0.3} max={1.5} step={0.01} unit="in" onChange={(lineGapIn) => set({ lineGapIn })} testId="set-linegap" hint="The gap between one line's outline and the next." />
             <div className="row">
@@ -305,6 +312,7 @@ export function LetteringStudio({ onBack, projects, loadProject, pictures, onPla
               <span>Words (one line per line)</span>
               <textarea rows={3} value={words} onChange={(e) => setWords(e.target.value)} data-testid="lettering-words" />
             </label>
+            {!drawStyle.canvas && <Num label="Fit within width" value={maxWidthIn} min={1} max={30} step={0.25} unit="in" onChange={setMaxWidthIn} testId="lettering-max-width" hint="Long lines wrap between words to fit; a word too long on its own makes the whole lettering smaller. Letters are never squeezed." />}
             <div className="lettering-preview" data-testid="lettering-preview" data-size={layout ? `${layout.widthIn.toFixed(2)}x${layout.heightIn.toFixed(2)}` : ""}>
               {svg ? <div dangerouslySetInnerHTML={{ __html: svg.replace(/width="[^"]+in" height="[^"]+in"/, 'width="100%" height="auto"') }} /> : <p className="hint">{font ? "Type some words." : "Loading the lettering font…"}</p>}
             </div>

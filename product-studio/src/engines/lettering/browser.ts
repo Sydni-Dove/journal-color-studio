@@ -63,6 +63,15 @@ export async function letteringPng(layout: LetteringLayout, opts: { dpi?: number
     x.lineWidth = layout.whiteStrokePt;
     x.stroke(path);
   }
+  // The letters' openings: white, outlined at the outline's thickness.
+  if (layout.holes) {
+    const holes = new Path2D(layout.holes);
+    x.fillStyle = "#ffffff";
+    x.fill(holes, "nonzero");
+    x.strokeStyle = "#000000";
+    x.lineWidth = (layout.blackStrokePt - layout.whiteStrokePt) / 2;
+    x.stroke(holes);
+  }
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("The PNG couldn't be made."))), "image/png"));
 }
 

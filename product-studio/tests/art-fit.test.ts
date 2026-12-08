@@ -44,6 +44,22 @@ describe("Fix the spacing of uploaded lettering", () => {
     expect(Math.abs((after[0].x0 + after[2].x1) / 2 - (20 + 299) / 2)).toBeLessThanOrEqual(1);
   });
 
+  it("keeps the spaces between words as word spaces, apart from the letter gap", () => {
+    // "AB CD": letters 10 px apart, a 70 px word gap, all on one line.
+    const two = img(700, 200, { outlined: [{ x: 20, y: 40, w: 80, h: 120 }, { x: 110, y: 40, w: 80, h: 120 }, { x: 260, y: 40, w: 80, h: 120 }, { x: 350, y: 40, w: 80, h: 120 }] });
+    const r = respaceLettering(two, 30);
+    expect(r.report.words).toEqual([1]);
+    expect(r.report.originalWordGapPx).toBe(70);
+    const p = letterPieces(r.pixels)[0];
+    expect(p.slice(1).map((x, k) => x.x0 - p[k].x1 - 1)).toEqual([30, 70, 30]);
+    // The word gap has its own setting.
+    const w = respaceLettering(two, 30, { wordGapPx: 120 });
+    const q = letterPieces(w.pixels)[0];
+    expect(q.slice(1).map((x, k) => x.x0 - q[k].x1 - 1)).toEqual([30, 120, 30]);
+    // With the words typed, the typed spaces decide (even a small word gap is kept).
+    expect(respaceLettering(two, 30, { text: "AB CD" }).report.words).toEqual([1]);
+  });
+
   it("says which lines have touching letters (they move together), so the words can be redrawn instead", () => {
     const touching = img(400, 200, { outlined: [{ x: 20, y: 40, w: 100, h: 120 }, { x: 110, y: 40, w: 100, h: 120 }, { x: 260, y: 40, w: 100, h: 120 }] });
     const r = respaceLettering(touching, 20, { text: "ABC" });
