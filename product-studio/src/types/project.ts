@@ -76,6 +76,8 @@ export type DailyDateLineOptions = {
   dateLabel?: string;
   /** The weekday label on an undated planner's day (absent = "Day"). */
   dayLabel?: string;
+  /** How "Day" looks: "small" = the small label type, as the year on dated pages (absent); "date" = the same font, size and color as "Date", on its line. */
+  dayStyle?: "small" | "date";
 };
 
 export type LayoutOptions = {

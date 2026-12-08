@@ -28,7 +28,7 @@ afterAll(async () => {
 const project = () =>
   createProject("planner", {
     name: "Mini Undated QA",
-    dimensions: { sizePresetId: "5.5x8.5", orientation: "portrait" },
+    dimensions: { sizePresetId: "franklin-compact", orientation: "portrait" },
     production: { bindingType: "coil", printProfileId: "coil-generic", duplex: true },
     calendar: { startDate: "2027-01-01", endDate: "2027-12-31", weekStart: 1, sixRowMonths: true, undated: { unit: "day", count: 3 } },
     recipe: { items: [], ordering: "chronological", structure: addDaily([]) },
@@ -72,9 +72,13 @@ describe("Date and day write-in lines", () => {
     await panel.getByLabel("Line style").selectOption("solid");
     await expect.poll(() => ed.locator('path[data-node="dy-day-line"]').count()).toBe(1);
     expect(await ed.locator('path[data-node="dy-day-line"]').getAttribute("data-dash")).toBeNull();
-    await panel.getByLabel("Day label").fill("Weekday");
+    await panel.getByLabel("Day label", { exact: true }).fill("Weekday");
     await expect.poll(() => ed.locator('[data-node="dy-day"]').textContent()).toBe("Weekday");
     await shot(page, "date-line-solid");
+
+    await panel.getByRole("button", { name: "Same as Date" }).click();
+    await expect.poll(() => ed.locator('[data-node="dy-day"]').evaluate((e) => getComputedStyle(e).fontSize)).toBe(await ed.locator('[data-node="dy-header-title"]').evaluate((e) => getComputedStyle(e).fontSize));
+    await shot(page, "date-line-same-as-date");
 
     await panel.getByLabel("Line style").selectOption("none");
     await expect.poll(() => ed.locator('path[data-node$="-line"][data-node^="dy-"]').count()).toBe(0);

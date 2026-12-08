@@ -14,6 +14,10 @@ Requested by Sydni (Dec 8, about her undated Mini Planner: "Add those settings",
 - **Date label** and **Day label** (absent = the Wording's "Date" and "Day").
 Drawing: `layouts/planner/dailyConfigurable.ts` (`dailyDateLineOf`, `fillInTitle`, `rightFillIn`), drawn lines are `lines` nodes (`dy-header-line`, `dy-day-line`, `dy-date-line`) in the writing-line color. Tests: `tests/daily-date-line.test.ts`, `tests/browser/daily-date-line.browser.ts`. Live with Sydni's approval ("yes", Dec 8).
 
+## Day label look + typed underscores fit (2026-12-08, branch `claude/day-label-style`, preview only)
+
+Sydni (Dec 8, screenshot of her Mini Planner copy): "Day is a diff color and font size as Date". **Add to page → Date and day write-in lines → Day label look**: "Small (like the year)" (absent, unchanged) or "Same as Date" (`dailyDateLine.dayStyle: "date"`): "Day" in the Date's font, size and color, on the Date's line, its drawn line level with the Date's. Also fixed: on narrow pages (4 × 6, Franklin Compact 4.25 × 6.75) the typed "Date ____" ran into "Day ____" (a text-collision error on every daily page); the typed underscores now shorten until both fit. Tests in `tests/daily-date-line.test.ts` and the browser test (now at Franklin Compact). **Not live; needs Sydni's go-ahead.**
+
 ## The Feeler Journal (2026-12-04, branch `claude/feeler-journal-plum`; on `main` 5bd2bc9 and live at Sydni's request, Dec 4)
 
 Requested by Sydni (via other chats, with her Allow, Dec 3 and Dec 4). A home card, “The Feeler Journal”, opens `components/feeler/FeelerJournalStudio.tsx`. The layout is ported from the Dec 3 build (`claude/feeler-journal`, 190c61d); this branch is the one to review and merge, and the older branch is superseded.

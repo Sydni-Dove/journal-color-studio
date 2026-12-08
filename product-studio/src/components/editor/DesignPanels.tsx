@@ -432,6 +432,14 @@ function DailyDateLineControl({ project, set }: { project: ProductProject; set: 
           </label>
         )}
       </div>
+      {isPlanner && (
+        <Segmented
+          label="Day label look"
+          value={cur.dayStyle === "date" ? "date" : "small"}
+          options={[{ value: "small", label: "Small (like the year)" }, { value: "date", label: "Same as Date" }]}
+          onChange={(dayStyle) => patch({ dayStyle })}
+        />
+      )}
     </div>
   );
 }

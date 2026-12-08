@@ -137,3 +137,39 @@ describe("small pages", () => {
     });
   }
 });
+
+describe("Day label look (Sydni, Dec 8: \"Day is a diff color and font size as Date\")", () => {
+  const node = (n: LayoutNode[], id: string) => n.find((x) => x.id === id)!;
+  it("absent: the small label type, as before", () => {
+    const n = firstDaily(undatedPlanner("5.5x8.5", { style: "solid" })).nodes;
+    expect((node(n, "dy-day") as Text).role).toBe("label");
+  });
+  for (const style of ["typed", "solid", "dotted", "none"] as const) {
+    it(`${style}, "Same as Date": Day in the Date's type, on the Date's line, fitting the page`, () => {
+      for (const size of ["4x6", "franklin-compact", "5.5x8.5", "7x9"]) {
+        const p = undatedPlanner(size, { style, dayStyle: "date" });
+        const n = firstDaily(p).nodes;
+        const date = node(n, "dy-header-title") as Text, day = node(n, "dy-day") as Text;
+        expect(day.role).toBe(date.role);
+        expect(day.rect.y).toBeCloseTo(date.rect.y, 6);
+        expect(day.rect.h).toBeCloseTo(date.rect.h, 6);
+        if (style !== "typed" && style !== "none") {
+          expect(lines(n).find((l) => l.id === "dy-day-line")!.positions[0]).toBeCloseTo(lines(n).find((l) => l.id === "dy-header-line")!.positions[0], 6);
+        }
+        expect(problems(p).filter((x) => /collision|overflow|overlap/.test(x.rule)).map((x) => x.message), size).toEqual([]);
+      }
+    });
+  }
+});
+
+describe("typed underscores on small pages", () => {
+  for (const size of ["4x6", "franklin-compact"]) {
+    it(`${size}: "Date ____" and "Day ____" no longer overlap (the underscores shorten)`, () => {
+      const p = undatedPlanner(size);
+      expect(problems(p).filter((x) => x.rule === "text-collision").map((x) => x.message)).toEqual([]);
+      const t = texts(firstDaily(p).nodes);
+      expect(t.some((x) => /^Date _{4,}$/.test(x))).toBe(true);
+      expect(t.some((x) => /^Day _{4,}$/.test(x))).toBe(true);
+    });
+  }
+});

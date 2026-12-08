@@ -272,6 +272,7 @@ export function dailyDateLineOf(o: Pick<LayoutOptions, "dailyDateLine">, dateWor
     weightPt: Math.min(DATE_LINE.maxWeightPt, Math.max(DATE_LINE.minWeightPt, d.weightPt ?? STUDIO_STROKES.writingLinePt)),
     dateLabel: d.dateLabel?.trim() || dateWord,
     dayLabel: d.dayLabel?.trim() || "Day",
+    dayMatchesDate: d.dayStyle === "date",
   };
 }
 type DateLine = ReturnType<typeof dailyDateLineOf>;
@@ -305,6 +306,8 @@ function fillInTitle(id: string, ctx: LayoutContext, zones: ReturnType<typeof pa
       rule(`${id}-rule`, h.x, h.y + h.h, h.x + h.w, h.y + h.h, { strokePt: STUDIO_STROKES.headerRulePt, component: "PageHeader" }),
     ] as LayoutNode[],
     diagnostics: t.diagnostics,
+    ink: t.ink,
+    lineY: y,
   };
 }
 
@@ -336,15 +339,41 @@ function solveDaily(ctx: LayoutContext, dated: boolean): SolvedPage {
       // Drawn lines (solid, dashed, dotted) or labels only (Dec 8). On a narrow page both lines shorten
       // together so the Date line never runs into the Day label.
       const m = getLayoutMeasurer().measure;
-      const labelsW = m(f.dateLabel, styleForRole(ctx.typography, "weekTitle")) + m(f.dayLabel, styleForRole(ctx.typography, "label"));
+      const dayRole = f.dayMatchesDate ? "weekTitle" : "label";
+      const labelsW = m(f.dateLabel, styleForRole(ctx.typography, "weekTitle")) + m(f.dayLabel, styleForRole(ctx.typography, dayRole));
       const room = (z.w - labelsW - 2 * s.checkboxGap - 0.3) / 2;
       const fit = f.style === "none" ? f : { ...f, lengthIn: Math.max(DATE_LINE.minLengthIn, Math.min(f.lengthIn, room)) };
       const t = fillInTitle("dy-header", ctx, frameP.zones, f.dateLabel, "weekTitle", fit);
-      nodes.push(...t.nodes, ...rightFillIn("dy-day", f.dayLabel, fit));
+      if (f.dayMatchesDate) {
+        // "Day" in the Date's font, size and color, on the Date's line; its line level with the Date's line.
+        const trail = trailOf(fit, s.checkboxGap);
+        nodes.push(
+          ...t.nodes,
+          text("dy-day", { x: z.x, y: t.ink.y, w: z.w - trail, h: t.ink.h }, f.dayLabel, "weekTitle", { component: "PageHeader", align: "right", vAlign: "middle" }),
+          ...writeInLine("dy-day-line", z.x + z.w - fit.lengthIn, z.x + z.w, t.lineY, fit),
+        );
+      } else nodes.push(...t.nodes, ...rightFillIn("dy-day", f.dayLabel, fit));
+      diagnostics.push(...t.diagnostics);
+    } else if (undated && f.dayMatchesDate) {
+      // Typed underscores, "Day ____" in the Date's type: both shortened to share the header's width.
+      const m = getLayoutMeasurer().measure;
+      const ts = styleForRole(ctx.typography, "weekTitle");
+      let u = FILL_IN;
+      while (u.length > 4 && m(`${f.dateLabel} ${u}`, ts) + m(`${f.dayLabel} ${u}`, ts) > z.w - 0.3) u = u.slice(2);
+      const t = headerTitle("dy-header", ctx, frameP.zones, "pageTitle", `${f.dateLabel} ${u}`, "weekTitle", "header-left");
+      const ink = positionText(ctx, "pageTitle", frameP.zones, "dy-header-title", `${f.dateLabel} ${u}`, "weekTitle", "header-left").ink;
+      nodes.push(...t.nodes, text("dy-day", { x: z.x, y: ink.y, w: z.w, h: ink.h }, `${f.dayLabel} ${u}`, "weekTitle", { component: "PageHeader", align: "right", vAlign: "middle" }));
       diagnostics.push(...t.diagnostics);
     } else {
-      const t = headerTitle("dy-header", ctx, frameP.zones, "pageTitle", undated ? `${f.dateLabel} ${FILL_IN}` : `${WEEKDAY_NAMES[day.weekday]}, ${MONTH_NAMES[day.month - 1]} ${day.day}`, "weekTitle", "header-left");
-      nodes.push(...t.nodes, undated ? right("dy-day", `${f.dayLabel} ${FILL_IN}`) : right("dy-year", String(day.year)));
+      // Typed underscores: shortened on a narrow page so "Date ____" never runs into "Day ____" (Franklin Compact, Dec 8).
+      let u = FILL_IN;
+      if (undated) {
+        const m = getLayoutMeasurer().measure;
+        const ts = styleForRole(ctx.typography, "weekTitle"), ls = styleForRole(ctx.typography, "label");
+        while (u.length > 4 && m(`${f.dateLabel} ${u}`, ts) + m(`${f.dayLabel} ${u}`, ls) > z.w - 0.3) u = u.slice(1);
+      }
+      const t = headerTitle("dy-header", ctx, frameP.zones, "pageTitle", undated ? `${f.dateLabel} ${u}` : `${WEEKDAY_NAMES[day.weekday]}, ${MONTH_NAMES[day.month - 1]} ${day.day}`, "weekTitle", "header-left");
+      nodes.push(...t.nodes, undated ? right("dy-day", `${f.dayLabel} ${u}`) : right("dy-year", String(day.year)));
       diagnostics.push(...t.diagnostics);
     }
   } else {
