@@ -14,7 +14,8 @@ import { GRID_PRESETS, RULING_PRESETS } from "../../engines/patterns/patterns";
 import { addVariantFromCurrent } from "../../persistence/projectStore";
 import { SPACING_LABELS } from "../../presets/spacing/spacingPresets";
 import { arrangementsOf, findPalette, resolveColors, WHITE_PAPER } from "../../presets/themes/palettes";
-import { DEFAULT_ROLES, DESIGN_TYPE_PAIRINGS, FONT_CATALOG, FONT_CATEGORY_LABEL, ROLE_LABELS } from "../../presets/typography/typography";
+import { DEFAULT_ROLES, DESIGN_TYPE_PAIRINGS, ROLE_LABELS } from "../../presets/typography/typography";
+import { FontOptions } from "../FontOptions";
 import { DEFAULT_WORDING } from "../../presets/wording";
 import { JCS_SNAPSHOT } from "../../design-library/library";
 import { COMPOSITION_ANCHORS, type AlignX, type AlignY, type CompositionAnchor, type DecorationPlacementOverrides } from "../../types/composition";
@@ -22,7 +23,7 @@ import type { ElementPosition, SemanticTextKey, TextAnchor } from "../../types/l
 import { defaultCorners, edgesFor, isObjectPlacement, normalizeDecoration, opacityCap, placementsFor, titlePositionsFor, type PieceReport } from "../../themes/decorationPlan";
 import type { ProductProject } from "../../types/project";
 import type { CornerSet, DecorativePlacement, DecorativeTheme, EdgeTreatment, FunctionalPatternKind, TitleAccentPosition } from "../../types/theme";
-import type { ColorToken, ColorTokens, FontCategory, FontGroup, SpacingDensity, WordingKey } from "../../types/tokens";
+import type { ColorToken, ColorTokens, FontGroup, SpacingDensity, WordingKey } from "../../types/tokens";
 import { AppliesTo, Check, Field, NumberField, Section, Segmented, Select, type EditorNav } from "./ui";
 import { fontOptions } from "./PromptEditor";
 import { resolveTypography } from "../../presets/typography/typography";
@@ -550,7 +551,6 @@ const GROUP_LABEL: Record<FontGroup, string> = { cover: "Cover font", headings: 
 
 export function TypographyPanel({ project, update, usage }: PanelProps) {
   const fonts = project.typography.fonts;
-  const categories = Object.keys(FONT_CATEGORY_LABEL) as FontCategory[];
   const groups = (Object.keys(GROUP_LABEL) as FontGroup[]).filter((g) => usage.fontGroups.includes(g));
   return (
     <Section title="Typography">
@@ -559,13 +559,7 @@ export function TypographyPanel({ project, update, usage }: PanelProps) {
       {groups.map((g) => (
         <Field key={g} label={GROUP_LABEL[g]}>
           <select value={fonts[g]} style={{ fontFamily: `'${fonts[g]}'` }} onChange={(e) => update((p) => ({ ...p, typography: { ...p.typography, fonts: { ...p.typography.fonts, [g]: e.target.value } } }))}>
-            {categories.map((c) => (
-              <optgroup key={c} label={FONT_CATEGORY_LABEL[c]}>
-                {FONT_CATALOG.filter((f) => f.category === c).map((f) => (
-                  <option key={f.family} value={f.family}>{f.family}</option>
-                ))}
-              </optgroup>
-            ))}
+            <FontOptions current={fonts[g]} />
           </select>
         </Field>
       ))}

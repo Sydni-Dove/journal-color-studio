@@ -21,7 +21,8 @@ import { CUSTOM_SIZE_ID, sizePresetsFor } from "../../presets/sizes/sizePresets"
 import { SPACING_LABELS } from "../../presets/spacing/spacingPresets";
 import { STUDIO_PAD } from "../../presets/studioDefaults";
 import { PALETTES } from "../../presets/themes/palettes";
-import { DEFAULT_FONTS, FONT_CATALOG } from "../../presets/typography/typography";
+import { DEFAULT_FONTS } from "../../presets/typography/typography";
+import { FontOptions } from "../FontOptions";
 import type { Orientation } from "../../types/geometry";
 import type { ProductType } from "../../types/product";
 import type { ProductProject } from "../../types/project";
@@ -409,9 +410,7 @@ export function NewProductWizard({ onCreate, onCancel, start }: { onCreate: (p: 
           </Field>
           <Field label="Heading font">
             <select value={heading} onChange={(e) => setHeading(e.target.value)}>
-              {FONT_CATALOG.filter((f) => f.category === "serif" || f.category === "display" || f.category === "sans-serif").map((f) => (
-                <option key={f.family} value={f.family}>{f.family}</option>
-              ))}
+              <FontOptions kinds={["serif", "sans-serif", "display"]} current={heading} />
             </select>
           </Field>
         </section>

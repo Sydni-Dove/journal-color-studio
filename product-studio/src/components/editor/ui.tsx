@@ -27,17 +27,22 @@ export function Select<T extends string>({
 }: {
   label: string;
   value: T;
-  options: { value: T; label: string }[];
+  /** `group`: options with a group are listed under that heading (in the order the groups first appear). */
+  options: { value: T; label: string; group?: string }[];
   onChange: (v: T) => void;
 }) {
+  const groups = [...new Set(options.map((o) => o.group))];
+  const opt = (o: { value: T; label: string }) => (
+    <option key={o.value} value={o.value}>
+      {o.label}
+    </option>
+  );
   return (
     <Field label={label}>
       <select value={value} onChange={(e) => onChange(e.target.value as T)}>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
+        {groups.map((g) =>
+          g === undefined ? options.filter((o) => o.group === undefined).map(opt) : <optgroup key={g} label={g}>{options.filter((o) => o.group === g).map(opt)}</optgroup>,
+        )}
       </select>
     </Field>
   );

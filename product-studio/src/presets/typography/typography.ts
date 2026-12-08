@@ -108,6 +108,30 @@ export const FONT_CATEGORY_LABEL: Record<FontCategory, string> = {
   display: "Display",
 };
 
+/**
+ * How fonts are listed in every font menu: by kind, in this order, each kind alphabetical, with a plain description
+ * so the kind is easy to recognize.
+ */
+export const FONT_CATEGORY_ORDER: FontCategory[] = ["serif", "sans-serif", "script", "handwritten", "display"];
+export const FONT_CATEGORY_HINT: Record<FontCategory, string> = {
+  serif: "classic, professional",
+  "sans-serif": "clean, modern",
+  script: "flowing, elegant cursive",
+  handwritten: "casual, playful",
+  display: "bold titles, decorative",
+};
+/** A menu heading for a kind of font, e.g. "Script — flowing, elegant cursive". */
+export const fontCategoryHeading = (c: FontCategory) => `${FONT_CATEGORY_LABEL[c]} — ${FONT_CATEGORY_HINT[c]}`;
+
+/** The catalogue grouped by kind (in FONT_CATEGORY_ORDER, or only `kinds`), each group alphabetical. */
+export function fontGroups(kinds: FontCategory[] = FONT_CATEGORY_ORDER): { category: FontCategory; heading: string; fonts: FontDefinition[] }[] {
+  return FONT_CATEGORY_ORDER.filter((k) => kinds.includes(k)).map((category) => ({
+    category,
+    heading: fontCategoryHeading(category),
+    fonts: FONT_CATALOG.filter((f) => f.category === category).sort((a, b) => a.family.localeCompare(b.family, "en", { sensitivity: "base" })),
+  }));
+}
+
 export function findFont(family: string): FontDefinition {
   return FONT_CATALOG.find((f) => f.family === family) ?? FONT_CATALOG[0];
 }

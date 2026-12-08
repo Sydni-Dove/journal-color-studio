@@ -17,7 +17,7 @@ import { BOOK_TEXT_SIZES, bookTextPt, excerptFromVerse, pageCanvas } from "../..
 import { newId } from "../../presets/products/projectFactory";
 import { Check } from "../editor/ui";
 import { CHECKS, IllustrationCheck, LineSample, ReferenceFiles, Regenerate } from "../cover/ColoringPanels";
-import { FONT_CHOICES } from "../cover/fonts";
+import { FontPick } from "../cover/fonts";
 import { Choice, FinishedPage, TextArea, TextInput, pageIndexOf, type StepProps } from "./shared";
 import { SpreadEditor, SpreadPair, SpreadSettingsPanel } from "./SpreadEditor";
 import { QuickSpreadBook } from "./QuickSpreadBook";
@@ -108,8 +108,8 @@ function ColoringSettings({ book, setBrief, update }: StepProps) {
         ) : (
           <>
             <Select label="Where the page text goes" value={b.textPlacement} options={TEXT_PLACEMENTS.filter((t) => t.value !== "none").map((t) => t.value)} labels={Object.fromEntries(TEXT_PLACEMENTS.map((t) => [t.value, t.label.replace("verse", "verse and other text")]))} onChange={(v) => setBrief({ textPlacement: v as typeof b.textPlacement })} />
-            <Select label="Title font" value={b.pageTypography.titleFont} options={FONT_CHOICES} onChange={(titleFont) => setBrief({ pageTypography: { ...b.pageTypography, titleFont } })} />
-            <Select label="Verse and text font" value={b.pageTypography.scriptureFont} options={FONT_CHOICES} onChange={(scriptureFont) => setBrief({ pageTypography: { ...b.pageTypography, scriptureFont } })} />
+            <FontPick label="Title font" value={b.pageTypography.titleFont} onChange={(titleFont) => setBrief({ pageTypography: { ...b.pageTypography, titleFont } })} />
+            <FontPick label="Verse and text font" value={b.pageTypography.scriptureFont} onChange={(scriptureFont) => setBrief({ pageTypography: { ...b.pageTypography, scriptureFont } })} />
             <Select
               label="Verse and text size"
               value={String(bookTextPt(b))}

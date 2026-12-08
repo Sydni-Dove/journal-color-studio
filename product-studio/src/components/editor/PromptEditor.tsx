@@ -18,12 +18,12 @@ import {
   type GuidedHeader, type HeadingTextStyle, type InfoFieldStyle, type TableRowSpace, type PromptBlockKind, type SectionFrame, type SpacerSize, type PromptBlock, type PromptSet, type PromptSpacing, type ResponseStyle, type SpaceMode, type TaskMarker, type TaskMarkerPosition, type WritingAmount,
 } from "../../types/prompts";
 import { Check, Field, LabeledNumeric, NumberField, Segmented, Select } from "./ui";
-import { FONT_CATALOG, FONT_CATEGORY_LABEL } from "../../presets/typography/typography";
+import { fontGroups } from "../../presets/typography/typography";
 
 /** Every studio font, by kind, for a heading's own font ("" = the Style font). */
 export const fontOptions = (sameLabel: string) => [
   { value: "", label: sameLabel },
-  ...(["serif", "display", "sans-serif", "script", "handwritten"] as const).flatMap((k) => FONT_CATALOG.filter((f) => f.category === k).map((f) => ({ value: f.family, label: `${f.family} — ${FONT_CATEGORY_LABEL[k].toLowerCase()}` }))),
+  ...fontGroups().flatMap((g) => g.fonts.map((f) => ({ value: f.family, label: f.family, group: g.heading }))),
 ];
 
 /** A section heading's look: where it sits, a line under it, its own font and size. */

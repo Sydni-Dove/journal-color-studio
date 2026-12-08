@@ -5,7 +5,7 @@ import { LUXE_TITLE_FONT } from "../../presets/coverLuxe";
 import type { ColorToken, ColorTokens } from "../../types/tokens";
 import { COVER_SURFACES, coverSurfaceColors, findCoverSurface, ownPaletteId } from "../../design-library/coverSurfaces";
 import { DesignThumb } from "./DesignThumb";
-import { FONT_CATALOG, FONT_CATEGORY_LABEL } from "../../presets/typography/typography";
+import { fontGroups } from "../../presets/typography/typography";
 import type { FontCategory } from "../../types/tokens";
 import { NEUTRAL_LUXE_ID, resolveColors } from "../../presets/themes/palettes";
 
@@ -16,10 +16,10 @@ import { NEUTRAL_LUXE_ID, resolveColors } from "../../presets/themes/palettes";
 function titleFontOptions(luxe: boolean, current: string) {
   const named = new Map(TITLE_FONTS.map((f) => [f.value, f.label]));
   const kinds: FontCategory[] = luxe ? ["script", "handwritten"] : ["script", "handwritten", "display", "serif", "sans-serif"];
-  const out = TITLE_FONTS.map((f) => ({ value: f.value, label: `${f.label} — script` }));
-  for (const k of kinds)
-    for (const f of FONT_CATALOG.filter((x) => x.category === k && !named.has(x.family))) out.push({ value: f.family, label: `${f.family} — ${FONT_CATEGORY_LABEL[k].toLowerCase()}` });
-  if (!out.some((o) => o.value === current)) out.push({ value: current, label: `${current} (current)` });
+  const out: { value: string; label: string; group?: string }[] = TITLE_FONTS.map((f) => ({ value: f.value, label: `${f.value} — ${f.label.toLowerCase()}`, group: "Suggested for this cover" }));
+  for (const g of fontGroups(kinds))
+    for (const f of g.fonts.filter((x) => !named.has(x.family))) out.push({ value: f.family, label: f.family, group: g.heading });
+  if (!out.some((o) => o.value === current)) out.unshift({ value: current, label: `${current} (current)` });
   return out;
 }
 

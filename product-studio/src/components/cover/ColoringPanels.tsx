@@ -17,7 +17,7 @@ import { BOOK_TEXT_SIZES, artRegion, assembleColoringBook, bookTextPt, illustrat
 import { geometryFor, resolveDocument, solvePage } from "../../engines/document/resolve";
 import { useFontLoader } from "../../utils/useFontLoader";
 import { PageThumb } from "../preview/PageThumb";
-import { FONT_CHOICES } from "./fonts";
+import { FontPick } from "./fonts";
 import { extractDocumentText } from "../../engines/import/documentText";
 import { newId } from "../../presets/products/projectFactory";
 import type { ArtworkAsset } from "../../types/artwork";
@@ -486,8 +486,8 @@ export function LayoutPanel({ brief, set }: { brief: CoverBrief; set: Set_ }) {
         <strong>Page typography (Product Studio only)</strong>
         <p className="hint">Used when Product Studio assembles the pages. It never goes into an image prompt.</p>
         <div className="cover-two">
-          <Pick label="Title font" value={brief.pageTypography.titleFont} options={FONT_CHOICES} onChange={(titleFont) => set({ pageTypography: { ...brief.pageTypography, titleFont } })} />
-          <Pick label="Scripture font" value={brief.pageTypography.scriptureFont} options={FONT_CHOICES} onChange={(scriptureFont) => set({ pageTypography: { ...brief.pageTypography, scriptureFont } })} />
+          <FontPick label="Title font" value={brief.pageTypography.titleFont} onChange={(titleFont) => set({ pageTypography: { ...brief.pageTypography, titleFont } })} />
+          <FontPick label="Scripture font" value={brief.pageTypography.scriptureFont} onChange={(scriptureFont) => set({ pageTypography: { ...brief.pageTypography, scriptureFont } })} />
           <Pick label="Text alignment" value={brief.pageTypography.align} options={["left", "center", "right"]} onChange={(align) => set({ pageTypography: { ...brief.pageTypography, align: align as "left" | "center" | "right" } })} />
           <Pick label="Title size (pt)" value={String(brief.pageTypography.titleSizePt)} options={["18", "20", "24", "28", "32", "36"]} onChange={(v) => set({ pageTypography: { ...brief.pageTypography, titleSizePt: Number(v) } })} />
           <Pick label="Verse size (pt)" value={String(bookTextPt(brief))} options={BOOK_TEXT_SIZES.map(String)} onChange={(v) => set({ pageTypography: { ...brief.pageTypography, textSizePt: Number(v) } })} />
