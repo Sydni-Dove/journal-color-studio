@@ -86,8 +86,9 @@ export function AreaView({ id, onBack, children, backLabel = "All settings" }: {
 
 /**
  * THE FOUR STEPS — the editor's areas in the order a product is made:
- * set the product up, fill its pages, give it artwork and style, then review
- * and export. Every existing control is still here, in its step. Steps are
+ * set the product up, give it artwork and style (colors, fonts, covers and
+ * artwork, chosen up front with the cover, as Sydni asked on 2026-12-11), fill
+ * its pages, then review and export. Every existing control is still here, in its step. Steps are
  * free to revisit; the step in view and how far the maker has come are
  * remembered per project in this browser (the work itself is saved with the
  * project as always).
@@ -95,8 +96,8 @@ export function AreaView({ id, onBack, children, backLabel = "All settings" }: {
 export type StepId = "setup" | "content" | "style" | "export";
 export const STEPS: { id: StepId; title: string; blurb: string; areas: AreaId[] }[] = [
   { id: "setup", title: "Product setup", blurb: "Product type, size, orientation, binding and print settings", areas: ["setup"] },
-  { id: "content", title: "Pages and content", blurb: "Choose layouts, arrange pages, and add text, prompts, calendars and writing areas", areas: ["pages", "data", "layout", "writing", "add"] },
   { id: "style", title: "Artwork and style", blurb: "Colors, fonts, covers and backgrounds, and your own artwork", areas: ["artwork", "style"] },
+  { id: "content", title: "Pages and content", blurb: "Choose layouts, arrange pages, and add text, prompts, calendars and writing areas", areas: ["pages", "data", "layout", "writing", "add"] },
   { id: "export", title: "Preview and export", blurb: "Review the finished pages, then print or save a PDF", areas: ["print", "advanced"] },
 ];
 export const stepOfArea = (a: AreaId): StepId => STEPS.find((s) => s.areas.includes(a))!.id;
