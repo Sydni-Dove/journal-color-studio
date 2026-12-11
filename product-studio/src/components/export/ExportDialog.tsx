@@ -17,6 +17,8 @@ import type { ProjectUsage } from "../../engines/document/usage";
 import type { ValidationIssue } from "../../types/validation";
 import { Check, LabeledNumeric, Segmented } from "../editor/ui";
 import { PrintDocument } from "./PrintDocument";
+import { pdfFileName, renderPdf, saveBlob } from "./downloadPdf";
+import type { PrintPlan } from "../../engines/print/printPlan";
 
 /** Identical issues on many pages are listed once, with the pages they occur on. */
 function groupIssues(issues: ValidationIssue[]): { issue: ValidationIssue; pages: number[]; details: string[] }[] {
@@ -115,13 +117,14 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
 
   // Recolored decoration must be fully rendered before the print tree mounts —
   // print never captures a placeholder.
-  const startPrint = async () => {
-    setPreparing(true);
-    setPrepError(null);
+  const [downloading, setDownloading] = useState<string | null>(null);
+
+  /** Prepares recolored decoration and uploaded artwork for these pages. False (with a message) when it can't. */
+  const prepareFor = async (sequence: number[]): Promise<boolean> => {
     try {
-      const pages = [...new Set(plan.sequence)].map((i) => ({ g: contentGeometryFor(doc, doc.recipe.pages[i], i), comp: compositionFor(doc, i) }));
+      const pages = [...new Set(sequence)].map((i) => ({ g: contentGeometryFor(doc, doc.recipe.pages[i], i), comp: compositionFor(doc, i) }));
       // Covers with their own design-library surface: prepared in that surface's colors, for those pages only.
-      const surfaces = [...new Set(plan.sequence)].flatMap((i) => {
+      const surfaces = [...new Set(sequence)].flatMap((i) => {
         const surface = solvePage(doc, i).surface;
         if (!surface) return [];
         const page = { g: contentGeometryFor(doc, doc.recipe.pages[i], i), comp: { ...compositionFor(doc, i), ownArtwork: false } };
@@ -129,20 +132,68 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
       });
       await prepareRasters([...rasterRequests(pages, doc.background, doc.colors), ...rasterRequests(pages, doc.decorative, doc.colors), ...surfaces]);
       // Uploaded artwork on the printed pages must be on this device and loaded.
-      const artIds = [...new Set([...new Set(plan.sequence)].flatMap((i) => artworkFor(doc, i).map((a) => a.assetId)))];
+      const artIds = [...new Set([...new Set(sequence)].flatMap((i) => artworkFor(doc, i).map((a) => a.assetId)))];
       const missing = await ensureArtworkLoaded(artIds);
       if (missing.length) {
         const names = missing.map((id) => doc.project.artwork?.assets.find((a) => a.id === id)?.name ?? "artwork");
-        setPrepError(`Artwork isn't on this device: ${names.join(", ")}. Add it again under Artwork and style → Artwork, then print.`);
-        return;
+        setPrepError(`Artwork isn't on this device: ${names.join(", ")}. Add it again under Artwork and style → Artwork, then export.`);
+        return false;
       }
-      setPrinting(true);
+      return true;
     } catch (e) {
       setPrepError(`Decoration could not be prepared: ${(e as Error).message}`);
+      return false;
+    }
+  };
+
+  const startPrint = async () => {
+    setPreparing(true);
+    setPrepError(null);
+    try {
+      if (await prepareFor(plan.sequence)) setPrinting(true);
     } finally {
       setPreparing(false);
     }
   };
+
+  const paperName = (paper: ExportSettings["paper"]) => (paper === "a4" ? "A4" : paper === "letter" ? "Letter" : "Print shop");
+
+  /** Downloads PDF files straight to the computer (no print window), one per job. */
+  const downloadJobs = async (jobs: { plan: PrintPlan; label: string }[]) => {
+    setPrepError(null);
+    for (const job of jobs) {
+      if (job.plan.errors.length) {
+        setPrepError(`${job.label}: ${job.plan.errors[0]}`);
+        return;
+      }
+    }
+    try {
+      for (const job of jobs) {
+        setDownloading(`Preparing ${job.label}…`);
+        if (!(await prepareFor(job.plan.sequence))) return;
+        const r = latestReadiness.current();
+        if (!r.ready) {
+          setPrepError(`Not exported: ${r.reason}`);
+          return;
+        }
+        const blob = await renderPdf(doc, job.plan, (done, total) => setDownloading(`${job.label}: page ${done} of ${total}…`));
+        saveBlob(blob, pdfFileName(doc.project.name, job.label));
+      }
+    } catch (e) {
+      setPrepError(`The PDF could not be made: ${(e as Error).message}`);
+    } finally {
+      setDownloading(null);
+    }
+  };
+  const downloadCurrent = () => {
+    const label = two ? `${paperName(settings.paper)} two per sheet` : paperName(settings.paper);
+    return downloadJobs([{ plan, label }]);
+  };
+  const downloadAllPapers = () =>
+    downloadJobs((["page", "letter", "a4"] as const).map((paper) => ({
+      plan: planPrint(doc, { ...settings, perSheet: undefined, paper: paper === "page" ? undefined : paper }, currentIndex),
+      label: paperName(paper),
+    })));
   const plan = useMemo(() => planPrint(doc, settings, currentIndex), [doc, settings, currentIndex]);
   const pageIndices = useMemo(() => [...new Set(plan.sequence)], [plan]);
 
@@ -328,10 +379,25 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
         {!report.exportAllowed && <p className="hint">Fix the items marked “Needs fixing before export” to export. Nothing is exported with a known problem.</p>}
         <div className="row" style={{ justifyContent: "flex-end" }}>
           <button className="btn" onClick={onClose}>Close</button>
-          <button className="btn btn--primary" disabled={blocked || printing || preparing} onClick={startPrint}>
+          <button className="btn" disabled={blocked || printing || preparing || !!downloading} onClick={startPrint} data-testid="export-print">
             {printing || preparing ? "Preparing…" : "Print / Save PDF"}
           </button>
+          <button className="btn btn--primary" disabled={blocked || printing || preparing || !!downloading} onClick={downloadCurrent} data-testid="export-download-pdf">
+            Download PDF
+          </button>
         </div>
+        {!two && (
+          <div className="row" style={{ justifyContent: "flex-end" }}>
+            <button className="btn" disabled={blocked || printing || preparing || !!downloading} onClick={downloadAllPapers} data-testid="export-download-all">
+              Download all three: Print shop, Letter and A4
+            </button>
+          </div>
+        )}
+        {downloading && <p className="hint" data-testid="export-download-status" aria-live="polite">{downloading}</p>}
+        <p className="hint">
+          Download PDF saves the file straight to your computer with no print window. Pages are saved as images at {300} DPI, which suits home and print-shop printing.
+          Print / Save PDF keeps text as text.
+        </p>
       </div>
       {printing && <PrintDocument doc={doc} plan={plan} />}
     </div>

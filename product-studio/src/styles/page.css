@@ -68,3 +68,15 @@
     --c-goldInk: var(--c-goldPaper) !important;
   }
 }
+
+/* Download PDF (no print window): the sheets are painted from this off-screen copy, styled as print. */
+.ps-pdf-capture .ps-debug {
+  display: none !important;
+}
+.ps-pdf-capture .ps-page {
+  --c-goldInk: var(--c-goldPaper) !important;
+}
+.ps-pdf-capture .ps-print-sheet {
+  overflow: hidden;
+  background: #fff;
+}
