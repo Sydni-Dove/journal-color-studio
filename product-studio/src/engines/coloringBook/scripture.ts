@@ -1,9 +1,11 @@
+import { loadBsb, lookupBsb } from "./bsb";
 /**
  * SCRIPTURE ON FINISHED PAGES — found, suggested, verified, approved and licensed. Never invented.
  *
  *   Detection   references are found in imported text ("Proverbs 31:26", "Prov. 31:26", "1 John 4:19").
- *   Wording     Product Studio never writes verse wording itself. Public-domain translations (KJV, WEB) are fetched
- *               word for word from a public Bible text service; copyrighted translations (NIV, ESV, NLT…) are pasted
+ *   Wording     Product Studio never writes verse wording itself. Public-domain translations are read word for word:
+ *               BSB from the official Berean file kept in the app (bsb.ts), KJV and WEB from a public Bible text
+ *               service. Copyrighted translations (NIV, ESV, NLT…) are pasted
  *               by the customer from their Bible or the publisher's site (a link opens the passage). Either way the
  *               customer approves the wording before it is printed.
  *   Suggestion  a scene without a reference gets suggested references (never wording), used only once approved.
@@ -24,11 +26,14 @@ export type Translation = {
   notice?: string;
   /** Where the publisher's permission terms are (shown to the customer). */
   permissions?: string;
+  /** Permission was asked for and refused: books quoting this translation can't be exported. */
+  denied?: string;
 };
 
 export const TRANSLATIONS: Translation[] = [
   {
-    id: "NIV", label: "NIV (New International Version)", publicDomain: false, maxVerses: 500, maxShare: 0.25, permissions: "biblica.com/permissions",
+    id: "NIV", label: "NIV (New International Version) — permission denied", publicDomain: false, maxVerses: 500, maxShare: 0.25, permissions: "biblica.com/permissions",
+    denied: "HarperCollins denied permission to print NIV wording on Dec 11, 2026, and confirmed there are no blanket Scripture licenses. Use BSB instead.",
     notice: "Scripture quotations taken from The Holy Bible, New International Version® NIV®. Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.™ Used by permission. All rights reserved worldwide.",
   },
   {
@@ -51,6 +56,7 @@ export const TRANSLATIONS: Translation[] = [
     id: "CSB", label: "CSB (Christian Standard Bible)", publicDomain: false, maxVerses: 1000, maxShare: 0.5, permissions: "csbible.com/permissions",
     notice: "Scripture quotations marked CSB have been taken from the Christian Standard Bible®, Copyright © 2017 by Holman Bible Publishers. Used by permission. Christian Standard Bible® and CSB® are federally registered trademarks of Holman Bible Publishers.",
   },
+  { id: "BSB", label: "BSB (Berean Standard Bible) — public domain", publicDomain: true },
   { id: "KJV", label: "KJV (King James Version) — public domain", publicDomain: true, apiId: "kjv" },
   { id: "WEB", label: "WEB (World English Bible) — public domain", publicDomain: true, apiId: "web" },
 ];
@@ -120,12 +126,22 @@ export function passageLink(ref: string, translation: string): string {
 
 export type FetchResult = { ok: true; text: string; reference: string } | { ok: false; reason: string };
 
+/** The modern translation used for new books and for replacing NIV wording. */
+export const MODERN_TRANSLATION = "BSB";
+
 /**
- * The exact wording of a public-domain translation, from bible-api.com (word for word, line breaks joined).
- * Copyrighted translations are never fetched: the customer supplies them.
+ * The exact wording of a public-domain translation: BSB from the official Berean file in the app, KJV and WEB from
+ * bible-api.com (word for word, line breaks joined). Copyrighted translations are never fetched: the customer supplies them.
  */
 export async function fetchPublicDomain(ref: string, translation: string, fetcher: typeof fetch = fetch): Promise<FetchResult> {
   const t = translationOf(translation);
+  if (t.id === "BSB") {
+    try {
+      return lookupBsb(await loadBsb(fetcher), ref);
+    } catch {
+      return { ok: false, reason: "Couldn't load the BSB text (offline?). Try again in a moment." };
+    }
+  }
   if (!t.publicDomain || !t.apiId) return { ok: false, reason: `${t.id} is copyrighted, so Product Studio can't fetch it. Paste the wording from your Bible or the publisher's site, then approve it.` };
   try {
     const res = await fetcher(`https://bible-api.com/${encodeURIComponent(ref)}?translation=${t.apiId}`);

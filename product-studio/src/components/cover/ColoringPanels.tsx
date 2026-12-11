@@ -467,7 +467,7 @@ export function LayoutPanel({ brief, set }: { brief: CoverBrief; set: Set_ }) {
         <div className="cover-two">
           <Field label="Bible translation">
             <select value={brief.translation} aria-label="Bible translation" onChange={(e) => set({ translation: e.target.value })}>
-              {["NIV", "KJV", "WEB", "ESV", "NLT", "NKJV", "CSB"].map((t) => <option key={t}>{t}</option>)}
+              {["BSB", "KJV", "WEB", "NIV", "ESV", "NLT", "NKJV", "CSB"].map((t) => <option key={t}>{t}</option>)}
             </select>
           </Field>
           <div className="field">

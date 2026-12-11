@@ -68,7 +68,9 @@ function graciousKids(over: Partial<CoverBrief> = {}): CoverBrief {
     palette: "jcs-blush-rose", product: "Workbook", size: "8.5×11", bleed: 0, safe: 0.25, gutter: 0.5, dpi: 300, binding: "Perfect bound",
     cast: BALLERINAS, castSelected: BALLERINAS.map((d) => d.id), castLocked: true, scenes: GRACIOUS_SCENES,
     // Cover settings that used to leak into the interior pages: they must not appear in any scene prompt.
-    style: "Soft watercolor typography", typography: "Elegant flowing script", ...over,
+    style: "Soft watercolor typography", typography: "Elegant flowing script",
+    // Gracious Kids was set up in the NIV (new briefs start in the BSB since Dec 11, 2026).
+    translation: "NIV", ...over,
   });
 }
 const HEX = /#[0-9A-F]{6}/i;

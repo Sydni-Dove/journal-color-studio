@@ -1,7 +1,7 @@
 /**
  * MAKE THE WHOLE BOOK FROM AN IDEA (Devotional Spread books) — a few buttons instead of page-by-page work:
  *   1  type the idea → “Write my lessons with ChatGPT” (opens ChatGPT with the prompt; also copied)
- *   2  paste the answer → “Make my book”: one Devotional Spread per lesson, the KJV/WEB verses filled in word for word
+ *   2  paste the answer → “Make my book”: one Devotional Spread per lesson, the public-domain (BSB, KJV, WEB) verses filled in word for word
  *   3  “Approve all verses”, “Copy all Art Prompts”, “Upload all pictures” (each to its page, in print order)
  * Page-by-page editing stays available below for anything to change.
  */
@@ -127,7 +127,7 @@ export function QuickSpreadBook({ book, update, say, copy }: StepProps) {
           <button type="button" className="btn btn--primary" disabled={!answer.trim() || !!busy} onClick={() => void make(spreads.length > 0 && window.confirm(`Replace your ${spreads.length} spread${spreads.length === 1 ? "" : "s"} with these? (Cancel adds them after.)`))} data-testid="quick-make">Make my book</button>
           {busy && <span className="hint" role="status">{busy}</span>}
         </div>
-        <p className="hint">{t.publicDomain ? `Scripture is never taken from ChatGPT: every verse and exact quote is filled in from the ${t.id} word for word. A short excerpt is kept only when it's the verse's own words.` : `${t.id} is copyrighted, so its wording can't be filled in for you: check every quote against your Bible. (Choose KJV or WEB under Book Setup to have it filled in.)`}</p>
+        <p className="hint">{t.publicDomain ? `Scripture is never taken from ChatGPT: every verse and exact quote is filled in from the ${t.id} word for word. A short excerpt is kept only when it's the verse's own words.` : `${t.id} is copyrighted, so its wording can't be filled in for you: check every quote against your Bible. (Choose BSB, KJV or WEB under Book Setup to have it filled in.)`}</p>
         {report && (
           <p className="hint" data-testid="quick-report">
             {report.lessons} spreads made · {report.filled} verse{report.filled === 1 ? "" : "s"} filled in from the {t.id}

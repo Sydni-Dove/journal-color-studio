@@ -17,7 +17,30 @@ import { bookTitle, formatOf, type BookStepId, type ColoringBook } from "./book"
 import type { Scene } from "../cover/brief";
 import { assembleInterior, bookLicense, briefFor, interiorPageCount, sceneOfStep } from "./assembleBook";
 import { normalizeReference, translationOf, wordingProblem } from "./scripture";
+import { bsbIfLoaded, isExactBsb, lookupBsb, type BsbText } from "./bsb";
 import { answerProblems, belowPrintSize, isSpread, mommyOf, mommyScripture, PRINT_PX } from "./spread";
+
+/** BSB wording that isn't the official text: a full verse must match letter for letter; a Read the Word quote must be the verse's own words, in order. */
+function bsbIssues(bsb: BsbText, s: Scene, fullVerse: boolean, where: string): MissingIssue[] {
+  const out: MissingIssue[] = [];
+  const ref = s.scriptureRef && normalizeReference(s.scriptureRef);
+  if (fullVerse && ref && s.verseText?.trim() && !isExactBsb(bsb, ref, s.verseText)) {
+    out.push({ id: `bsb-${s.id}`, severity: "blocking", title: `${where}: the wording isn't the exact BSB text of ${ref}`, detail: "Every verse must be the BSB word for word. Use “Fill in the BSB wording” on the page: it copies the official BSB letter for letter. Then proofread and approve it.", step: "pages", sceneId: s.id, where });
+  }
+  s.mommy?.readWord.forEach((l, k) => {
+    const lref = l.kind === "exact" && l.text.trim() && normalizeReference(l.ref);
+    if (!lref) return;
+    const v = lookupBsb(bsb, lref);
+    if (!v.ok || !excerptFromVerse(l.text, v.text)) out.push({ id: `bsb-line-${s.id}-${k}`, severity: "blocking", title: `${where}: Read the Word quote ${k + 1} isn't the BSB's own words of ${lref}`, detail: "Exact quotes must be the BSB's words, in order. Refill it from the BSB, or mark the line as a paraphrase or reflection.", step: "pages", sceneId: s.id, where });
+  });
+  return out;
+}
+
+/** True when the book prints verse wording (full verses on pages, or Scripture lines on Devotional Spreads). */
+export function quotesWording(book: ColoringBook): boolean {
+  const b = briefFor(book);
+  return b.scenes.some((s) => (book.faithBased && isSpread(s) && mommyScripture(s).refs.length > 0) || (pageContentOf(b, s)?.scripture === "full" && !!s.verseText?.trim()));
+}
 
 /** The size the verse, lesson and custom text are set at, and the smallest that still reads on a children's page. */
 export { BOOK_TEXT_PT };
@@ -58,6 +81,9 @@ export function whatsMissing(book: ColoringBook, measure: TextMeasurer = heurist
   }
 
   // ---- Pages
+  // A BSB book: every verse is checked letter for letter against the official text (once it has loaded).
+  const bsb = translationOf(b.translation).id === "BSB" ? bsbIfLoaded() : null;
+  if (translationOf(b.translation).id === "BSB" && !bsb && quotesWording(book)) push({ id: "bsb-check", severity: "blocking", title: "Checking every verse against the official BSB…", detail: "This takes a moment the first time. If it doesn't clear, check your connection and reopen the book.", step: "pages" });
   b.scenes.forEach((s, i) => {
     const spread = isSpread(s);
     const where = `${spread ? "Spread" : "Scene"} ${i + 1}`;
@@ -98,20 +124,22 @@ export function whatsMissing(book: ColoringBook, measure: TextMeasurer = heurist
     if (c.lesson && !s.lessonText?.trim()) push({ id: `lesson-${s.id}`, severity: "warning", title: `${where} shows a lesson, but it has no text`, detail: "Nothing will print there. Write it, or switch lessons off for this page.", step: "pages", sceneId: s.id, where });
     if (c.customText && !s.customText?.trim()) push({ id: `custom-${s.id}`, severity: "warning", title: `${where} shows custom text, but it has none`, step: "pages", sceneId: s.id, where });
     if (spread) mommyIssues(s, where).forEach(push);
+    if (bsb) bsbIssues(bsb, s, c.scripture === "full", where).forEach(push);
   });
 
   // ---- Scripture licensing
   const lic = bookLicense(book);
-  // Devotional Spreads in the NIV: export stays blocked until the publisher's permission is recorded (as for Gracious Kids).
-  const nivSpread = translationOf(b.translation).id === "NIV" && book.faithBased && b.scenes.some((s) => isSpread(s) && (mommyScripture(s).refs.length > 0 || (pageContentOf(b, s)?.scripture === "full" && !!s.verseText?.trim())));
-  if (nivSpread && !book.scripturePermission) {
-    push({ id: "license", severity: "blocking", title: "This book quotes the NIV: record Biblica's written permission before exporting", detail: "Devotional Spreads quote the NIV word for word. Ask Biblica for permission (biblica.com/permissions), then tick “I have written permission” under Book Setup. Or choose a public-domain translation (KJV or WEB), or mark lines as paraphrases or reflections.", step: "setup" });
+  // A translation whose publisher refused permission (the NIV, Dec 11, 2026): any book printing its wording is blocked,
+  // whatever the permission tick says. The fix is the BSB swap under Book Setup.
+  const tr = translationOf(b.translation);
+  if (tr.denied && quotesWording(book)) {
+    push({ id: "license", severity: "blocking", title: `This book prints ${tr.id} wording, and permission was denied`, detail: `${tr.denied} Under Book Setup, choose “Switch this book to BSB”: every verse is refilled from the BSB word for word, then you proofread and approve each one.`, step: "setup" });
   } else if (lic && (lic.overVerses || lic.overShare) && !book.scripturePermission) {
     const t = lic.translation;
     push({
       id: "license", severity: "blocking",
       title: `This book quotes more ${t.id} than its publisher allows without written permission`,
-      detail: `${lic.overVerses ? `${lic.verses} verses (the limit is ${t.maxVerses}). ` : ""}${lic.overShare ? `Scripture is ${Math.round(lic.share * 100)}% of the book's printed words (the limit is under ${Math.round((t.maxShare ?? 0) * 100)}%). ` : ""}Ask the publisher for permission (${t.permissions ?? "see the publisher's site"}) and tick “I have written permission”, or choose a public-domain translation (KJV or WEB), or print references only.`,
+      detail: `${lic.overVerses ? `${lic.verses} verses (the limit is ${t.maxVerses}). ` : ""}${lic.overShare ? `Scripture is ${Math.round(lic.share * 100)}% of the book's printed words (the limit is under ${Math.round((t.maxShare ?? 0) * 100)}%). ` : ""}Ask the publisher for permission (${t.permissions ?? "see the publisher's site"}) and tick “I have written permission”, or choose a public-domain translation (BSB, KJV or WEB), or print references only.`,
       step: "setup",
     });
   }

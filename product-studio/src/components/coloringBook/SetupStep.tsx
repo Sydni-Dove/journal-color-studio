@@ -1,6 +1,9 @@
 /** Step 1 — Book Setup: the book's title and audience, whether it includes Scripture, what each page shows, and how it is printed. */
 import { AGE_RANGES, CONTENT_PRESETS, PRINT_FORMATS, bookTitle, formatOf, type PageContent, type ScriptureChoice } from "../../engines/coloringBook/book";
-import { TRANSLATIONS, translationOf } from "../../engines/coloringBook/scripture";
+import { useState } from "react";
+import { MODERN_TRANSLATION, TRANSLATIONS, translationOf } from "../../engines/coloringBook/scripture";
+import { switchTranslation, type SwitchReport } from "../../engines/coloringBook/spreadImport";
+import { quotesWording } from "../../engines/coloringBook/missing";
 import { bookLicense, interiorPageCount } from "../../engines/coloringBook/assembleBook";
 import { isSpread } from "../../engines/coloringBook/spread";
 import { Check } from "../editor/ui";
@@ -16,8 +19,16 @@ export function SetupStep({ book, update, setBrief }: StepProps) {
   const t = translationOf(b.translation);
   const lic = bookLicense(book);
   const f = formatOf(book.printFormat);
-  // Devotional Spreads quote the NIV word for word: export waits for the publisher's permission to be recorded.
-  const nivSpreads = t.id === "NIV" && b.scenes.some(isSpread);
+  // Permission for this translation was refused (the NIV): the book can't be exported until its wording is swapped.
+  const denied = !!t.denied;
+  const [swap, setSwap] = useState<{ busy: boolean; report?: SwitchReport; from?: string }>({ busy: false });
+  const switchToModern = async () => {
+    setSwap({ busy: true });
+    const from = t.id;
+    const { scenes, report } = await switchTranslation(b.scenes, MODERN_TRANSLATION);
+    update({ brief: { ...b, translation: MODERN_TRANSLATION, scenes }, scripturePermission: false });
+    setSwap({ busy: false, report, from });
+  };
   return (
     <section className="cover-step book-step" aria-label="Book setup">
       <div className="cover-two">
@@ -69,17 +80,31 @@ export function SetupStep({ book, update, setBrief }: StepProps) {
                 </span>
               </label>
             )}
-            {nivSpreads && !(lic && (lic.overShare || lic.overVerses)) && (
-              <div className="notice notice--warn" role="status" data-testid="niv-permission">
-                <p>This book's Devotional Spreads quote the NIV word for word. Export stays blocked until you record Biblica's written permission ({t.permissions}). Or switch to the KJV or WEB, or mark lines as paraphrases or reflections.</p>
-                <Check label={`I have the publisher's written permission to quote ${t.id} in this book`} checked={book.scripturePermission} onChange={(scripturePermission) => update({ scripturePermission })} />
+            {denied && (
+              <div className="notice notice--warn" role="status" data-testid="translation-denied">
+                <p>
+                  <strong>{t.id}: permission denied.</strong> {t.denied}
+                  {quotesWording(book) ? ` This book prints ${t.id} wording, so export stays blocked until it's switched.` : ""}
+                </p>
+                <p className="hint">Switching refills every verse and every exact Read the Word quote from the BSB word for word, and clears every verse approval, so you proofread each one letter by letter before export. Pictures aren't touched.</p>
+                <button type="button" className="btn btn--primary" disabled={swap.busy} onClick={switchToModern} data-testid="switch-to-bsb">
+                  {swap.busy ? "Filling in the BSB verses…" : "Switch this book to BSB"}
+                </button>
               </div>
             )}
-            {lic && (lic.overShare || lic.overVerses) && (
+            {swap.report && !denied && (
+              <div className="notice" role="status" data-testid="switch-report">
+                <p>
+                  Switched from {swap.from} to {t.id}: {swap.report.filled} verse{swap.report.filled === 1 ? "" : "s"} filled in word for word. Proofread and approve each one under Pages.
+                  {swap.report.cleared.length ? ` Removed (couldn't be refilled; fix the reference): ${swap.report.cleared.join("; ")}.` : ""}
+                </p>
+              </div>
+            )}
+            {lic && !denied && (lic.overShare || lic.overVerses) && (
               <div className="notice notice--warn" role="status" data-testid="license-warning">
                 <p>
                   Scripture is {Math.round(lic.share * 100)}% of this book's printed words{lic.overVerses ? ` (${lic.verses} verses)` : ""}. {t.id}'s publisher allows {t.maxVerses} verses under {Math.round((t.maxShare ?? 0) * 100)}% without written permission.
-                  A coloring book is mostly pictures, so its verses are a large share of its words: ask the publisher ({t.permissions}), switch to a public-domain translation (KJV or WEB), or print references only.
+                  A coloring book is mostly pictures, so its verses are a large share of its words: ask the publisher ({t.permissions}), switch to a public-domain translation (BSB, KJV or WEB), or print references only.
                 </p>
                 <Check label={`I have the publisher's written permission to quote ${t.id} in this book`} checked={book.scripturePermission} onChange={(scripturePermission) => update({ scripturePermission })} />
               </div>

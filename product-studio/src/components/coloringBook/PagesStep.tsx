@@ -9,6 +9,7 @@ import { BACKGROUND_DENSITY, COLORING_AREAS, COMPLEXITY, ILLUSTRATION_STYLES, LI
 import { DIFFICULTIES, artCharactersOf, contentOf, type PageContent, type ScriptureChoice } from "../../engines/coloringBook/book";
 import { castNamed, parseBookOutline, scenesFromImport, type ImportedBook } from "../../engines/coloringBook/importText";
 import { fetchPublicDomain, normalizeReference, passageLink, suggestReferences, translationOf, wordingProblem } from "../../engines/coloringBook/scripture";
+import { bsbIfLoaded, isExactBsb } from "../../engines/coloringBook/bsb";
 import { briefFor } from "../../engines/coloringBook/assembleBook";
 import type { MissingIssue } from "../../engines/coloringBook/missing";
 import { extractDocumentText } from "../../engines/import/documentText";
@@ -483,10 +484,15 @@ function ScriptureEditor({ book, scene, set, say }: { book: StepProps["book"]; s
             {scene.verseApproved && <button type="button" className="btn btn--ghost" onClick={() => set({ verseApproved: undefined })}>Undo approval</button>}
           </div>
           {problem && <p className="hint" role="alert">{problem}</p>}
+          {t.id === "BSB" && scene.verseText?.trim() && bsbIfLoaded() && normalizeReference(scene.scriptureRef) && (
+            isExactBsb(bsbIfLoaded()!, normalizeReference(scene.scriptureRef)!, scene.verseText)
+              ? <p className="hint" data-testid="bsb-match" data-match="yes">✓ Matches the official BSB text of {normalizeReference(scene.scriptureRef)} letter for letter.</p>
+              : <p className="notice notice--warn" role="alert" data-testid="bsb-match" data-match="no">This isn't the BSB wording of {normalizeReference(scene.scriptureRef)}. Use “Fill in the BSB wording” to copy it from the official text.</p>
+          )}
           {scene.verseText?.trim() && !scene.verseApproved && (
             <p className="notice notice--warn" data-testid="verse-waiting">Not on the page yet: until you approve this wording, the page shows only the reference (in small letters), never unchecked words. Approve it and the verse appears at full size. Editing the wording, or changing the reference, asks you to approve it again.</p>
           )}
-          <p className="hint">{t.publicDomain ? "Fetched word for word from a public-domain text; still read it before approving." : `Product Studio never writes ${t.id} wording itself. Copy it from your Bible or the publisher's site, check it, then approve. Only approved wording prints.`}</p>
+          <p className="hint">{t.id === "BSB" ? "Copied letter for letter from the official BSB text (public domain); still proofread it before approving." : t.publicDomain ? "Fetched word for word from a public-domain text; still read it before approving." : `Product Studio never writes ${t.id} wording itself. Copy it from your Bible or the publisher's site, check it, then approve. Only approved wording prints.`}</p>
           {t.id === "KJV" ? (
             <div className="field" data-testid="verse-use">
               <span>Words on the page</span>

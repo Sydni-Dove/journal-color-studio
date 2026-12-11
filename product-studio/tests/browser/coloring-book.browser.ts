@@ -119,10 +119,10 @@ describe("She Is Gracious — Ballet Coloring Book", () => {
     expect(await page.locator('[data-scene="2"] [data-sample]').getAttribute("data-sample")).toBe("Thin-Detailed");
     await shot(page, "gracious-scenes");
 
-    // 5 Page layout: a finished coloring page, NIV, room for the verse, and the live space estimate.
+    // 5 Page layout: a finished coloring page, BSB (the default for new books), room for the verse, and the live space estimate.
     await toStep(page, 5);
     expect(await page.locator('[data-output="coloring-page"]').getAttribute("aria-checked")).toBe("true");
-    expect(await page.getByLabel("Bible translation").inputValue()).toBe("NIV");
+    expect(await page.getByLabel("Bible translation").inputValue()).toBe("BSB");
     expect(await page.getByRole("checkbox", { name: "Verse wording and permission verified" }).isChecked()).toBe(false);
     const before = await page.getByTestId("space-estimate").innerText();
     await page.getByLabel("Illustration coverage").fill("60");

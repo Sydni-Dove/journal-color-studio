@@ -223,12 +223,13 @@ describe("Translation and permission", () => {
     expect(printReady(issues)).toBe(true);
   });
 
-  it("NIV stays blocked until permission is recorded", () => {
+  it("NIV permission was denied: blocked even with the permission tick", () => {
     const base = mommyAndMe({ brief: { ...mommyAndMe().brief, translation: "NIV", scenes: [withArt(SPREAD_1), withArt(SPREAD_2)] }, cover: { mode: "with-title", backText: "", front: { id: "c", name: "c.png", w: 2550, h: 3300 }, approved: "x" } });
     const lic = whatsMissing(base).find((i) => i.id === "license");
     expect(lic?.severity).toBe("blocking");
     expect(lic?.title).toContain("NIV");
-    expect(whatsMissing({ ...base, scripturePermission: true }).some((i) => i.id === "license")).toBe(false);
+    expect(lic?.detail).toMatch(/Switch this book to BSB/);
+    expect(whatsMissing({ ...base, scripturePermission: true }).find((i) => i.id === "license")?.severity).toBe("blocking");
   });
 
   it("the Mommy page's exact quotes count as Scripture; paraphrases and reflections don't", () => {

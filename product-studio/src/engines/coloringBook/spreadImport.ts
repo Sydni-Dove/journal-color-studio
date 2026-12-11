@@ -240,3 +240,41 @@ export async function fillScripture(scenes: Scene[], translation: string, fetche
   }
   return { scenes: out, report };
 }
+
+export type SwitchReport = FillReport & { cleared: string[] };
+
+/**
+ * Move a book's wording to another public-domain translation (NIV → BSB after the NIV was refused): every verse and
+ * exact Read the Word line is refilled word for word from the new translation, and every approval is cleared so each
+ * verse is proofread again. Wording that can't be refilled is removed, never left in the old translation.
+ */
+export async function switchTranslation(scenes: Scene[], translation: string, fetcher: (ref: string, t: string) => Promise<FetchResult> = fetchPublicDomain): Promise<{ scenes: Scene[]; report: SwitchReport }> {
+  const failed = new Set<string>();
+  const tracked = async (ref: string, t: string) => {
+    const r = await fetcher(ref, t);
+    if (!r.ok) failed.add(ref);
+    return r;
+  };
+  const { scenes: filled, report } = await fillScripture(scenes, translation, tracked);
+  const cleared: string[] = [];
+  const out = filled.map((s) => {
+    const name = s.pageTitle ?? s.title;
+    let next: Scene = { ...s, verseApproved: undefined };
+    const ref = s.scriptureRef && normalizeReference(s.scriptureRef);
+    if (s.verseText?.trim() && (!ref || failed.has(ref))) {
+      cleared.push(`${name}: ${ref || "verse without a reference"}`);
+      next = { ...next, verseText: undefined, verseSource: undefined, verseUse: undefined, verseExcerpt: undefined };
+    }
+    if (s.mommy) {
+      const readWord = s.mommy.readWord.map((l) => {
+        const lref = l.kind === "exact" && normalizeReference(l.ref);
+        if (l.kind !== "exact" || !l.text.trim() || (lref && !failed.has(lref))) return l;
+        cleared.push(`${name}: ${lref || "quote without a reference"}`);
+        return { ...l, text: "" };
+      });
+      next = { ...next, mommy: { ...s.mommy, readWord } };
+    }
+    return next;
+  });
+  return { scenes: out, report: { ...report, cleared } };
+}

@@ -249,13 +249,17 @@ describe("Scripture on finished pages", () => {
     expect(licenseCheck("NIV", ["John 3:16"], 30, 100).overShare).toBe(true);
     expect(licenseCheck("NIV", ["John 3:16"], 10, 100).overShare).toBe(false);
     expect(licenseCheck("KJV", ["John 3:16"], 90, 100).overShare).toBe(false);
-    // All ten Gracious Kids pages with full NIV verses: blocked until permission is confirmed.
+    // All ten Gracious Kids pages with full verses in a copyrighted translation: blocked until permission is confirmed.
     let b = gracious();
+    b = { ...b, brief: { ...b.brief, translation: "ESV" } };
     b.brief.scenes.forEach((_, i) => (b = setScene(b, i, { scriptureRef: "Proverbs 31:26", verseText: NIV_26, verseApproved: "x" })));
     const lic = bookLicense(b)!;
     expect(lic.overShare).toBe(true);
     expect(whatsMissing(b).find((i) => i.id === "license")?.severity).toBe("blocking");
     expect(whatsMissing({ ...b, scripturePermission: true }).find((i) => i.id === "license")).toBeUndefined();
+    // The NIV was refused (Dec 11, 2026): the permission tick can't unlock it.
+    const niv = { ...b, brief: { ...b.brief, translation: "NIV" }, scripturePermission: true };
+    expect(whatsMissing(niv).find((i) => i.id === "license")?.title).toMatch(/NIV wording, and permission was denied/);
   });
 });
 

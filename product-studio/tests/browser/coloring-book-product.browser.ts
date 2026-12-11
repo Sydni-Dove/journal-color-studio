@@ -27,6 +27,7 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 };
 const NIV_26 = "She speaks with wisdom, and faithful instruction is on her tongue.";
+const BSB_26 = "She opens her mouth with wisdom, and faithful instruction is on her tongue.";
 
 async function context(viewport = { width: 1280, height: 1000 }, phone = false): Promise<BrowserContext> {
   const ctx = await browser.newContext({ viewport, isMobile: phone, hasTouch: phone, permissions: ["clipboard-read", "clipboard-write"] });
@@ -88,7 +89,8 @@ describe("Coloring Book — a first-time customer, start to export", () => {
     await page.getByTestId("book-title").fill("She Is Gracious");
     await page.getByTestId("faith").getByRole("button", { name: "Yes" }).click();
     await expect(page.getByTestId("scripture-choice").getByRole("button", { name: "Full Bible verse and reference" }).getAttribute("aria-pressed")).resolves.toBe("true");
-    await expect(page.getByLabel("Translation").inputValue()).resolves.toBe("NIV");
+    // New books start in the BSB (NIV permission was denied on Dec 11, 2026).
+    await expect(page.getByLabel("Translation").inputValue()).resolves.toBe("BSB");
     // Lessons are off unless chosen.
     await expect(page.getByTestId("page-content").getByLabel("Lesson or reflection").isChecked()).resolves.toBe(false);
     await shot(page, "cb-1-setup");
@@ -130,11 +132,16 @@ describe("Coloring Book — a first-time customer, start to export", () => {
     // Scene 1: the finished page — title, then the verse once approved; no lesson (lessons are off).
     await page.locator('[data-scene="1"] .book-page-card__open').click();
     const editor = page.getByTestId("page-editor-1");
+    // The outline pasted NIV wording: the BSB check catches it; one click copies the official BSB.
     await expect(editor.getByTestId("verse-text").inputValue()).resolves.toBe(NIV_26);
+    await expect.poll(() => editor.getByTestId("bsb-match").getAttribute("data-match")).toBe("no");
+    await editor.getByTestId("fetch-verse").click();
+    await expect.poll(() => editor.getByTestId("verse-text").inputValue()).toBe(BSB_26);
+    await expect.poll(() => editor.getByTestId("bsb-match").getAttribute("data-match")).toBe("yes");
     let finished = (await editor.getByTestId("finished-page").textContent()) ?? "";
     expect(finished).toContain("The Brave First Step");
-    expect(finished).toContain("Proverbs 31:26 (NIV)");
-    expect(finished.replace(/\s+/g, "")).not.toContain("Shespeakswithwisdom"); // not approved yet: never printed
+    expect(finished).toContain("Proverbs 31:26 (BSB)");
+    expect(finished.replace(/\s+/g, "")).not.toContain("Sheopenshermouth"); // not approved yet: never printed
     // …and the page says so, so the reference shown alone isn't mistaken for a tiny verse.
     await expect(editor.getByTestId("verse-waiting").textContent()).resolves.toContain("until you approve this wording, the page shows only the reference");
     await editor.getByTestId("approve-verse").click();
@@ -142,7 +149,7 @@ describe("Coloring Book — a first-time customer, start to export", () => {
     // The page draws each wrapped line separately: compare without line breaks.
     const flat = async () => ((await editor.getByTestId("finished-page").textContent()) ?? "").replace(/\s+/g, "");
     // The reference on its own line under the words (no dash before it).
-    await expect.poll(flat).toContain(`“${NIV_26}”Proverbs31:26(NIV)`.replace(/\s+/g, ""));
+    await expect.poll(flat).toContain(`“${BSB_26}”Proverbs31:26(BSB)`.replace(/\s+/g, ""));
     finished = (await editor.getByTestId("finished-page").textContent()) ?? "";
     expect(finished).not.toMatch(/kind words help us feel brave|Lesson/);
     // The artwork instructions: text-free, black and white, Jenny's registry.

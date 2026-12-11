@@ -85,6 +85,11 @@ describe("Devotional Spread: Mommy & Me", () => {
     await page.getByTestId("new-mommy-me").click();
     await page.locator(".steps__count", { hasText: /^Step 3 of 5/ }).waitFor();
     await expect(page.locator(".book-name").textContent()).resolves.toContain("Mommy & Me: Growing With God Together");
+    // New Mommy & Me books start in the BSB; this walk-through uses the KJV (its short excerpts are KJV only).
+    await page.locator(".steps__dot").nth(0).click();
+    expect(await page.getByLabel("Translation").inputValue()).toBe("BSB");
+    await page.getByLabel("Translation").selectOption("KJV");
+    await page.locator(".steps__dot").nth(2).click();
 
     // Open the spread: both pages, side by side, in print order.
     // The starter opens on “Make the whole book from your idea”; one spread by hand here (the idea path is tested below).
@@ -180,17 +185,23 @@ describe("Devotional Spread: Mommy & Me", () => {
     await expect.poll(() => page.locator('[data-issue^="answer-"]').count()).toBe(1);
     await shot(page, "5-preview-facing");
 
-    // NIV: export blocked until permission is recorded.
+    // NIV: permission denied (Dec 11, 2026). Export is blocked, with no permission tick, until the book is switched to the BSB.
     await page.locator(".steps__dot").nth(0).click();
     await page.getByLabel("Translation").selectOption("NIV");
-    const permission = page.getByLabel("I have the publisher's written permission to quote NIV in this book");
-    await permission.waitFor();
+    await page.getByTestId("translation-denied").waitFor();
+    expect(await page.getByLabel("I have the publisher's written permission to quote NIV in this book").count()).toBe(0);
     await page.locator(".steps__dot").nth(4).click();
     await expect.poll(() => page.locator('[data-issue="license"]').count()).toBe(1);
     await page.locator(".steps__dot").nth(0).click();
-    await permission.check();
+    await page.getByTestId("switch-to-bsb").click();
+    await expect.poll(() => page.getByTestId("switch-report").textContent()).toContain("Switched from NIV to BSB");
+    expect(await page.getByLabel("Translation").inputValue()).toBe("BSB");
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/7-switched-to-bsb.png`, fullPage: true });
     await page.locator(".steps__dot").nth(4).click();
     await expect.poll(() => page.locator('[data-issue="license"]').count()).toBe(0);
+    // Every verse was refilled from the BSB and waits to be proofread and approved again; none is flagged as not BSB.
+    await expect.poll(() => page.locator('[data-issue^="verse-"]').count()).toBeGreaterThan(0);
+    await expect.poll(() => page.locator('[data-issue^="bsb-"]').count()).toBe(0);
     await ctx.close();
   }, 120_000);
 
@@ -226,7 +237,7 @@ describe("Devotional Spread: Mommy & Me", () => {
     ].join("\n");
     await page.getByTestId("quick-answer").fill(answer);
     await page.getByTestId("quick-make").click();
-    await expect.poll(() => page.getByTestId("quick-report").textContent()).toContain("2 spreads made · 4 verses filled in from the KJV");
+    await expect.poll(() => page.getByTestId("quick-report").textContent()).toContain("2 spreads made · 4 verses filled in from the BSB");
     await expect.poll(() => page.locator('[data-testid^="spread-pair-"]').count()).toBe(2);
     // 3. Approve all, every Art Prompt, every picture.
     await page.getByTestId("quick-approve").click();

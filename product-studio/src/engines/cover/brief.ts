@@ -309,7 +309,7 @@ export function newBrief(over: Partial<CoverBrief> = {}): CoverBrief {
     cast: [], useGroupRef: false, castSelected: [], keepConsistent: true, castLocked: false, useRefs: true,
     illustrationStyle: "Clean storybook line art", proportions: "Natural child proportions", hairClothingDetail: "Moderate", backgroundDensity: "Light", coloringArea: "Medium", gutter: 0.5, blankBacks: true,
     pageTypography: { titleFont: "Playfair Display", scriptureFont: "Lato", align: "center", titleSizePt: 24 },
-    coloringStyle: "outline", lineThickness: "Medium", complexity: "Moderate", output: "coloring-page", textPlacement: "bottom", coverage: 70, translation: "NIV", verseVerified: false, scriptureMode: "page",
+    coloringStyle: "outline", lineThickness: "Medium", complexity: "Moderate", output: "coloring-page", textPlacement: "bottom", coverage: 70, translation: "BSB", verseVerified: false, scriptureMode: "page",
     sceneSource: "", scenes: [],
     coverOutput: "artwork-only", coverColor: "", coverComposition: "", titlePlacement: "", coverBackground: "", illustrationScale: "", starterScene: "",
     collection: "", theme: "", season: "", audience: "", scripture: "", imagery: "", avoid: DEFAULT_AVOID, style: DEFAULT_STYLE,

@@ -7,6 +7,7 @@
 import { BUBBLE_FONT } from "../../layouts/book/coloringLettering";
 import { MOMMY_SCRIPT_FONT } from "../../layouts/book/devotionalMommy";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { bsbIfLoaded, loadBsb } from "../../engines/coloringBook/bsb";
 import { isPrompt, promptTitle, rememberPrompt } from "../../engines/prompts/library";
 import { MOMMY_ME_IDEA } from "../../engines/coloringBook/spreadImport";
 import { DEFAULT_SPREAD, GIRL_1, bookFromCoverBrief, bookTitle, newBook, type BookStepId, type ColoringBook } from "../../engines/coloringBook/book";
@@ -111,7 +112,12 @@ function BookFlow({ initial, store, onBack, onExport, onLibrary }: { initial: Co
 
   const interior = useMemo(() => resolveDocument(assembleInterior(book)), [book]);
   const fontsReady = useFontLoader(interior.typography.fonts, [book.brief.pageTypography.titleFont, book.brief.pageTypography.scriptureFont, BUBBLE_FONT, MOMMY_SCRIPT_FONT]);
-  const issues = useMemo(() => whatsMissing(book, (fontsReady && createCanvasMeasurer()) || heuristicMeasurer), [book, fontsReady]);
+  // A BSB book: load the official text so What's Missing can check every verse letter for letter.
+  const [bsbReady, setBsbReady] = useState(() => !!bsbIfLoaded());
+  useEffect(() => {
+    if (book.brief.translation === "BSB" && !bsbReady) loadBsb().then(() => setBsbReady(true)).catch(() => {});
+  }, [book.brief.translation, bsbReady]);
+  const issues = useMemo(() => whatsMissing(book, (fontsReady && createCanvasMeasurer()) || heuristicMeasurer), [book, fontsReady, bsbReady]);
   const props = { book, update, setBrief, setScene, say, copy, go, interior };
   const blocking = issues.filter((i) => i.severity === "blocking").length;
 
@@ -157,14 +163,14 @@ function BookFlow({ initial, store, onBack, onExport, onLibrary }: { initial: Co
   );
 }
 
-/** A new Devotional Spread book: Mommy & Me, KJV, one empty spread to fill in (Girl 1 saved for Art Prompts). */
+/** A new Devotional Spread book: Mommy & Me, BSB (the modern translation for kids since Dec 11, 2026), one empty spread to fill in (Girl 1 saved for Art Prompts). */
 function mommyAndMeStarter(): ColoringBook {
   const b = newBook(newId("book"));
   const title = "Mommy & Me: Growing With God Together";
   return {
     ...b, name: title, faithBased: true, content: { ...b.content, title: true, scripture: "full" }, step: "pages", reached: 2,
     // No pages yet: the book is made from an idea in one go (Interior Pages → “Make the whole book from your idea”).
-    brief: { ...b.brief, title, theme: MOMMY_ME_IDEA, audience: "Mothers and daughters (ages 4 to 8)", translation: "KJV", ageGroup: "Ages 4–8", pageTypography: { ...b.brief.pageTypography, letterStyle: "bubble" }, scenes: [] },
+    brief: { ...b.brief, title, theme: MOMMY_ME_IDEA, audience: "Mothers and daughters (ages 4 to 8)", translation: "BSB", ageGroup: "Ages 4–8", pageTypography: { ...b.brief.pageTypography, letterStyle: "bubble" }, scenes: [] },
     artCharacters: [GIRL_1],
     spread: { ...DEFAULT_SPREAD },
   };

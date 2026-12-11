@@ -183,7 +183,7 @@ describe("Gracious Kids — Ballet Coloring Book", () => {
     const prev = s1.getByTestId("assembled-preview");
     await expect.poll(() => prev.locator('[data-art="background"] image').count(), { timeout: 15000 }).toBe(1);
     expect(await prev.locator(".ps-text", { hasText: "Warm-up at the barre" }).count()).toBe(1);
-    expect(await prev.locator(".ps-text", { hasText: "Proverbs 31:25 (NIV)" }).count()).toBe(1);
+    expect(await prev.locator(".ps-text", { hasText: "Proverbs 31:25 (BSB)" }).count()).toBe(1);
     expect(await prev.locator(".safe-text").count()).toBeGreaterThanOrEqual(2);
     expect(await prev.locator(".safe-gutter").count()).toBe(1);
     await s1.getByRole("button", { name: "Artwork without text" }).click();
@@ -246,7 +246,7 @@ describe("Gracious Kids — Ballet Coloring Book", () => {
     expect(sheets).toHaveLength(20); // each picture on its own sheet: a blank back after every scene
     for (const s of sheets) expect([s.w, s.h]).toEqual(["8.5in", "11in"]);
     SCENES.forEach((t) => expect(withArt.some((s) => s.text?.includes(t))).toBe(true));
-    expect(sheets.some((s) => s.text?.includes("Proverbs 31:25 (NIV)"))).toBe(true);
+    expect(sheets.some((s) => s.text?.includes("Proverbs 31:25 (BSB)"))).toBe(true);
     expect(errors).toEqual([]);
     await ctx.close();
   }, 240_000);
