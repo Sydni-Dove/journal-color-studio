@@ -113,6 +113,7 @@ that needs its own review.
 | Branch | State |
 | --- | --- |
 | `claude/online-cover-studio` | `claude/coloring-book-studio` + online saving for Cover Studio drafts/collections, coloring books and their pictures; full carry-over from Cover Studio (2026-11-17). **Not merged; needs approval.** |
+| `claude/download-pdf` | From `main` (2026-12-11): Export dialog gains **Download PDF** and **Download all three: Print shop, Letter and A4**. Same print tree (`PrintSheets`, same plan) painted at 300 DPI (`html-to-image`) into a PDF at the exact sheet size (`jspdf`) and saved as a normal download, so no print window is needed (assistants can export). Pages are images; Print / Save PDF still keeps text as text. Checked on the Vercel preview in Chrome: 7 × 9, Letter and A4 files at the right MediaBox sizes, fonts correct. `tests/browser/download-pdf.browser.ts` needs web fonts (fails in the cloud sandbox like the others). **Not merged; needs approval.** |
 | `claude/toolbar-feedback-six` | From `main`: palette list reachable, color swaps, list pages + Checklist layout, yearly calendars, months at the front, Browse pages reordering, time dividers (2026-11-17). **Not merged; needs approval.** |
 | `claude/cover-studio-scripture-clarity` | Local only (not pushed): Cover Studio coloring pages — one Scripture choice, "Printed on this page", line art only. Two browser tests to update. |
 | `claude/coloring-book-studio` | Stacked on the three branches below it + `main`; Coloring Book product workflow (2026-11-14). **Not merged; needs approval.** |
