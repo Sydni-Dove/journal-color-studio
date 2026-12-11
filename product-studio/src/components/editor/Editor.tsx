@@ -306,7 +306,7 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
         // A product can have no pages yet (a devotional list with no entries, an empty page list).
         layout: doc.recipe.pages[current] ? `This page: ${pageInfo(doc, current).typeLabel}` : "No pages yet",
         style: look ? `Showing the saved look “${look.name}”` : findPalette(project.colors.paletteId)?.label ?? "Palette, fonts, ready-made designs and saved looks",
-        artwork: [coverIndex >= 0 ? "Cover design" : "No cover page", project.artwork?.placements.length ? `${project.artwork.placements.length} use${project.artwork.placements.length === 1 ? "" : "s"} of your artwork` : "", "backgrounds and decorations"].filter(Boolean).join(" · "),
+        artwork: [coverIndex >= 0 ? "Cover design" : "No cover page", project.artwork?.placements.length ? `${project.artwork.placements.length} use${project.artwork.placements.length === 1 ? "" : "s"} of your artwork` : "your own artwork", "backgrounds and decorations"].join(" · "),
         setup: `${SIZE_PRESETS.find((z) => z.id === project.dimensions.sizePresetId)?.label ?? "Custom size"} · ${BINDING_PROFILES[project.production.bindingType]?.label ?? project.production.bindingType}`,
         print: check ? (check.errorCount ? `${check.errorCount} to fix on this page before printing` : check.warningCount ? `${check.warningCount} to check on this page` : "No problems found on this page") : undefined,
       }
