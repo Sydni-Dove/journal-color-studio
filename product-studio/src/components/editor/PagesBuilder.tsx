@@ -439,7 +439,7 @@ function PageDesigns({ project, edit, update }: { project: ProductProject; edit:
         <strong>Your page designs</strong>
         {!designs.length && <span className="builder-cat__empty">None yet</span>}
       </div>
-      {!designs.length && <p className="hint">Build a page from sections (Edit → Add to page), then “Save page design”. It appears here to add as many pages as you need.</p>}
+      {!designs.length && <p className="hint">Build a page from sections (Edit, then Pages → Add to page), then “Save page design”. It appears here to add as many pages as you need.</p>}
       {designs.map((d) => (
         <div key={d.id} className="builder-row design-row" data-design={d.id}>
           <div className="design-row__thumb"><DesignThumb project={project} design={d} heightPx={phone ? 96 : 72} /></div>

@@ -92,11 +92,11 @@ export function CoverDividerControls({ step, set, applyPreset, titleFont, onTitl
     <p className="hint">This design is for this {page} only — your journal's inside pages keep their own background.</p>
     {luxe && <>
       <button className="btn" onClick={applyPreset}>Use matching palette & script title</button>
-      <p className="hint">Edit colors and fonts in Style. The cover shapes follow the matching palette.</p>
+      <p className="hint">Edit colors and fonts in Design → Colors and fonts. The cover shapes follow the matching palette.</p>
     </>}
     {surface && <>
       <Segmented label="Artwork colors" value={o.surfaceColors === "palette" ? "palette" : "own"} options={[{ value: "own", label: ownPaletteId(o.surfaceId) ? "Its own colors" : "As designed" }, { value: "palette", label: "My palette" }]} onChange={(v) => change({ surfaceColors: v })} />
-      <p className="hint">{o.surfaceColors === "palette" ? "The artwork is recolored with this product's palette (Style)." : `Shown as designed in Journal Color Studio (“${surface.palette}”).`}</p>
+      <p className="hint">{o.surfaceColors === "palette" ? "The artwork is recolored with this product's palette (Design → Colors and fonts)." : `Shown as designed in Journal Color Studio (“${surface.palette}”).`}</p>
     </>}
     {(solid || surface) && <>
       {solid && <Select label="Cover color" value={o.solidColor ?? "primary"} options={colorOptions} onChange={(solidColor) => change({ solidColor })}/>}

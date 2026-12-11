@@ -34,7 +34,7 @@ import type { ExpandedRecipe, RecipeContext, RecipeDiagnostic } from "./recipe";
 const stepName = (s: BookStep) => s.title?.trim() || getModule(s.module).label.split(" · ").pop() || s.module;
 /** No dates: say which page (or section) repeats by date, and the two ways to fix it. */
 const needsDates = (name: string, when: string) =>
-  `"${name}" is set to print ${when}, but this product has no dates. In Pages → Order & repeats, set it to a number of copies instead — or add a start and end date in Page setup.`;
+  `"${name}" is set to print ${when}, but this product has no dates. In Pages → Order & repeats, set it to a number of copies instead — or add a start and end date under Pages → Page list → Planner setup.`;
 
 export type BookContext = RecipeContext & {
   /** Period a layout needs from its page ("none" = any). */

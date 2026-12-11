@@ -340,7 +340,6 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
             type="button"
             className={`badge badge--button ${check.errorCount ? "badge--error" : check.warningCount || elsewhereErrors ? "badge--warning" : "badge--ok"}`}
             title={PAGE_CHECK_HELP}
-            aria-label={`Page check for the page you are viewing: ${check.errorCount ? `${check.errorCount} to fix` : check.warningCount ? `${check.warningCount} to check` : "no problems found"}. ${PAGE_CHECK_HELP}`}
             onClick={() => setArea("print")}
           >
             {check.errorCount ? `${check.errorCount} to fix on this page` : check.warningCount ? `${check.warningCount} to check on this page` : PAGE_CHECK_OK}

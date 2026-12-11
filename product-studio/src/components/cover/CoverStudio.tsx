@@ -497,7 +497,7 @@ export function CoverStudio({ onBack, projects, loadProject, store = localCoverS
         <div>
           <div className="eyebrow">Your weekly creation desk</div>
           <h1>Cover Studio</h1>
-          <p className="hint">Write artwork prompts for covers, coloring books, interior pages, children's characters and coordinated collections, with exact print dimensions from Product Studio's own printer and binding rules. Make the image elsewhere, then bring it into a product under Artwork and style → Artwork, where titles and Scripture stay editable text.</p>
+          <p className="hint">Write artwork prompts for covers, coloring books, interior pages, children's characters and coordinated collections, with exact print dimensions from Product Studio's own printer and binding rules. Make the image elsewhere, then bring it into a product under Design → Cover and artwork, where titles and Scripture stay editable text.</p>
         </div>
         <div className="cover-head__actions">
           <button type="button" className="btn" onClick={() => { startNew(); setStep("collection"); setReached(0); }}>New collection</button>

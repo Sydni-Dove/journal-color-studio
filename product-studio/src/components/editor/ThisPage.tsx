@@ -42,7 +42,7 @@ export function AddToPageHint({ doc, current, usage }: { doc: ResolvedDocument; 
   return (
     <p className="hint">
       {cover
-        ? "Covers and dividers carry a title, subtitle and artwork: set them under Page layout."
+        ? "Covers and dividers carry a title, subtitle and artwork. Edit a cover in Design → Cover and artwork, and a divider under Page layout."
         : "This page has no extra sections. To add prompts, a checklist or a table, add a Custom page or a Prompts + writing space page under Pages."}
     </p>
   );

@@ -37,7 +37,7 @@ export type ExportReadiness = { ready: true } | { ready: false; reason: string }
 export function exportReadiness(s: ExportReadinessInput): ExportReadiness {
   if (!s.fontsReady || s.browserFonts === "loading") return { ready: false, reason: "Waiting for your fonts to load before the pages can be checked and exported." };
   if (s.failedFonts?.length)
-    return { ready: false, reason: `${s.failedFonts.length === 1 ? `The font “${s.failedFonts[0]}” did` : `The fonts ${s.failedFonts.map((f) => `“${f}”`).join(", ")} did`} not load, so your pages can't be printed as designed (another font would be substituted and text could move). Check your internet connection and reopen the product, or choose another font in Style.` };
+    return { ready: false, reason: `${s.failedFonts.length === 1 ? `The font “${s.failedFonts[0]}” did` : `The fonts ${s.failedFonts.map((f) => `“${f}”`).join(", ")} did`} not load, so your pages can't be printed as designed (another font would be substituted and text could move). Check your internet connection and reopen the product, or choose another font in Design → Colors and fonts.` };
   if (!s.docMeasurerId.startsWith("canvas:")) return { ready: false, reason: "Laying the pages out with your fonts. Export is available as soon as that finishes." };
   if (s.docMeasurerId !== s.currentMeasurerId) return { ready: false, reason: "Your fonts changed: the pages are being laid out again. Export is available as soon as that finishes." };
   if (s.resolveNotes?.length) return { ready: false, reason: s.resolveNotes.join(" ") };

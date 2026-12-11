@@ -159,7 +159,7 @@ describe("Studio home", () => {
     await page.waitForSelector(".ps-page--editor");
     await expect(page.locator(".badge").first().textContent()).resolves.toBe("No problems on this page");
     await openArea(page, "add");
-    const sections = page.locator("details.section", { has: page.locator(":scope > summary", { hasText: /^What's on this page\?$/ }) });
+    const sections = page.locator("details.section", { has: page.locator(":scope > summary > .section__title", { hasText: /^What's on this page\?$/ }) });
     // The SOAP prompts, in the shared prompt editor; no raw measurements among the controls.
     const prayer = sections.locator('[data-prompt="prayer"]');
     await expect(prayer.count()).resolves.toBe(1);

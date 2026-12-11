@@ -18,6 +18,11 @@ export function DesignPresetsPanel({ project, update, doc, current }: { project:
   return (
     <Section title="Design presets" scope="Original design">
       <p className="hint">A complete look in one choice. After applying one, change its colors, background, decorations or typography below.</p>
+      {project.activeVariantId && (
+        <p className="hint">
+          A saved look is showing. Ready-made designs change the Original design, so this look's own colors, background and decorations stay on top. Choose “Show Original design” at the top to see a design fully.
+        </p>
+      )}
       <div className="preset-grid">
         {DESIGN_PRESETS.map((d) => (
           <PresetCard key={d.id} d={d} project={project} current={Math.min(current, doc.recipe.pages.length - 1)} worn={wearsPreset(project, d)} onApply={() => update((p) => applyDesignPreset(p, d))} />

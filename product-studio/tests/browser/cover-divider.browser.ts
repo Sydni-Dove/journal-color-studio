@@ -79,26 +79,26 @@ describe("Cover and divider browser QA", () => {
   it("phone controls persist and do not overflow", async () => {
     const page = await open(project(), true);
     page.setDefaultTimeout(5000);
-    // Page layout edits the page being viewed: the cover.
-    await openArea(page, "layout");
-    const card = page.locator('.this-page');
+    // The cover is edited with its artwork: Design → Cover and artwork.
+    await openArea(page, "artwork");
+    const card = page.getByTestId("cover-design");
     await card.getByLabel('Title font').selectOption('Dancing Script');
     await card.getByLabel('Subtitle', { exact: true }).fill('LIVE WITH PURPOSE');
     await page.waitForTimeout(900);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.reload();
     await page.locator('.card', { hasText: 'Cover QA' }).first().getByRole('button', { name: 'Open', exact: true }).click();
-    await openArea(page, "layout");
-    expect(await page.locator('.this-page').getByLabel('Subtitle', { exact: true }).inputValue()).toBe('LIVE WITH PURPOSE');
-    expect(await page.locator('.this-page').getByLabel('Title font').inputValue()).toBe('Dancing Script');
+    await openArea(page, "artwork");
+    expect(await page.getByTestId("cover-design").getByLabel('Subtitle', { exact: true }).inputValue()).toBe('LIVE WITH PURPOSE');
+    expect(await page.getByTestId("cover-design").getByLabel('Title font').inputValue()).toBe('Dancing Script');
     expect(await page.locator('[data-node="cover-title"]').first().evaluate((e) => getComputedStyle(e).fontWeight)).toBe('700');
     await page.context().close();
   });
   it("Journal Color Studio cover surface: picked from pictures, this page only, printed, wording choices persist", async () => {
     const page = await open(project("6x9"));
     await go(page, 1);
-    await openArea(page, "layout");
-    const card = page.locator(".this-page");
+    await openArea(page, "artwork");
+    const card = page.getByTestId("cover-design");
     // Real artwork thumbnails, not a text list (they load as they scroll into view, as the maker scrolls).
     await card.locator('.cover-picker [data-cover^="surface:"]').last().scrollIntoViewIfNeeded();
     await expect.poll(() => card.locator('.cover-picker [data-cover^="surface:"] .thumb[data-ready="true"] img').count(), { timeout: 20000 }).toBe(7);

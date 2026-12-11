@@ -133,7 +133,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
       const missing = await ensureArtworkLoaded(artIds);
       if (missing.length) {
         const names = missing.map((id) => doc.project.artwork?.assets.find((a) => a.id === id)?.name ?? "artwork");
-        setPrepError(`Artwork isn't on this device: ${names.join(", ")}. Add it again under Artwork and style → Artwork, then print.`);
+        setPrepError(`Artwork isn't on this device: ${names.join(", ")}. Add it again under Design → Cover and artwork, then print.`);
         return;
       }
       setPrinting(true);
@@ -295,7 +295,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
           {doc.project.production.includeBleed ? " (page size plus the area past the cut edge)" : " (page size)"}
           {home && !two ? `, centred on ${paperLabel} paper with nothing else on the sheet` : ""}.{" "}
           {home
-            ? `In the print dialog keep scale at 100% (“Default” or “Actual size”) and turn on background graphics.${settings.showTrimMarks ? ` Cut along the marks for ${two ? "two finished pages" : "a page whose art runs to every edge"}${doc.project.production.includeBleed ? "" : " — turn on “Extend background past the cut edge” (Page setup) so no white shows where you cut"}.` : " Trim marks are off; turn them on above when you plan to cut the sheet down to the finished page size."}`
+            ? `In the print dialog keep scale at 100% (“Default” or “Actual size”) and turn on background graphics.${settings.showTrimMarks ? ` Cut along the marks for ${two ? "two finished pages" : "a page whose art runs to every edge"}${doc.project.production.includeBleed ? "" : " — turn on “Extend background past the cut edge” (Pages → Size, binding and printer) so no white shows where you cut"}.` : " Trim marks are off; turn them on above when you plan to cut the sheet down to the finished page size."}`
             : "In the print dialog choose “Save as PDF”, margins “None”, scale 100%, and turn on background graphics. A home printer has no paper this size — choose Letter or A4 above to print at home."}
         </p>
         {two && (
