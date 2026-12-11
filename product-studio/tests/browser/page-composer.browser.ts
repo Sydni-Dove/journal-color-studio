@@ -151,7 +151,7 @@ describe("Page Composer", () => {
     });
     expect(fill.n).toBeGreaterThanOrEqual(6);
     expect((fill.pageBottom - fill.last) / fill.pageH).toBeLessThan(0.12);
-    await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/Page OK/);
+    await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/No problems on this page/);
     await page.context().close();
   }, 60_000);
 
@@ -177,7 +177,7 @@ describe("Page Composer", () => {
     const text = (await drawn.textContent()) ?? "";
     for (const want of [...names, "Status", "Review date"]) expect(text, want).toContain(want);
     expect(await page.locator('.ps-page--editor [data-node$="-surface-f1-box"]').count()).toBeGreaterThan(0);
-    await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/Page OK/);
+    await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/No problems on this page/);
     // Two sections side by side, and a section style.
     const second = await section(page, 3);
     await second.getByRole("checkbox", { name: "Beside the section above (two columns)" }).check();
@@ -191,7 +191,7 @@ describe("Page Composer", () => {
     });
     expect(Math.abs(band.firstTop - band.panelTop)).toBeLessThanOrEqual(1.5);
     expect(band.panelLeft).toBeGreaterThan(band.firstRight);
-    await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/Page OK/);
+    await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/No problems on this page/);
     await page.context().close();
   }, 60_000);
 
@@ -206,7 +206,7 @@ describe("Page Composer", () => {
       const drawn = (re: string) => page.locator(`.ps-page--editor [data-node$="${re}"]`).count();
       await expect.poll(() => drawn("-surface-rule")).toBeGreaterThan(0); // divider
       await expect.poll(() => page.locator('.ps-page--editor [data-node*="-surface-f1-label"]').count()).toBeGreaterThan(0); // info row
-      await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/Page OK|to check/);
+      await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/No problems on this page|to check/);
       // Rename the heading.
       const first = editor.locator(".prompt-block").first();
       await first.evaluate((d) => ((d as HTMLDetailsElement).open = true));
@@ -442,7 +442,7 @@ describe("Page Composer", () => {
     await expect(drawn.textContent()).resolves.not.toMatch(/DATE \| TIME|Date \| Time/);
     const writing = (await box('[data-node$="-title"]:not([data-node*="-intro-"])'))!;
     expect(writing.y).toBeGreaterThan(date.y);
-    await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/Page OK/);
+    await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/No problems on this page/);
     await page.context().close();
   }, 60_000);
 

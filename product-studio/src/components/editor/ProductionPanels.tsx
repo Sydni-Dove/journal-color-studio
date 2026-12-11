@@ -31,7 +31,7 @@ export function ProductPanel({ project, update }: PanelProps) {
   const d = project.dimensions;
   const set = (patch: Partial<ProductProject["dimensions"]>) => update((p) => ({ ...p, dimensions: { ...p.dimensions, ...patch } }));
   return (
-    <Section title="Size" open>
+    <Section title="Size" open scope="Whole product">
       <p className="hint">{PRODUCT_TYPES[project.productType].label} — {PRODUCT_TYPES[project.productType].description}</p>
       <Select
         label="Page size (after trimming)"
@@ -66,7 +66,7 @@ export function ProductionPanel({ project, update, doc, nav }: PanelProps & { do
   const setMargin = (edge: LogicalEdge, v: number | undefined) => set({ userMargins: { ...(prod.userMargins ?? {}), [edge]: v } });
 
   return (
-    <Section title="Binding & printing" open>
+    <Section title="Binding & printing" open scope="Whole product">
       {choices.length > 1 && (
         <Select
           label="Binding"
@@ -295,7 +295,7 @@ export function PagesPanel({ project, update, doc, usage, nav, onlyItemId, bare 
   if (bare) return <>{cards}</>;
 
   return (
-    <Section title={`Pages${isPad ? "" : ` · ${doc.recipe.pageCount} page${doc.recipe.pageCount === 1 ? "" : "s"}`}`} open>
+    <Section title={`Pages${isPad ? "" : ` · ${doc.recipe.pageCount} page${doc.recipe.pageCount === 1 ? "" : "s"}`}`} open scope="Whole product">
       {cards}
       {!isPad && !project.recipe.structure && (
         <button className="btn" onClick={() => setItems([...all, { id: newId("r"), layoutId: "notes-page", repeat: { kind: "count", count: 1 } }])}>Add another page type</button>
@@ -337,7 +337,7 @@ export function PlannerSetupPanel({ project, update, doc, usage, nav }: PanelPro
     setCal({ undated: { unit, count: Math.min(UNDATED_LIMIT[unit], n || (unit === "month" ? 12 : unit === "week" ? 52 : 90)) } });
   };
   return (
-    <Section title={usage.calendar ? "Planner setup" : "Week"} open>
+    <Section title={usage.calendar ? "Planner setup" : "Week"} open scope="Whole product">
       {usage.calendar && (
         <>
           <Segmented

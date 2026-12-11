@@ -331,6 +331,8 @@ export function App() {
         onChange={onChange}
         saveStatus={saveStatus}
         cloudLabel={cloudLabel(cloud.status)}
+        cloudStatus={cloud.status}
+        onRetrySave={() => void cloud.sync()}
         startInExport={view.startInExport}
         backLabel={view.fromBook ? "‹ Back to the coloring book" : undefined}
         onBack={() => {

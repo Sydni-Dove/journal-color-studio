@@ -16,7 +16,7 @@ type Update = (fn: (p: ProductProject) => ProductProject) => void;
 
 export function DesignPresetsPanel({ project, update, doc, current }: { project: ProductProject; update: Update; doc: ResolvedDocument; current: number }) {
   return (
-    <Section title="Design presets">
+    <Section title="Design presets" scope="Original design">
       <p className="hint">A complete look in one choice. After applying one, change its colors, background, decorations or typography below.</p>
       <div className="preset-grid">
         {DESIGN_PRESETS.map((d) => (

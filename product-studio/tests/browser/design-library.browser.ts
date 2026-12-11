@@ -41,10 +41,11 @@ async function open(p: ProductProject, viewport = { width: 1400, height: 1000 })
   await page.goto(base);
   await page.locator(".card", { hasText: p.name }).first().getByRole("button", { name: "Open" }).click();
   await page.waitForSelector(".ps-page--editor");
-  await openArea(page, "style");
+  // Background and Decorations live with the cover in Design → Cover and artwork.
+  await openArea(page, "artwork");
   return page;
 }
-const section = (page: Page, title: string) => page.locator("details.section", { has: page.locator(":scope > summary", { hasText: new RegExp(`^${title}$`) }) }).first();
+const section = (page: Page, title: string) => page.locator("details.section", { has: page.locator(":scope > summary > .section__title", { hasText: new RegExp(`^${title}$`) }) }).first();
 const settled = (page: Page) => page.waitForFunction(() => !document.querySelector('.ps-page--editor [data-decor="raster-pending"]'), null, { timeout: 30_000 });
 
 /** Average color of the page's background-layer raster, sampled in the browser. */
@@ -114,6 +115,7 @@ describe("Background vs Decorative elements", () => {
     await settled(page);
     const rose = (await bgColor(page))!;
     // Colors: palettes are swatch cards; show them all, pick emerald + gold.
+    await openArea(page, "style");
     const th = section(page, "Colors");
     if ((await th.getAttribute("open")) === null) await th.locator(":scope > summary").click();
     await th.getByRole("button", { name: /^All \(/ }).click();

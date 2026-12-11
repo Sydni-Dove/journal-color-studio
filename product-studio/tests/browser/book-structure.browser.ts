@@ -58,7 +58,7 @@ describe("Book Structure editor", () => {
     const outline = await openOutline(page);
     await outline.locator("button", { hasText: /Week of Jan 4/ }).click();
     await expect.poll(() => page.locator(".ps-page--editor .ps-text", { hasText: /^Week of Jan 4/ }).count()).toBeGreaterThan(0);
-    await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/Page OK|warning/);
+    await expect.poll(async () => (await page.locator(".badge").first().textContent()) ?? "").toMatch(/No problems on this page|warning/);
     // Right-hand page of the plan, then the Meeting With God spread.
     await page.getByRole("button", { name: "Next page" }).click();
     await expect.poll(() => page.locator(".ps-page--editor .ps-text", { hasText: /^Priorities$/i }).count()).toBeGreaterThan(0);

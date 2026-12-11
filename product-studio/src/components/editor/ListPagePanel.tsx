@@ -33,7 +33,7 @@ export function ListPagePanel({ project, update, usage }: { project: ProductProj
     setSections(next);
   };
   return (
-    <Section title="List sections, lines and checkboxes" open>
+    <Section title="List sections, lines and checkboxes" open scope="All list pages">
       {grocery && (
         <Segmented<"sections" | "one">
           label="Sections"

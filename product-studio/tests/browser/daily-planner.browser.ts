@@ -71,14 +71,14 @@ describe("Daily planner browser QA", () => {
     const lines = (side: string) => page.locator(`.ps-page--editor path[data-node^="${side}-days-d"][data-node$="-surface"]`);
     await expect.poll(() => lines("wp0").count()).toBeGreaterThanOrEqual(3);
     const left = await lines("wp0").evaluateAll((els) => els.map((e) => e.getAttribute("d")!.match(/M/g)!.length));
-    await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/Page OK/);
+    await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/No problems on this page/);
     await shot(page, "weekly-letter");
     await page.getByRole("button", { name: "Next page" }).click();
     await expect.poll(() => lines("wp1").count()).toBeGreaterThanOrEqual(3);
     const right = await lines("wp1").evaluateAll((els) => els.map((e) => e.getAttribute("d")!.match(/M/g)!.length));
     expect(left.length + right.length).toBe(7);
     for (const n of [...left, ...right]) expect(n).toBeGreaterThanOrEqual(3);
-    await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/Page OK/);
+    await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/No problems on this page/);
     await page.getByRole("button", { name: "Next page" }).click();
     await expect.poll(() => page.locator('.ps-page--editor [data-node="mg0-header-title"]').textContent()).toBe("Meeting With God");
     await shot(page, "meeting-with-god");
@@ -95,7 +95,7 @@ describe("Daily planner browser QA", () => {
     await card.getByLabel("How often").selectOption("daily");
     await card.getByRole("button", { name: "Show pages" }).click();
     await expect.poll(() => page.locator('.ps-page--editor [data-node="dy-header-title"]').textContent()).toBe("Friday, January 29");
-    await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/Page OK/);
+    await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/No problems on this page/);
     await expect.poll(() => page.evaluate((id) => JSON.parse(localStorage.getItem(`dove-product-studio:v1:project:${id}`)!).recipe.structure[0].layoutId, p.id)).toBe("planner-daily");
     await page.reload();
     await page.locator(".card", { hasText: p.name }).first().getByRole("button", { name: "Open", exact: true }).click();
@@ -107,7 +107,7 @@ describe("Daily planner browser QA", () => {
     const start = panel.getByRole("spinbutton", { name: "First hour (0–23, e.g. 6 = 6 AM)" });
     await start.fill("8"); await start.press("Enter");
     await expect.poll(() => page.locator('.ps-page--editor [data-node="dy-hour-0"]').textContent()).toBe("8 AM");
-    await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/Page OK/);
+    await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/No problems on this page/);
     await page.context().close();
   });
   for (const size of ["8.5x11", "7x9"]) {
@@ -118,7 +118,7 @@ describe("Daily planner browser QA", () => {
       const i = doc.recipe.pages.findIndex((p) => p.layoutId === "planner-daily");
       await go(page, i + 1);
       await expect.poll(() => page.locator('.ps-page--editor [data-node="dy-hour-0"]').textContent()).toBe("6 AM");
-      await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/Page OK/);
+      await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/No problems on this page/);
       await shot(page, `daily-${size}`);
       const content = await page.locator('.ps-page--editor [data-node]').evaluateAll((els) => els.map((e) => [e.getAttribute("data-node"), e.getAttribute("d"), e.textContent]));
       await page.getByRole("button", { name: "Export", exact: true }).click();

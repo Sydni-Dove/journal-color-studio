@@ -6,7 +6,7 @@
  * reopened, and checked in the printed output (same images, same placement
  * and crop as the preview; the PNG still transparent). iPhone widths too.
  */
-import { openArea, openStep } from "./areas";
+import { openArea, openTab } from "./areas";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { preview, type PreviewServer } from "vite";
@@ -131,33 +131,35 @@ const artOn = (page: Page, root: string) =>
     }),
   );
 
-describe("four steps and uploaded artwork", () => {
-  it("steps: title, progress, Back / Next, jump back, kept on reload", async () => {
+describe("three tabs and uploaded artwork", () => {
+  it("tabs: Pages, Design and Export always shown, any order, kept on reload", async () => {
     const ctx = await context();
     const page = await openSaved(ctx, saved());
-    // A product already being made opens on its pages.
-    await expect.poll(() => page.locator(".steps__title").textContent()).toBe("Pages and content");
-    expect(await page.locator(".steps__count").textContent()).toBe("Step 2 of 4");
-    expect(await page.locator(".area-link").evaluateAll((els) => els.map((e) => e.getAttribute("data-area")))).toEqual(["pages", "data", "layout", "writing", "add"]);
-    await page.locator(".steps__nav").getByRole("button", { name: /^Next/ }).click();
-    expect(await page.locator(".steps__title").textContent()).toBe("Artwork and style");
-    expect(await page.locator(".area-link").evaluateAll((els) => els.map((e) => e.getAttribute("data-area")))).toEqual(["artwork", "style"]);
-    await page.locator(".steps__nav").getByRole("button", { name: /^Next/ }).click();
-    expect(await page.locator(".steps__title").textContent()).toBe("Preview and export");
+    const tabs = page.locator(".editor-tab");
+    expect(await tabs.evaluateAll((els) => els.map((e) => e.textContent))).toEqual(["Pages", "Design", "Export"]);
+    // A product already being made opens on Pages.
+    await expect.poll(() => page.locator(".editor-tab--current").textContent()).toBe("Pages");
+    expect(await page.locator(".area-link").evaluateAll((els) => els.map((e) => e.getAttribute("data-area")))).toEqual(["pages", "data", "layout", "writing", "add", "setup"]);
+    // Straight to Export, then Design: no forced order, no Next button.
+    await openTab(page, "export");
     await page.locator('section.area[data-area="print"]').waitFor();
-    expect(await page.locator(".steps__nav").getByRole("button", { name: /^Next/ }).count()).toBe(0);
-    // Jump back to a completed step, then Back.
-    await page.getByRole("button", { name: /^Step 1: Product setup/ }).click();
-    expect(await page.locator(".steps__title").textContent()).toBe("Product setup");
-    await page.locator('section.area[data-area="setup"]').waitFor();
-    expect(await page.locator(".steps__nav").getByRole("button", { name: /^‹ Back/ }).isDisabled()).toBe(true);
-    await page.locator(".steps__nav").getByRole("button", { name: /^Next/ }).click();
+    expect(await page.locator(".steps__nav").count()).toBe(0);
+    await openTab(page, "design");
+    expect(await page.locator(".area-link").evaluateAll((els) => els.map((e) => e.getAttribute("data-area")))).toEqual(["style", "artwork"]);
+    await openArea(page, "artwork");
+    // The cover's design and the uploaded artwork are in the same area.
+    await page.getByTestId("cover-design").waitFor();
+    await page.getByTestId("artwork-upload").waitFor({ state: "attached" });
+    // The tabs stay visible inside an area.
+    expect(await tabs.count()).toBe(3);
+    await openArea(page, "setup");
+    expect(await page.locator(".editor-tab--current").textContent()).toBe("Pages");
     await openArea(page, "layout");
-    // Reload: the same step, and the existing controls are still there.
+    // Reload: the same tab and area.
     await page.reload();
     await reopen(page, "Saved Journal");
-    expect(await page.locator(".steps__title").textContent()).toBe("Pages and content");
-    expect(await page.locator(".steps__item--done").count()).toBeGreaterThanOrEqual(1);
+    await page.locator('section.area[data-area="layout"]').waitFor();
+    expect(await page.locator(".editor-tab--current").textContent()).toBe("Pages");
     await ctx.close();
   });
 
@@ -257,7 +259,7 @@ describe("four steps and uploaded artwork", () => {
     await ctx.close();
   }, 120_000);
 
-  it("iPhone 390 and 430: steps, Back / Next and artwork controls fit, with 44px touch targets", async () => {
+  it("iPhone 390 and 430: the tab bar and artwork controls fit, with 44px touch targets", async () => {
     for (const width of [390, 430]) {
       const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
       const page = await openSaved(ctx, saved());
@@ -266,11 +268,15 @@ describe("four steps and uploaded artwork", () => {
       await upload(page, img.dove, "Page illustration");
       await page.locator('[data-art-placement="illustration"]').waitFor();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      const small = await page.locator(".steps__dot, .steps__nav .btn, .art-placement .btn, .art-asset .btn").evaluateAll((els) =>
+      const small = await page.locator(".editor-tab, .art-placement .btn, .art-asset .btn").evaluateAll((els) =>
         els.filter((e) => (e as HTMLElement).offsetParent && e.getBoundingClientRect().height < 44).map((e) => e.textContent),
       );
       expect(small).toEqual([]);
-      await openStep(page, 1);
+      // The tab bar is on screen while scrolled anywhere.
+      const bar = await page.locator(".editor-tabs").boundingBox();
+      expect(bar && bar.y + bar.height).toBeLessThanOrEqual(844 + 1);
+      expect(bar && bar.y).toBeGreaterThan(700);
+      await openArea(page, "setup");
       await page.locator('section.area[data-area="setup"]').waitFor();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await ctx.close();

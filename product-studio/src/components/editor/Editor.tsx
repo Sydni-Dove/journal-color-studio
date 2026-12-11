@@ -18,17 +18,20 @@ import { PagePreview, visibleIndices } from "../preview/PagePreview";
 import { StationeryPanel } from "./StationeryPanel";
 import { moveNode } from "../../engines/recipe/bookEdit";
 import { ListPagePanel } from "./ListPagePanel";
-import { BackgroundPanel, ColorPanel, DecorationPanel, LayoutPanel, PatternPanel, SpacingPanel, TablesPanel, TextPlacementPanel, TypographyPanel, VariantsPanel, WordingPanel, WritingTitlePanel } from "./DesignPanels";
+import { BackgroundPanel, ColorPanel, DecorationPanel, LayoutPanel, PatternPanel, SavedLookBanner, SpacingPanel, TablesPanel, TextPlacementPanel, TypographyPanel, VariantsPanel, WordingPanel, WritingTitlePanel } from "./DesignPanels";
 import type { BookNode } from "../../types/recipe";
 import { PagesPanel, PlannerSetupPanel, ProductPanel, ProductionPanel } from "./ProductionPanels";
-import { BookOutlinePanel, BookStructurePanel, ThisPagePanel } from "./BookPanels";
+import { BookOutlinePanel, BookStructurePanel, CoverDesignPanel, ThisPagePanel } from "./BookPanels";
 import { PagesBuilder } from "./PagesBuilder";
 import { DataPanel, dataSummary } from "./DataPanel";
 import { LayoutAssistant } from "./LayoutAssistant";
 import { withDevotionalStructure } from "../../presets/devotionalStructures";
 import { refitAfterEdit } from "../../engines/recipe/fitRows";
 import { DesignPresetsPanel } from "./DesignPresetsPanel";
-import { AreaList, AreaView, StepFooter, StepHeader, STEPS, stepOfArea, useArea, useStep, type AreaId, type StepId } from "./Areas";
+import { AreaList, AreaView, EditorTabs, TABS, useEditorView, type AreaId, type TabId } from "./Areas";
+import { describeSave } from "./saveStatus";
+import type { CloudStatus } from "../../app/useCloud";
+import { activeLook } from "../../engines/document/lookColors";
 import { ArtworkPanel } from "./ArtworkPanel";
 import { ThisPageHeading, AddToPageHint } from "./ThisPage";
 import { pageInfo } from "../../engines/document/pageInfo";
@@ -47,6 +50,12 @@ function isComposedStep(project: ProductProject, id: string): boolean {
   return !!s && (s.module === "custom" || !!s.designId);
 }
 
+/** What the page check in the top bar means (its tooltip, and the text in Export → Check and print). */
+export const PAGE_CHECK_HELP =
+  "Page check looks at the page you are viewing and its facing page. It finds text that doesn't fit, items too close to the cut edge and other print problems. The whole product is checked again when you export.";
+/** The page check's label when it finds nothing. */
+export const PAGE_CHECK_OK = "No problems on this page";
+
 /** Changes closer together than this are one undo step. */
 const HISTORY_GROUP_MS = 700;
 /** Undo steps kept per project while it is open. */
@@ -57,8 +66,12 @@ type Props = {
   onChange: (p: ProductProject) => void;
   onBack: () => void;
   saveStatus: "saved" | "saving" | "error";
-  /** Where the project is saved beyond this device ("Saved online", "On this device only"…). */
+  /** Where the project is saved beyond this device ("Saved online", "On this device only"…). Kept for callers that pass a label only. */
   cloudLabel?: string;
+  /** Online saving's state: makes the save status say exactly where and when the work was saved. */
+  cloudStatus?: CloudStatus;
+  /** Try the online save again (offered when it failed or the device was offline). */
+  onRetrySave?: () => void;
   /** Open with the print / export dialog showing (a Coloring Book's "Export"). */
   startInExport?: boolean;
   /** The back button's label (default "‹ Projects"). */
@@ -73,7 +86,7 @@ function tryResolve(p: ProductProject): { doc: ResolvedDocument | null; error: s
   }
 }
 
-export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, startInExport = false, backLabel = "‹ Projects" }: Props) {
+export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, cloudStatus, onRetrySave, startInExport = false, backLabel = "‹ Projects" }: Props) {
   // Open on the first real page (spread products start with a filler page).
   const [index, setIndex] = useState(() => {
     try {
@@ -85,6 +98,16 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, star
   const [debug, setDebug] = useState<DebugFlags>(DEBUG_OFF);
   const [exporting, setExporting] = useState(startInExport);
   const panel = usePanelWidth();
+  const panelRef = useRef<HTMLElement>(null);
+  // When the work was last saved here and online (shown as "Saved online 2:41 pm").
+  const [localAt, setLocalAt] = useState<Date | null>(null);
+  const [cloudAt, setCloudAt] = useState<Date | null>(null);
+  useEffect(() => {
+    if (saveStatus === "saved") setLocalAt(new Date());
+  }, [saveStatus]);
+  useEffect(() => {
+    if (cloudStatus === "saved") setCloudAt(new Date());
+  }, [cloudStatus]);
   // The Neutral Cheetah Luxe script is always loaded: covers and dividers in that design use it for their title.
   // Fonts chosen for one heading or one kind of title load too (not only the Style fonts).
   const ownFonts = useMemo(() => {
@@ -260,19 +283,20 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, star
   // A product made from its own content opens on that content while it has none yet (add the days first).
   const awaitingContent = !!project.data?.collections.length && project.data.collections.every((c) => !c.records.length) && !!project.recipe.structure?.some((n) => n.kind === "group" && n.entries);
   const startArea: AreaId | undefined = project.productType === "custom" ? "add" : awaitingContent ? "data" : undefined;
-  const [areaChoice, setAreaChoice] = useArea(startArea);
-  // The four steps: the open area always belongs to the step in view.
-  const [stepState, goStepRaw] = useStep(project.id, startArea ? stepOfArea(startArea) : undefined, project.createdAt === project.updatedAt);
-  const step = STEPS.find((s) => s.id === stepState.step)!;
-  const singleArea = step.areas.length === 1 || step.id === "export";
-  const area: AreaId | null = areaChoice && step.areas.includes(areaChoice) ? areaChoice : singleArea ? step.areas[0] : null;
-  const goStep = (id: StepId) => {
-    goStepRaw(id);
-    setAreaChoice(null);
+  const [view, goTabRaw, setArea] = useEditorView(project.id, startArea, project.createdAt === project.updatedAt);
+  const tab = TABS.find((t) => t.id === view.tab)!;
+  const area: AreaId | null = view.area;
+  // On a phone the settings sit under the preview: a tab tapped in the bottom bar brings them into view.
+  const goTab = (t: TabId) => {
+    goTabRaw(t);
+    if (typeof window !== "undefined" && window.matchMedia?.("(max-width: 900px)").matches) panelRef.current?.scrollIntoView({ block: "start" });
   };
-  const setArea = (a: AreaId | null) => {
-    if (a && stepOfArea(a) !== stepState.step) goStepRaw(stepOfArea(a));
-    setAreaChoice(a);
+  const look = activeLook(project);
+  const coverIndex = doc ? doc.recipe.pages.findIndex((p) => !p.filler && (p.module?.type === "cover-page" || p.module?.type === "back-cover")) : -1;
+  /** Design → Cover and artwork, with the cover in the preview. */
+  const editCover = () => {
+    if (coverIndex >= 0 && !(doc && ["cover-page", "back-cover"].includes(doc.recipe.pages[current]?.module?.type ?? ""))) setIndex(coverIndex);
+    setArea("artwork");
   };
   const currentItemId = doc?.recipe.pages[current]?.recipeItemId;
   const summaries: Partial<Record<AreaId, string>> = doc
@@ -281,10 +305,10 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, star
         data: dataSummary(project.data),
         // A product can have no pages yet (a devotional list with no entries, an empty page list).
         layout: doc.recipe.pages[current] ? `This page: ${pageInfo(doc, current).typeLabel}` : "No pages yet",
-        style: findPalette(project.colors.paletteId)?.label ?? "Colors, fonts, covers, background and decorations",
-        artwork: project.artwork?.placements.length ? `${project.artwork.placements.length} use${project.artwork.placements.length === 1 ? "" : "s"} of your artwork` : undefined,
+        style: look ? `Showing the saved look “${look.name}”` : findPalette(project.colors.paletteId)?.label ?? "Palette, fonts, ready-made designs and saved looks",
+        artwork: [coverIndex >= 0 ? "Cover design" : "No cover page", project.artwork?.placements.length ? `${project.artwork.placements.length} use${project.artwork.placements.length === 1 ? "" : "s"} of your artwork` : "", "backgrounds and decorations"].filter(Boolean).join(" · "),
         setup: `${SIZE_PRESETS.find((z) => z.id === project.dimensions.sizePresetId)?.label ?? "Custom size"} · ${BINDING_PROFILES[project.production.bindingType]?.label ?? project.production.bindingType}`,
-        print: check ? (check.errorCount ? `${check.errorCount} to fix before printing` : check.warningCount ? `${check.warningCount} to check` : "This page checks out") : undefined,
+        print: check ? (check.errorCount ? `${check.errorCount} to fix on this page before printing` : check.warningCount ? `${check.warningCount} to check on this page` : "No problems found on this page") : undefined,
       }
     : {};
 
@@ -293,18 +317,33 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, star
       <header className="topbar">
         <button className="btn" onClick={onBack}>{backLabel}</button>
         <input className="name-input" value={project.name} aria-label="Project name" onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} />
-        <span className={`save-status ${saveStatus === "error" ? "save-status--error" : ""}`}>
-          {saveStatus === "saved" ? "Saved" : saveStatus === "saving" ? "Saving…" : "Save failed (storage full?)"}
-          {cloudLabel && saveStatus !== "error" ? <span className="save-status__cloud"> · {cloudLabel}</span> : null}
-        </span>
+        {(() => {
+          const s = describeSave({ local: saveStatus, cloud: cloudStatus, localAt, cloudAt });
+          const cls = `save-status save-status--${s.tone}${saveStatus === "error" ? " save-status--error" : ""}`;
+          // Without an online status (an older caller), the label it passes is still shown.
+          const text = cloudStatus === undefined && cloudLabel && saveStatus === "saved" ? `${s.text} · ${cloudLabel}` : s.text;
+          return s.canRetry && onRetrySave ? (
+            <button type="button" className={`${cls} save-status--button`} role="status" title={s.detail} onClick={onRetrySave} data-testid="save-status">
+              {text} <span className="save-status__retry">Try again</span>
+            </button>
+          ) : (
+            <span className={cls} role="status" title={s.detail} data-testid="save-status">{text}</span>
+          );
+        })()}
         <span className="history-buttons" role="group" aria-label="Undo and redo">
           <button type="button" className="btn btn--ghost" onClick={undo} disabled={!past.current.length} aria-label="Undo" title="Undo (Ctrl/⌘ Z)">↶ Undo</button>
           <button type="button" className="btn btn--ghost" onClick={redo} disabled={!future.current.length} aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)">↷ Redo</button>
         </span>
         <span className="spacer" />
         {check && (
-          <button type="button" className={`badge badge--button ${check.errorCount ? "badge--error" : check.warningCount || elsewhereErrors ? "badge--warning" : "badge--ok"}`} title="Page check" onClick={() => setArea("print")}>
-            {check.errorCount ? `${check.errorCount} to fix` : check.warningCount ? `${check.warningCount} to check` : "Page OK"}
+          <button
+            type="button"
+            className={`badge badge--button ${check.errorCount ? "badge--error" : check.warningCount || elsewhereErrors ? "badge--warning" : "badge--ok"}`}
+            title={PAGE_CHECK_HELP}
+            aria-label={`Page check for the page you are viewing: ${check.errorCount ? `${check.errorCount} to fix` : check.warningCount ? `${check.warningCount} to check` : "no problems found"}. ${PAGE_CHECK_HELP}`}
+            onClick={() => setArea("print")}
+          >
+            {check.errorCount ? `${check.errorCount} to fix on this page` : check.warningCount ? `${check.warningCount} to check on this page` : PAGE_CHECK_OK}
             {elsewhereErrors ? ` · ${elsewhereErrors} elsewhere in the book` : ""}
           </button>
         )}
@@ -314,12 +353,17 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, star
       </header>
 
       <div className="editor" style={{ "--ui-panel-w": `${panel.width}px` } as CSSProperties}>
-        <aside className="panel" aria-label="Product controls">
-          <StepHeader state={stepState} onGo={goStep} />
+        <aside className="panel" aria-label="Product controls" ref={panelRef}>
+          <EditorTabs tab={tab.id} onTab={goTab} badges={check?.errorCount ? { export: `${check.errorCount} to fix` } : undefined} />
+          <div id="editor-tabpanel" role="tabpanel" aria-labelledby={`editor-tab-${tab.id}`} className="editor-tabpanel" data-tab={tab.id}>
+          {tab.id === "design" && <SavedLookBanner project={project} update={update} />}
           {area === null ? (
-            <AreaList summaries={summaries} onOpen={setArea} only={step.areas} />
+            <>
+              <p className="hint editor-tabpanel__blurb">{tab.blurb}</p>
+              <AreaList summaries={summaries} onOpen={setArea} only={tab.areas} />
+            </>
           ) : (
-            <AreaView id={area} onBack={step.areas.length > 1 ? () => setAreaChoice(null) : undefined} backLabel={step.title}>
+            <AreaView id={area} onBack={tab.id !== "export" || area !== "print" ? () => setArea(tab.id === "export" ? "print" : null) : undefined} backLabel={tab.id === "export" ? "Check and print" : `All ${tab.title} settings`}>
               {area === "pages" && doc && usage && (
                 <>
                   <PlannerSetupPanel nav={nav} project={project} update={update} doc={doc} usage={usage} />
@@ -352,7 +396,7 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, star
                 <>
                   <ThisPageHeading doc={doc} current={current} onDuplicate={duplicateCurrent} />
                   {project.recipe.structure ? (
-                    <ThisPagePanel project={project} update={update} doc={doc} current={current} parts={["basics", "cover"]} />
+                    <ThisPagePanel project={project} update={update} doc={doc} current={current} parts={["basics", "cover"]} onCoverDesign={editCover} />
                   ) : (
                     currentItemId && <div className="card"><PagesPanel nav={nav} project={project} update={update} doc={doc} usage={usage} onlyItemId={currentItemId} bare /></div>
                   )}
@@ -381,26 +425,29 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, star
                   <AddToPageHint doc={doc} current={current} usage={usage} />
                 </>
               )}
-              {area === "artwork" && doc && (
-                <ArtworkPanel
-                  project={project}
-                  update={update}
-                  doc={doc}
-                  current={current}
-                  onGoTo={setIndex}
-                  onEditCoverWording={() => {
-                    const i = doc.recipe.pages.findIndex((p) => !p.filler && (p.module?.type === "cover-page" || p.module?.type === "back-cover"));
-                    if (i >= 0) setIndex(i);
-                    setArea("layout");
-                  }}
-                />
-              )}
-              {area === "style" && doc && usage && (
-                  <>
-                  <DesignPresetsPanel project={project} update={update} doc={doc} current={current} />
-                  <ColorPanel nav={nav} project={project} update={update} usage={usage} />
+              {area === "artwork" && doc && usage && (
+                <>
+                  <p className="hint">Everything for the cover is here: its design and wording, your own artwork, and the background and decorations. Each setting says what it changes.</p>
+                  <CoverDesignPanel project={project} update={update} doc={doc} current={current} onShow={setIndex} />
+                  <ArtworkPanel
+                    project={project}
+                    update={update}
+                    doc={doc}
+                    current={current}
+                    onGoTo={setIndex}
+                    onEditCoverWording={() => {
+                      if (coverIndex >= 0) setIndex(coverIndex);
+                      document.querySelector('[data-testid="cover-design"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
+                    }}
+                  />
                   <BackgroundPanel nav={nav} project={project} update={update} usage={usage} colors={doc.colors} />
                   <DecorationPanel nav={nav} project={project} update={update} usage={usage} decor={decor} />
+                </>
+              )}
+              {area === "style" && doc && usage && (
+                <>
+                  <DesignPresetsPanel project={project} update={update} doc={doc} current={current} />
+                  <ColorPanel nav={nav} project={project} update={update} usage={usage} />
                   <TypographyPanel nav={nav} project={project} update={update} usage={usage} />
                   <VariantsPanel nav={nav} project={project} update={update} usage={usage} />
                 </>
@@ -418,8 +465,8 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, star
                     <button className="btn btn--primary" disabled={!doc} onClick={() => setExporting(true)}>Print / Save PDF…</button>
                   </div>
                   <LayoutAssistant project={project} update={update} />
-                  <Section title={`Page check${check ? ` · ${check.errorCount} to fix · ${check.warningCount} to check` : ""}`} open>
-                    <p className="hint">Checks the page you are viewing (and its facing page). The whole product is checked again when you print.</p>
+                  <Section title={`Page check${check ? ` · ${check.errorCount} to fix · ${check.warningCount} to check` : ""}`} open scope="This page">
+                    <p className="hint">{PAGE_CHECK_HELP}</p>
                     {check ? <IssueList issues={check.issues} onGoTo={goToPage} /> : <p className="hint">—</p>}
                     {check && check.elsewhere.length > 0 && (
                       <>
@@ -435,7 +482,7 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, star
                 <>
                   {doc && usage && <TextPlacementPanel nav={nav} project={project} update={update} usage={usage} />}
                   {doc && doc.recipe.pageCount > 1 && <BookOutlinePanel doc={doc} current={current} goTo={setIndex} />}
-                  <Section title="Developer: page guides">
+                  <Section title="Developer: page guides" scope="Preview only">
                     <p className="hint">Draws print guides over the preview for checking a layout. Never printed.</p>
                     <div className="row">
                       <button className="btn" onClick={() => setDebug(DEBUG_ALL)}>All on</button>
@@ -458,8 +505,8 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, star
               )}
             </AreaView>
           )}
-          {step.id === "export" && area === "print" && <AreaList summaries={summaries} onOpen={setArea} only={["advanced"]} />}
-          <StepFooter state={stepState} onGo={goStep} onExport={() => setExporting(true)} canExport={!!doc} />
+          {tab.id === "export" && area === "print" && <AreaList summaries={summaries} onOpen={setArea} only={["advanced"]} />}
+          </div>
         </aside>
 
         <PanelResizer width={panel.width} onChange={panel.set} onReset={panel.reset} />

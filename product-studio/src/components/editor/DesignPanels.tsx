@@ -7,6 +7,7 @@ import { DAILY_SECTIONS, DATE_LINE, dailyDateLineOf, dailySectionsOf, type Daily
 import { fillerKindOf, monthlyArrangementOf, monthlySidebarOf, spreadModeOf, weeklyNotesOf, weeklyPlanNotesOf, weeklyPlanPrioritiesOf, weeklySidebarOf, type PlannerSection } from "../../layouts/planner/plannerOptions";
 import { findAsset } from "../../design-library/library";
 import { applyVariant, resolveDocument, type ResolvedDocument } from "../../engines/document/resolve";
+import { activeLook, lookPalette, paletteColorsForLook, pickArrangement, pickPalette, pickPaper, resetLookColors, type PaletteTarget } from "../../engines/document/lookColors";
 import { PageThumb } from "../preview/PageThumb";
 import { thumbHeight, usePhone } from "../../utils/usePhone";
 import type { ProjectUsage } from "../../engines/document/usage";
@@ -24,7 +25,7 @@ import { defaultCorners, edgesFor, isObjectPlacement, normalizeDecoration, opaci
 import type { FillInLineStyle, ProductProject } from "../../types/project";
 import type { CornerSet, DecorativePlacement, DecorativeTheme, EdgeTreatment, FunctionalPatternKind, TitleAccentPosition } from "../../types/theme";
 import type { ColorToken, ColorTokens, FontGroup, SpacingDensity, WordingKey } from "../../types/tokens";
-import { AppliesTo, Check, Field, NumberField, Section, Segmented, Select, type EditorNav } from "./ui";
+import { AppliesTo, Check, Field, NumberField, ScopeTag, Section, Segmented, Select, type EditorNav } from "./ui";
 import { fontOptions } from "./PromptEditor";
 import { resolveTypography } from "../../presets/typography/typography";
 import { useEffect, useMemo, useState } from "react";
@@ -65,7 +66,7 @@ export function LayoutPanel({ project, update, usage, nav, part = "layout" }: Pa
       : usage.sidebar.supported || usage.weeklyNotes.supported || usage.weeklyPlanSections.supported || usage.dailySections;
   if (!any) return null;
   return (
-    <Section title={PART_TITLE[part]} open={part !== "layout" || usage.weeklyOrientation.supported}>
+    <Section title={PART_TITLE[part]} open={part !== "layout" || usage.weeklyOrientation.supported} scope="All pages of each kind">
       {is.layout && usage.layouts.filter(({ layout }) => layout.id === nav.currentLayoutId).map(({ layout, fit }) => (
         <p key={layout.id} className="hint">
           {layoutName(layout.id, layout.label)}: {fit.ok ? (fit.variantLabel === layout.label ? "fits this size" : `using the ${fit.variantLabel} version for this size`) : "not enough room at this size"}
@@ -411,7 +412,7 @@ function DailyDateLineControl({ project, set }: { project: ProductProject; set: 
   const isPlanner = !!project.calendar?.undated;
   return (
     <div className="field-group" data-testid="daily-date-line">
-      <div className="field-label">Date and day write-in lines</div>
+      <div className="field-label">Date and day write-in lines <ScopeTag scope="All daily pages" /></div>
       <p className="hint">The lines on each undated daily page where you write the date{isPlanner ? " and the day" : ""}. On a small page the lines shorten to fit beside their labels.</p>
       <Select label="Line style" value={f.style} options={DATE_LINE_STYLES} onChange={(style) => patch({ style })} />
       {drawn && (
@@ -470,7 +471,7 @@ export function PatternPanel({ project, update, usage, nav }: PanelProps) {
   const isGrid = kind === "dot-grid" || kind === "graph-grid";
   const drawsLines = isRuled || isGrid || !usage.patterns.length;
   return (
-    <Section title={usage.patterns.length ? "Writing lines" : "Line style"}>
+    <Section title={usage.patterns.length ? "Writing lines" : "Line style"} scope="All pages">
       {usage.patterns.length > 0 && <AppliesTo ids={usage.consumers.pattern} nav={nav} />}
       {usage.patterns.length ? (
         <Select label="Writing style" value={kind} options={usage.patterns.map((k) => ({ value: k, label: PATTERN_LABELS[k] }))} onChange={(k) => set({ kind: k })} />
@@ -538,7 +539,7 @@ export function TablesPanel({ project, update }: PanelProps) {
       return { ...p, layoutOptions: { ...p.layoutOptions, tableStyle: Object.keys(next).length ? next : undefined } };
     });
   return (
-    <Section title="Tables">
+    <Section title="Tables" scope="Every table">
       <div data-testid="tables-panel">
         <Segmented<string>
           label="Border weight"
@@ -584,7 +585,7 @@ export function TablesPanel({ project, update }: PanelProps) {
 
 export function SpacingPanel({ project, update }: PanelProps) {
   return (
-    <Section title="Spacing">
+    <Section title="Spacing" scope="All pages">
       <Segmented
         label="Overall spacing"
         value={project.spacing.density}
@@ -608,7 +609,7 @@ export function TypographyPanel({ project, update, usage }: PanelProps) {
   const fonts = project.typography.fonts;
   const groups = (Object.keys(GROUP_LABEL) as FontGroup[]).filter((g) => usage.fontGroups.includes(g));
   return (
-    <Section title="Typography">
+    <Section title="Typography" scope="All pages">
       <TypePairings fonts={fonts} onPick={(f) => update((p) => ({ ...p, typography: { ...p.typography, fonts: { ...p.typography.fonts, ...f } } }))} />
       <div className="field-label">Or choose each font</div>
       {groups.map((g) => (
@@ -708,26 +709,57 @@ const TOKEN_LABEL: Record<ColorToken, string> = {
 const HEX = /^#[0-9a-f]{6}$/i;
 
 export function ColorPanel({ project, update, usage }: PanelProps) {
-  const palette = findPalette(project.colors.paletteId);
+  const active = activeLook(project);
+  // With a saved look showing, the palette, arrangement and paper shown here are the look's own.
+  const lp = lookPalette(project, active);
+  const shownPaletteId = active ? lp.paletteId : project.colors.paletteId;
+  const palette = findPalette(shownPaletteId);
   const view = applyVariant(project);
   const effective = resolveColors(project.colors.paletteId, view.colors.overrides, project.colors);
-  const active = project.variants.find((v) => v.id === project.activeVariantId);
   const editable = usage.colorTokens.filter((t) => HEX.test(effective[t] ?? ""));
-  const paper = project.colors.paper ?? "palette";
-  const count = arrangementsOf(palette.colors, paper === "white" ? WHITE_PAPER : palette.colors.background).length;
-  const at = Math.abs(project.colors.arrangement ?? 0) % count;
-  const arrangements = arrangementsOf(palette.colors, paper === "white" ? WHITE_PAPER : palette.colors.background);
+  const paper = active ? lp.paper : project.colors.paper ?? "palette";
+  const paperHex = paper === "white" ? WHITE_PAPER : palette.colors.background;
+  const arrangements = arrangementsOf(palette.colors, paperHex);
+  const count = arrangements.length;
+  const at = active ? lp.arrangement % count : Math.abs(project.colors.arrangement ?? 0) % count;
+  // Has any color been changed by hand from the palette's own?
+  const pure = paletteColorsForLook(shownPaletteId, { paper, arrangement: at });
+  const tuned = active
+    ? !lp.matched || Object.entries(active.overrides.colors ?? {}).some(([k, v]) => k in pure && String(pure[k as keyof typeof pure]).toLowerCase() !== String(v).toLowerCase())
+    : Object.keys(project.colors.overrides).length > 0;
+  const [target, setTarget] = useState<PaletteTarget>("look");
   // The palette's own colors (not the paper), to choose from for each use.
-  const swatches = [...new Set(Object.values(palette.colors).filter((h): h is string => typeof h === "string" && HEX.test(h)).map((h) => h.toUpperCase()))].filter((h) => h !== (paper === "white" ? WHITE_PAPER : palette.colors.background).toUpperCase());
-  const nextArrangement = () => update((p) => ({ ...p, colors: { ...p.colors, overrides: {}, arrangement: ((p.colors.arrangement ?? 0) + 1) % count || undefined } }));
+  const swatches = [...new Set(Object.values(palette.colors).filter((h): h is string => typeof h === "string" && HEX.test(h)).map((h) => h.toUpperCase()))].filter((h) => h !== paperHex.toUpperCase());
+  const nextArrangement = () => update((p) => pickArrangement(p, (at + 1) % count));
   return (
-    <Section title="Colors" open>
+    <Section title="Colors" open scope={active ? "This saved look" : "All pages"}>
+      {active && (
+        <div className="look-target" data-testid="palette-target">
+          <p className="hint">
+            The saved look “{active.name}” is showing. Its colors are separate from the Original design.
+          </p>
+          <Segmented<PaletteTarget>
+            label="A new palette applies to"
+            value={target}
+            options={[
+              { value: "look", label: `This saved look (“${active.name}”)` },
+              { value: "original", label: "Original design" },
+            ]}
+            onChange={setTarget}
+          />
+          <p className="hint">
+            {target === "look"
+              ? `Picking a palette replaces the colors of “${active.name}”. The Original design keeps its own colors.`
+              : `Picking a palette changes the Original design, and the preview switches to the Original design so you can see it. “${active.name}” keeps its colors.`}
+          </p>
+        </div>
+      )}
       <PalettePicker
-        value={project.colors.paletteId}
+        value={shownPaletteId}
         onPick={(paletteId) =>
-          paletteId === project.colors.paletteId
+          paletteId === shownPaletteId && (!active || target === "look")
             ? nextArrangement()
-            : update((p) => ({ ...p, colors: { paletteId, overrides: {}, ...(p.colors.paper === "white" ? { paper: "white" as const } : {}) } }))
+            : update((p) => pickPalette(p, paletteId, target))
         }
       />
       {count > 1 && (
@@ -741,10 +773,10 @@ export function ColorPanel({ project, update, usage }: PanelProps) {
                 key={i}
                 type="button"
                 role="radio"
-                aria-checked={i === at && !Object.keys(project.colors.overrides).length}
+                aria-checked={i === at && !tuned}
                 aria-label={`Arrangement ${i + 1}`}
                 className="arrangement-card"
-                onClick={() => update((p) => ({ ...p, colors: { ...p.colors, overrides: {}, arrangement: i || undefined } }))}
+                onClick={() => update((p) => pickArrangement(p, i))}
               >
                 <span className="arrangement-card__title" style={{ color: a.primary }}>Aa</span>
                 <span className="arrangement-card__bar" style={{ background: a.lineArt }} />
@@ -784,10 +816,9 @@ export function ColorPanel({ project, update, usage }: PanelProps) {
         label="Paper"
         value={paper}
         options={[{ value: "palette", label: "Palette's paper color" }, { value: "white", label: "White" }]}
-        onChange={(v) => update((p) => ({ ...p, colors: { ...p.colors, paper: v === "white" ? "white" : undefined, arrangement: undefined } }))}
+        onChange={(v) => update((p) => pickPaper(p, v))}
       />
       {palette.note && <p className="hint">{palette.brandPalette ? "" : "⚠ "}{palette.note}</p>}
-      {active && <p className="hint">Editing the colors of the design option “{active.name}”.</p>}
       {editable.length > 0 && <div className="field-label">Fine-tune each color</div>}
       <div className="row">
         {editable.map((t) => (
@@ -800,17 +831,42 @@ export function ColorPanel({ project, update, usage }: PanelProps) {
       {usage.colorTokens.includes("line") && (
         <NumberField label="Writing-line strength" step={0.05} min={0.05} max={1} value={effective.lineOpacity} onChange={(lineOpacity) => setLook(update, { colors: { lineOpacity } })} />
       )}
-      {!active && Object.keys(project.colors.overrides).length > 0 && (
-        <button className="btn" onClick={() => update((p) => ({ ...p, colors: { ...p.colors, overrides: {} } }))}>Reset to palette</button>
+      {tuned && (
+        <button className="btn" onClick={() => update(resetLookColors)}>{active ? `Reset “${active.name}” to its palette` : "Reset to palette"}</button>
       )}
     </Section>
+  );
+}
+
+/**
+ * Shown at the top of Design while a saved look is showing: which look the preview shows, that look edits
+ * go to it, and a way back to the Original design. Nothing here deletes or changes a look.
+ */
+export function SavedLookBanner({ project, update }: { project: ProductProject; update: Update }) {
+  const active = activeLook(project);
+  if (!active) return null;
+  return (
+    <div className="look-banner" role="status" data-testid="saved-look-banner">
+      <p className="look-banner__text">
+        <strong>Showing the saved look “{active.name}”.</strong> Changes to colors, background and decorations go to this look. The Original design is not changed.
+      </p>
+      <div className="look-banner__actions">
+        <Select
+          label="Showing"
+          value={project.activeVariantId ?? "__base"}
+          options={[{ value: "__base", label: "Original design" }, ...project.variants.map((v) => ({ value: v.id, label: v.name }))]}
+          onChange={(id) => update((p) => ({ ...p, activeVariantId: id === "__base" ? null : id }))}
+        />
+        <button type="button" className="btn" onClick={() => update((p) => ({ ...p, activeVariantId: null }))}>Show Original design</button>
+      </div>
+    </div>
   );
 }
 
 export function WordingPanel({ project, update, usage }: PanelProps) {
   if (!usage.wordingKeys.length) return null;
   return (
-    <Section title="Titles & labels">
+    <Section title="Titles & labels" scope="All pages">
       <p className="hint">Renaming a label here changes it on every page that uses it.</p>
       {usage.wordingKeys.map((k) => (
         <Field key={k} label={DEFAULT_WORDING[k] || k}>
@@ -972,9 +1028,10 @@ export function BackgroundPanel({ project, update, colors }: PanelProps & { colo
   const tokenOptions = DECOR_TOKENS.map((c) => ({ value: c, label: colors?.[c] ? `${TOKEN_LABEL[c]} · ${colors[c]}` : TOKEN_LABEL[c] }));
   const asDesigned = marble?.asDesigned ?? painting?.asDesigned;
   const ownPalette = asDesigned ? jcsPaletteId(asDesigned) : null;
-  const usingOwn = ownPalette === project.colors.paletteId && !Object.keys(project.colors.overrides).length && d.colorA === "decorBase" && d.colorB === "decorativeAccent" && d.colorC === "decorHighlight";
+  const look = activeLook(project);
+  const usingOwn = (look ? lookPalette(project, look).paletteId === ownPalette : ownPalette === project.colors.paletteId && !Object.keys(project.colors.overrides).length) && d.colorA === "decorBase" && d.colorB === "decorativeAccent" && d.colorC === "decorHighlight";
   return (
-    <Section title="Background">
+    <Section title="Background" scope={activeLook(project) ? "This saved look" : "All pages"}>
       <p className="hint">A background covers an area of the page — the whole page, a band across the top or bottom, a strip along the edge, or a frame. Your writing stays on clean paper unless you choose the whole page.</p>
       <Visual kind="background-vs-element" caption="Background (left) covers an area. A decorative element (right, next section) is one piece of art placed on the page." />
       <DesignPicker label="Background" groups={BACKGROUND_GROUPS} value={designValue(d)} colors={colors} roles={d} onPick={(c) => set(pickDesign(d, c))} />
@@ -987,7 +1044,7 @@ export function BackgroundPanel({ project, update, colors }: PanelProps & { colo
               {usingOwn ? (
                 <p className="hint">Showing this {painting ? "watercolor" : "marble"} in its own colors (palette “{asDesigned}”).</p>
               ) : (
-                <button type="button" className="btn" onClick={() => update((p) => ({ ...p, colors: { paletteId: ownPalette, overrides: {} } }))}>
+                <button type="button" className="btn" onClick={() => update((p) => (activeLook(p) ? pickPalette(p, ownPalette, "look") : { ...p, colors: { paletteId: ownPalette, overrides: {} } }))}>
                   Use its own colors — palette “{asDesigned}”
                 </button>
               )}
@@ -1035,7 +1092,7 @@ export function DecorationPanel({ project, update, usage, decor }: PanelProps & 
   // Show each token's actual colour: tokens that share a colour in this palette look identical on the page.
   const tokenOptions = DECOR_TOKENS.map((c) => ({ value: c, label: decor?.colors[c] ? `${TOKEN_LABEL[c]} · ${decor.colors[c]}` : TOKEN_LABEL[c] }));
   return (
-    <Section title="Decorations">
+    <Section title="Decorations" scope={activeLook(project) ? "This saved look" : "All pages"}>
       <p className="hint">One piece of artwork placed on a part of the page — beside the title, in the corners, along an edge, or at the top or bottom. It never moves your writing lines or calendars, and keeps a little space from them.</p>
       <TechnicalDetails>Artwork snapshot from Journal Color Studio, commit {JCS_SNAPSHOT.commit}.</TechnicalDetails>
       <DesignPicker label="Decorative element" groups={ELEMENT_GROUPS} value={designValue(d)} colors={decor?.colors} roles={d} original={original} onPick={(c) => set(pickDesign(d, c))} />
@@ -1179,7 +1236,7 @@ export function WritingTitlePanel({ project, update }: PanelProps) {
   const set = (patch: Partial<NonNullable<ProductProject["layoutOptions"]["writingTitle"]>>) =>
     update((p) => ({ ...p, layoutOptions: { ...p.layoutOptions, writingTitle: { ...(p.layoutOptions.writingTitle ?? {}), ...patch } } }));
   return (
-    <Section title="Page title">
+    <Section title="Page title" scope="Lined and notes pages">
       <p className="hint">The title at the top of journal and notes pages (“NOTES”). Every journal and notes page in this product follows these.</p>
       <Segmented label="Position" value={o.align ?? "left"} options={[{ value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }]} onChange={(align) => set({ align })} />
       <Check label="Line under the title" checked={!!o.rule} onChange={(rule) => set({ rule })} />
@@ -1204,7 +1261,7 @@ export function TextPlacementPanel({ project, update, usage, nav }: PanelProps) 
       return { ...p, layoutOptions: { ...p.layoutOptions, textPositions: next } };
     });
   return (
-    <Section title="Where titles and headings sit">
+    <Section title="Where titles and headings sit" scope="All pages">
       <p className="hint">Move titles and headings to another spot this page supports. The “Move” fields nudge them a little; text always stays inside the printable area.</p>
       {usage.semanticText.map(({ key, example, anchors, layoutIds, anchor, defaultAnchor }) => {
         const cur = positions[key];
@@ -1231,7 +1288,7 @@ export function TextPlacementPanel({ project, update, usage, nav }: PanelProps) 
 
 export function VariantsPanel({ project, update }: PanelProps) {
   return (
-    <Section title={`Saved looks · ${project.variants.length}`}>
+    <Section title={`Saved looks · ${project.variants.length}`} scope="Whole product">
       <p className="hint">Design options share the same pages and layout. Each can have its own colors, decoration and title — for example, one journal in several colorways.</p>
       <Select
         label="Showing"

@@ -1,10 +1,25 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { acceptDraft, commitDraft, formatNumber, type NumericRules } from "./numericDraft";
 
-export function Section({ title, children, open = false }: { title: string; children: ReactNode; open?: boolean }) {
+/**
+ * What a setting changes, said beside it: "All pages", "Cover only", "This page", "This saved look"…
+ * Shown in a section's heading and wherever a single control needs it.
+ */
+export function ScopeTag({ scope }: { scope: string }) {
+  return (
+    <span className="scope-tag" data-scope={scope} title={`Changes: ${scope}`}>
+      {scope}
+    </span>
+  );
+}
+
+export function Section({ title, children, open = false, scope }: { title: string; children: ReactNode; open?: boolean; scope?: string }) {
   return (
     <details className="section" open={open}>
-      <summary>{title}</summary>
+      <summary>
+        <span className="section__title">{title}</span>
+        {scope && <ScopeTag scope={scope} />}
+      </summary>
       <div className="section-body">{children}</div>
     </details>
   );

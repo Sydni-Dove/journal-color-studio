@@ -1,37 +1,40 @@
 /**
- * Editor areas (Pages, Your content, Page layout, Writing, Add to page, Artwork, Style, Page setup, Print & export,
- * Advanced), grouped in the editor's four steps: 1 Product setup, 2 Pages and content, 3 Artwork and style,
- * 4 Preview and export.
+ * Editor areas, in the editor's three tabs (always visible, any order):
+ *   Pages   Page list, Your content, Page layout, Writing space, Add to page, Size, binding and printer
+ *   Design  Colors and fonts, Cover and artwork
+ *   Export  Check and print, Advanced
  */
 import type { Page } from "playwright-core";
 
 export type Area = "pages" | "data" | "layout" | "writing" | "add" | "artwork" | "style" | "setup" | "print" | "advanced";
-const STEP_OF: Record<Area, number> = { setup: 1, pages: 2, data: 2, layout: 2, writing: 2, add: 2, artwork: 3, style: 3, print: 4, advanced: 4 };
+export type Tab = "pages" | "design" | "export";
+export const TAB_OF: Record<Area, Tab> = { pages: "pages", data: "pages", layout: "pages", writing: "pages", add: "pages", setup: "pages", style: "design", artwork: "design", print: "export", advanced: "export" };
 
-/** Open one step (1–4) of the editor. */
-export async function openStep(page: Page, n: number): Promise<void> {
-  await page.locator(".steps__dot").nth(n - 1).click();
-  await page.locator(`.steps__item--current .steps__dot`).filter({ hasText: String(n) }).waitFor();
+/** Open one tab of the editor (Pages, Design or Export). */
+export async function openTab(page: Page, tab: Tab): Promise<void> {
+  await page.locator(`.editor-tab[data-tab="${tab}"]`).click();
+  await page.locator(`.editor-tabpanel[data-tab="${tab}"]`).waitFor();
 }
 
-/** Open one area of the editor's settings (its step, then the area from the step's list). */
+/** Open one area of the editor's settings (its tab, then the area from the tab's list). */
 export async function openArea(page: Page, area: Area): Promise<void> {
   const open = page.locator(`section.area[data-area="${area}"]`);
   if (await open.count()) return;
-  const step = STEP_OF[area];
-  if (!(await page.locator(`.steps__item--current .steps__dot`).filter({ hasText: String(step) }).count())) await openStep(page, step);
+  const tab = TAB_OF[area];
+  if (!(await page.locator(`.editor-tabpanel[data-tab="${tab}"]`).count())) await openTab(page, tab);
   if (await open.count()) return;
   const back = page.locator("section.area .area__back");
   if (await back.count()) await back.click();
+  if (await open.count()) return;
   const link = page.locator(`.area-link[data-area="${area}"]`);
   await link.waitFor();
   await link.click();
   await open.waitFor();
 }
 
-/** A settings section (details.section) by its title, opened. */
+/** A settings section (details.section) by its title, opened. The title is matched without the scope label. */
 export async function openSection(page: Page, title: RegExp) {
-  const s = page.locator("details.section", { has: page.locator(":scope > summary", { hasText: title }) }).first();
+  const s = page.locator("details.section", { has: page.locator(":scope > summary > .section__title", { hasText: title }) }).first();
   if ((await s.getAttribute("open")) === null) await s.locator(":scope > summary").click();
   return s;
 }

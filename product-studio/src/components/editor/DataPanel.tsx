@@ -28,7 +28,7 @@ function DevotionalBox({ c, book }: { c: DataCollection; book: BookLink }) {
   const fieldLabel = (key: string) => c.fields.find((f) => f.key === key)?.label ?? key;
   const chosen = DEVOTIONAL_STRUCTURES.find((x) => x.id === structure)!;
   return (
-    <Section title={`Devotional design${used ? " · in use" : ""}`} open={used}>
+    <Section title={`Devotional design${used ? " · in use" : ""}`} open={used} scope="Whole product">
       <p className="hint">{used ? `Your pages are made from “${c.name}”: one day per entry, in order. Try another design any time — your words stay exactly as they are.` : `Make this product's pages from “${c.name}”: one day per entry, in order. Your words are never changed; the page size, binding and colors still come from the product.`}</p>
       <Field label="Design">
         <select value={structure} aria-label="Devotional structure" onChange={(e) => { setStructure(e.target.value); setDone(null); }}>
@@ -132,7 +132,7 @@ function recordTitle(c: DataCollection, r: DataRecord, n: number): string {
 function FieldsEditor({ c, set }: { c: DataCollection; set: (fn: (d: ProjectData | undefined) => ProjectData) => void }) {
   const [label, setLabel] = useState("");
   return (
-    <Section title={`What each entry has · ${c.fields.length}`}>
+    <Section title={`What each entry has · ${c.fields.length}`} scope="This list">
       <p className="hint">Each entry is filled in with these fields. Changing a field's type keeps what was typed; anything the new type can't read is flagged, not deleted.</p>
       {c.fields.map((f, i) => (
         <div key={f.key} className="data-field-row" data-field={f.key}>
@@ -179,7 +179,7 @@ function ImportBox({ c, set }: { c: DataCollection; set: (fn: (d: ProjectData | 
   const withIssues = plan ? plan.rows.filter((r) => r.issues.length).length : 0;
   const cols = plan ? plan.mapping.length : 0;
   return (
-    <Section title="Paste or import entries" open={!c.records.length}>
+    <Section title="Paste or import entries" open={!c.records.length} scope="This list">
       <p className="hint">Paste rows from a spreadsheet, or choose a .csv file. Nothing is added until you confirm.</p>
       <textarea className="data-textarea" rows={5} aria-label="Pasted rows" value={text} placeholder={c.fields.map((f) => f.label).join("\t")} onChange={(e) => reset(e.target.value)} />
       <input
@@ -271,7 +271,7 @@ function RecordsEditor({ c, set }: { c: DataCollection; set: (fn: (d: ProjectDat
     setPage(Math.floor(c.records.length / PAGE_SIZE));
   };
   return (
-    <Section title={`Entries · ${c.records.length}${flagged ? ` · ${flagged} to check` : ""}`} open>
+    <Section title={`Entries · ${c.records.length}${flagged ? ` · ${flagged} to check` : ""}`} open scope="This list">
       {c.records.length === 0 && <p className="hint">No entries yet. Add one, or paste rows below.</p>}
       {c.records.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE).map((r, k) => {
         const i = p * PAGE_SIZE + k;
@@ -351,7 +351,7 @@ export function DataPanel({ data, onChange, book }: { data: ProjectData | undefi
           <ImportBox key={`i-${c.id}`} c={c} set={onChange} />
           {book && <DevotionalBox key={`d-${c.id}`} c={c} book={book} />}
           <FieldsEditor key={`f-${c.id}`} c={c} set={onChange} />
-          <Section title="Rename or delete this list">
+          <Section title="Rename or delete this list" scope="This list">
             <div className="row">
               <Field label="List name"><DraftInput label="List name" value={c.name} onCommit={(v) => onChange((d) => renameCollection(d, c.id, v.trim() || c.name))} /></Field>
               <button type="button" className="btn btn--ghost" onClick={() => onChange((d) => removeCollection(d, c.id))}>Delete list</button>

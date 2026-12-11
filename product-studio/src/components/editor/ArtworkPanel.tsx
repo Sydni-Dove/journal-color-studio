@@ -411,7 +411,7 @@ export function ArtworkPanel(props: Props) {
   );
 
   return (
-    <Section title="Artwork: upload your own image" open>
+    <Section title="Artwork: upload your own image" open scope="Where you place it">
       <p className="hint">Bring in artwork you made elsewhere (PNG, JPG or WebP), then use it as a cover, a page background or an illustration. It's saved with this project on this device and prints exactly as the preview shows it.</p>
       <input ref={fileRef} type="file" accept={ACCEPT} hidden onChange={onUpload} data-testid="artwork-upload" />
       <input ref={replaceRef} type="file" accept={ACCEPT} hidden onChange={onReplace} data-testid="artwork-replace" />

@@ -20,12 +20,13 @@ import { entryContentIds } from "../../engines/data/bind";
 import { rowsFillingOnePage } from "../../engines/recipe/fitRows";
 import { addNode, bookOutline, duplicateNode, moveNode, newSection, newStep, removeNode, structureFromItems, updateNode } from "../../engines/recipe/bookEdit";
 import { getLayout } from "../../layouts/registry";
+import { bookSteps } from "../../engines/recipe/bookRecipe";
 import { BOOK_PRESETS } from "../../presets/bookRecipes";
 import { MONTH_NAMES } from "../../engines/calendar/calendar";
 import { getModule, moduleStart, moduleTitle, PAGE_MODULES, supportsCadence } from "../../presets/modules";
 import type { ProductProject } from "../../types/project";
 import type { BookGroup, CadenceKind, BookNode, BookStep, PageStartRule, RecipeCadence } from "../../types/recipe";
-import { Field, NumberField, Section, Select } from "./ui";
+import { Field, NumberField, ScopeTag, Section, Select } from "./ui";
 import { LAYOUT_NAMES, layoutName, PAGE_GROUP_ORDER, PAGE_TYPE_NAMES, pageTypeName } from "../../presets/plainNames";
 
 type Update = (fn: (p: ProductProject) => ProductProject) => void;
@@ -385,7 +386,7 @@ function GroupCard({ g, scope, props, first, last, edit }: { g: BookGroup; scope
  * its layout (type, arrangement, how often, side, title, cover design) or what
  * is on it (its sections). The same step the Pages list edits, so both agree.
  */
-export function ThisPagePanel({ project, update, doc, current, parts }: Props & { current: number; parts: StepPart[] }) {
+export function ThisPagePanel({ project, update, doc, current, parts, onCoverDesign }: Props & { current: number; parts: StepPart[]; onCoverDesign?: () => void }) {
   const page = doc.recipe.pages[current];
   const structure = project.recipe.structure;
   if (!page || !structure) return null;
@@ -393,11 +394,70 @@ export function ThisPagePanel({ project, update, doc, current, parts }: Props & 
   if (!hit) return null;
   if (page.filler) return <p className="hint">This is a notes page the book adds so the next page starts on the right side. It has no settings of its own.</p>;
   const { step, siblings, scope } = hit;
+  const copies = doc.recipe.pages.filter((x) => x.recipeItemId === page.recipeItemId && !x.filler).length;
+  const isCover = step.module === "cover-page" || step.module === "back-cover";
   return (
     <div className="this-page" data-step={step.id}>
-      <p className="this-page__name"><strong>{stepName(step, scope)}</strong>{page.module?.subtitle ? <span className="hint"> · {page.module.subtitle}</span> : null}</p>
-      <StepFields s={step} siblings={siblings} scope={scope} props={{ project, update, doc }} parts={parts} />
+      <p className="this-page__name">
+        <strong>{stepName(step, scope)}</strong>
+        {page.module?.subtitle ? <span className="hint"> · {page.module.subtitle}</span> : null}{" "}
+        <ScopeTag scope={copies > 1 ? `This page, all ${copies} copies` : "This page"} />
+      </p>
+      <StepFields s={step} siblings={siblings} scope={scope} props={{ project, update, doc }} parts={isCover && onCoverDesign ? parts.filter((x) => x !== "cover") : parts} />
+      {isCover && onCoverDesign && parts.includes("cover") && (
+        <div className="cover-moved">
+          <p className="hint">The cover's design, wording and artwork are edited together in Design → Cover and artwork.</p>
+          <button type="button" className="btn btn--primary" onClick={onCoverDesign}>Edit the cover</button>
+        </div>
+      )}
     </div>
+  );
+}
+
+/**
+ * THE COVER, IN ONE PLACE (Sydni, Dec 11: "artwork must live together with the cover editing"): the front
+ * cover's or end cover's design and wording, edited with the same controls the page uses. Shown in
+ * Design → Cover and artwork, above the uploaded artwork, background and decorations.
+ */
+export function CoverDesignPanel({ project, update, doc, current, onShow }: Props & { current: number; onShow: (index: number) => void }) {
+  const structure = project.recipe.structure;
+  const covers = structure ? bookSteps(structure).filter((x) => x.step.module === "cover-page" || x.step.module === "back-cover") : [];
+  const shownId = doc.recipe.pages[current]?.recipeItemId;
+  const [choice, setChoice] = useState<string | null>(null);
+  const id = covers.some((c) => c.step.id === choice) ? choice! : covers.find((c) => c.step.id === shownId)?.step.id ?? covers[0]?.step.id;
+  if (!structure || !covers.length || !id) {
+    return (
+      <Section title="Cover design" open scope="Cover only">
+        <p className="hint">This product has no cover page. Add one under Pages → Page list to design it here.</p>
+      </Section>
+    );
+  }
+  const hit = locateStep(structure, id)!;
+  const back = hit.step.module === "back-cover";
+  const index = doc.recipe.pages.findIndex((p) => p.recipeItemId === id && !p.filler);
+  return (
+    <Section title="Cover design" open scope={back ? "End cover only" : "Cover only"}>
+      <div data-testid="cover-design" data-step={id}>
+        {covers.length > 1 && (
+          <Select
+            label="Which cover"
+            value={id}
+            options={covers.map((c) => ({ value: c.step.id, label: c.step.module === "back-cover" ? "End cover (back)" : "Front cover" }))}
+            onChange={(v) => {
+              setChoice(v);
+              const i = doc.recipe.pages.findIndex((p) => p.recipeItemId === v && !p.filler);
+              if (i >= 0) onShow(i);
+            }}
+          />
+        )}
+        {index >= 0 && index !== current && (
+          <button type="button" className="btn" onClick={() => onShow(index)}>
+            Show the {back ? "end cover" : "cover"} in the preview
+          </button>
+        )}
+        <StepFields s={hit.step} siblings={hit.siblings} scope={hit.scope} props={{ project, update, doc }} parts={["cover"]} />
+      </div>
+    </Section>
   );
 }
 
@@ -415,7 +475,7 @@ export function BookStructurePanel(props: Props & { goToStep: (id: string) => vo
     }));
   };
   return (
-    <Section title={`Order & repeats · ${doc.recipe.pageCount} pages`}>
+    <Section title={`Order & repeats · ${doc.recipe.pageCount} pages`} scope="Whole product">
       {!structure ? (
         <>
           <p className="hint">Arrange pages in their exact order, and group them into sections that repeat every month or week.</p>
@@ -446,7 +506,7 @@ export function BookOutlinePanel({ doc, current, goTo }: { doc: ResolvedDocument
   const rows = bookOutline(doc.recipe, (id) => getLayout(id).label, owner, monthName);
   const curPage = doc.recipe.pages[current]?.pageNumber;
   return (
-    <Section title={`Book outline · ${doc.recipe.pageCount} pages`}>
+    <Section title={`Book outline · ${doc.recipe.pageCount} pages`} scope="Whole product">
       <ol className="book-outline" aria-label="Generated pages">
         {rows.map((r, i) =>
           r.kind === "heading" ? (

@@ -157,7 +157,7 @@ describe("Studio home", () => {
     await page.locator("button.choice", { hasText: /^SOAP$/ }).click();
     await page.getByRole("button", { name: /^(Start planner|Create )/ }).click();
     await page.waitForSelector(".ps-page--editor");
-    await expect(page.locator(".badge").first().textContent()).resolves.toBe("Page OK");
+    await expect(page.locator(".badge").first().textContent()).resolves.toBe("No problems on this page");
     await openArea(page, "add");
     const sections = page.locator("details.section", { has: page.locator(":scope > summary", { hasText: /^What's on this page\?$/ }) });
     // The SOAP prompts, in the shared prompt editor; no raw measurements among the controls.
@@ -173,7 +173,7 @@ describe("Studio home", () => {
     await field.click();
     await field.fill("3");
     await field.press("Enter");
-    await expect.poll(() => page.locator(".badge").first().textContent()).toBe("Page OK");
+    await expect.poll(() => page.locator(".badge").first().textContent()).toBe("No problems on this page");
     // Rename a prompt: the page shows the new wording.
     await expect.poll(() => prayer.getByTestId("section-space").textContent()).toBe("Compact · 3 lines");
     await prayer.getByRole("textbox", { name: "Heading" }).fill("What should I pray about?");
@@ -315,7 +315,7 @@ describe("Guided Lined Page", () => {
       await page.locator("button.choice", { hasText: /^Guided Lined Page$/ }).click();
       await page.getByRole("button", { name: /^(Start planner|Create )/ }).click();
       await page.waitForSelector(".ps-page--editor");
-      await expect.poll(() => page.locator(".badge").first().textContent()).toBe("Page OK");
+      await expect.poll(() => page.locator(".badge").first().textContent()).toBe("No problems on this page");
       // The page's sections (Add to page): one section that fills the page, shown with its real line count.
       await openArea(page, "add");
       const editor = page.getByTestId("prompt-editor").first();
@@ -384,7 +384,7 @@ describe("Guided Lined Page in the simple page list", () => {
       await expect.poll(() => sections.locator(".prompt-block > summary").allInnerTexts()).toEqual([
         expect.stringMatching(/What God Did\s*8 lines/), expect.stringMatching(/Timeline\s*(Standard · )?6 lines/), expect.stringMatching(/Fruit & Impact\s*(Standard · )?6 lines/), expect.stringMatching(/Praise & Gratitude\s*Fills space/),
       ]);
-      await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/Page OK|warning/);
+      await expect.poll(() => page.locator(".badge").first().textContent()).toMatch(/No problems on this page|warning/);
       // Pages: filter Journal → the guided page, labelled with its title.
       await page.getByRole("button", { name: "Browse pages", exact: true }).click();
       const sheet = page.getByRole("dialog", { name: "Browse pages" });
