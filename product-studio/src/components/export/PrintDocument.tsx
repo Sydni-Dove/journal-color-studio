@@ -89,7 +89,7 @@ export function PrintSheets({ doc, plan }: { doc: ResolvedDocument; plan: PrintP
         {plan.sheets.map((sheet, k) => {
           const g = geometryFor(doc, doc.recipe.pages[sheet[0]]);
           return (
-            <div className="ps-print-sheet" data-per-sheet="2" key={k} style={{ position: "relative", width: `${plan.sheetWidthIn}in`, height: `${plan.sheetHeightIn}in`, overflow: "hidden" }}>
+            <div className={`ps-print-sheet${k === plan.sheets.length - 1 ? " ps-print-sheet--last" : ""}`} data-per-sheet="2" key={k} style={{ position: "relative", width: `${plan.sheetWidthIn}in`, height: `${plan.sheetHeightIn}in`, overflow: "hidden" }}>
               {plan.showTrimMarks && <TwoUpCutMarks g={g} slots={plan.slots} sheetW={plan.sheetWidthIn} sheetH={plan.sheetHeightIn} />}
               {sheet.map((i, n) => (
                 <div key={n} data-slot={n} style={{ position: "absolute", left: `${plan.slots[n]?.x ?? 0}in`, top: `${plan.slots[n]?.y ?? 0}in` }}>
@@ -110,7 +110,9 @@ export function PrintSheets({ doc, plan }: { doc: ResolvedDocument; plan: PrintP
         const home = plan.sheetWidthIn > g.mediaWidthIn + 1e-6 || plan.sheetHeightIn > g.mediaHeightIn + 1e-6;
         return (
         // The sheet is the page, or home paper with the page centred on it (no browser margins either way).
-        <div className="ps-print-sheet" key={`${i}-${k}`} style={{ position: "relative", width: `${plan.sheetWidthIn}in`, height: `${plan.sheetHeightIn}in`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        // Clipped to the sheet, and the last sheet never breaks after itself: nothing can spill onto an extra blank
+        // page at the end (Sydni, Dec 12: a blank page came out after the back cover).
+        <div className={`ps-print-sheet${k === plan.sequence.length - 1 ? " ps-print-sheet--last" : ""}`} key={`${i}-${k}`} style={{ position: "relative", width: `${plan.sheetWidthIn}in`, height: `${plan.sheetHeightIn}in`, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
           {home && plan.showTrimMarks && <CutMarks g={g} sheetW={plan.sheetWidthIn} sheetH={plan.sheetHeightIn} />}
           <PrintablePage
             geometry={g}

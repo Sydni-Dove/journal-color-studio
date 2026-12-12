@@ -56,7 +56,8 @@
     overflow: hidden;
   }
   /* No trailing blank page. */
-  .ps-print-sheet:last-child {
+  .ps-print-sheet:last-child,
+  .ps-print-sheet--last {
     break-after: auto;
     page-break-after: auto;
   }

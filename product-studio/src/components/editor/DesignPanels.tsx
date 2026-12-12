@@ -603,6 +603,24 @@ export function SpacingPanel({ project, update }: PanelProps) {
   );
 }
 
+/**
+ * Every page title in the product at one size (Sydni, Dec 12, 2026: month titles were bigger than the week, day and
+ * page titles). Sets the month, week and page title sizes together, and the notes / lined page title follows them.
+ */
+export const PAGE_TITLE_ROLES = ["monthTitle", "weekTitle", "pageTitle"] as const;
+export function setAllPageTitles(p: ProductProject, sizePt: number): ProductProject {
+  const roleOverrides = { ...p.typography.roleOverrides };
+  for (const r of PAGE_TITLE_ROLES) roleOverrides[r] = { ...roleOverrides[r], sizePt };
+  const wt = p.layoutOptions.writingTitle;
+  return {
+    ...p,
+    typography: { ...p.typography, roleOverrides },
+    ...(wt?.sizePt !== undefined ? { layoutOptions: { ...p.layoutOptions, writingTitle: { ...wt, sizePt: undefined } } } : {}),
+  };
+}
+const titleSizeOf = (p: ProductProject, r: (typeof PAGE_TITLE_ROLES)[number]) => p.typography.roleOverrides[r]?.sizePt ?? DEFAULT_ROLES[r].sizePt;
+const titlesMatch = (p: ProductProject) => new Set(PAGE_TITLE_ROLES.map((r) => titleSizeOf(p, r))).size === 1;
+
 const GROUP_LABEL: Record<FontGroup, string> = { cover: "Cover font", headings: "Heading font", subheadings: "Label font", body: "Body font", accent: "Accent font" };
 
 export function TypographyPanel({ project, update, usage }: PanelProps) {
@@ -619,6 +637,11 @@ export function TypographyPanel({ project, update, usage }: PanelProps) {
           </select>
         </Field>
       ))}
+      <div className="field-label">Page titles</div>
+      <div className="row">
+        <NumberField label="All page titles" suffix="points" step={0.5} min={6} max={72} value={titleSizeOf(project, "pageTitle")} onChange={(v) => update((p) => setAllPageTitles(p, v))} />
+      </div>
+      <p className="hint">{titlesMatch(project) ? "Every page title (months, weeks, days, notes and the other pages) is this size." : `Your page titles are different sizes now (month ${titleSizeOf(project, "monthTitle")}, week and day ${titleSizeOf(project, "weekTitle")}, page ${titleSizeOf(project, "pageTitle")} pt). Set a size here to make them all match.`} Their font is the Heading font above.</p>
       <div className="field-label">Text sizes (points)</div>
       <div className="row">
         {usage.textRoles.map((r) => (
@@ -1243,10 +1266,18 @@ export function WritingTitlePanel({ project, update }: PanelProps) {
       <Segmented label="Style" value={o.style ?? "label"} options={[{ value: "label", label: "Small label" }, { value: "sectionHeading", label: "Section heading" }, { value: "pageTitle", label: "Page title" }]} onChange={(style) => set({ style })} />
       <Select label="Font (notes and lined pages only)" value={o.font ?? ""} options={fontOptions("Same as Style")} onChange={(font) => set({ font: font || undefined })} />
       <p className="hint">To change the font of every page title in this product (calendars, weeks, days and these pages together), use Design → Colors and fonts → Heading font, and leave this on “Same as Style”.</p>
-      <div className="row">
-        <NumberField label="Size" suffix="points" step={1} min={6} max={72} value={o.sizePt ?? styleSize} onChange={(v) => set({ sizePt: Math.max(6, Math.min(72, Math.round(v * 2) / 2)) })} />
-        {o.sizePt !== undefined && <button type="button" className="btn btn--ghost" onClick={() => set({ sizePt: undefined })}>Use the style's size</button>}
-      </div>
+      {(o.style ?? "label") === "pageTitle" ? (
+        <>
+          {/* As a page title, its size is every page title's size: one setting for the whole product. */}
+          <NumberField label="Size (all page titles)" suffix="points" step={1} min={6} max={72} value={o.sizePt ?? styleSize} onChange={(v) => update((p) => setAllPageTitles(p, Math.max(6, Math.min(72, Math.round(v * 2) / 2))))} />
+          <p className="hint">This changes every page title in the product (months, weeks, days, notes and the other pages) to the same size.</p>
+        </>
+      ) : (
+        <div className="row">
+          <NumberField label="Size" suffix="points" step={1} min={6} max={72} value={o.sizePt ?? styleSize} onChange={(v) => set({ sizePt: Math.max(6, Math.min(72, Math.round(v * 2) / 2)) })} />
+          {o.sizePt !== undefined && <button type="button" className="btn btn--ghost" onClick={() => set({ sizePt: undefined })}>Use the style's size</button>}
+        </div>
+      )}
     </Section>
   );
 }
