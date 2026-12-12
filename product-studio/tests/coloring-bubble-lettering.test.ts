@@ -43,8 +43,10 @@ describe("bubble letters to color", () => {
     expect(title.text).toBe("BRAVE");
     expect(verse.text).toBe(EXCERPT);
     expect(ref.text).toBe("JOSHUA 1:9");
-    expect(title.rect.y + title.rect.h).toBeLessThanOrEqual(verse.rect.y + 1e-6);
-    expect(verse.rect.y + verse.rect.h).toBeLessThanOrEqual(ref.rect.y + 1e-6);
+    // In order, the letters never touching (each line's letters, ~0.72 of its size, centred in its line).
+    const inkOf = (n: TextNode) => { const c = n.rect.y + ((n.fit!.sizePt * n.fit!.lineHeight) / 72) / 2, k = (n.fit!.sizePt * 0.72) / 144; return [c - k, c + k + ((n.fit!.lines.length - 1) * n.fit!.sizePt * n.fit!.lineHeight) / 72]; };
+    expect(inkOf(title)[1]).toBeLessThan(inkOf(verse)[0]);
+    expect(inkOf(verse)[1]).toBeLessThan(inkOf(ref)[0]);
     // The picture fills the top three quarters, down to the dividing line; the words are all below it.
     const art = pictureAreaOf(doc, i)!;
     const line = solved.nodes.find((n) => n.id === "cl-divider")!;
@@ -149,5 +151,25 @@ describe("bubble letters to color", () => {
       expect(issues).toEqual([]);
     }
     expect(JSON.stringify(whatsMissing(book({}, "elegant")))).not.toMatch(/\d\.\d{3,}/);
+  });
+});
+
+describe("even spacing between the lines (Sydni, Dec 12: “space isnt even between lines”)", () => {
+  it("the same blank between the title, every verse line and the reference", () => {
+    const { text } = page(book({ title: "Dance With Joy", scriptureRef: "Psalm 149:3", verseText: "Let them praise His name with dancing, and make music to Him with tambourine and harp." }));
+    const title = text("cl-title-title")!, verse = text("cl-verse-prompt")!, ref = text("cl-ref")!;
+    // Letters take ~0.72 of their size, centred in each line: the blank between neighbours, letter to letter.
+    const ink = (pt: number) => (pt * 0.72) / 72;
+    const centre = (n: TextNode) => n.rect.y + n.rect.h / 2;
+    const pitch = (verse.fit!.sizePt * verse.fit!.lineHeight) / 72;
+    const lines = verse.fit!.lines.length;
+    const firstVerse = verse.rect.y + pitch / 2, lastVerse = firstVerse + pitch * (lines - 1);
+    const gaps = [
+      firstVerse - ink(verse.fit!.sizePt) / 2 - (centre(title) + ink(title.fit!.sizePt) / 2),
+      ...(lines > 1 ? [pitch - ink(verse.fit!.sizePt)] : []),
+      centre(ref) - ink(ref.fit!.sizePt) / 2 - (lastVerse + ink(verse.fit!.sizePt) / 2),
+    ];
+    for (const g of gaps) expect(g).toBeCloseTo(gaps[0], 6);
+    expect(gaps[0]).toBeGreaterThan(0.05);
   });
 });

@@ -184,32 +184,45 @@ function solvePanel(ctx: LayoutContext, frame: ReturnType<typeof pageFrame>, w: 
   if (w.verse && verseLines.length > PANEL_MAX_VERSE_LINES) diagnostics.push({ severity: "warning", rule: "min-writing-area", componentId: "cl-verse", message: `This verse is long for bubble letters (${verseLines.length} lines at ${versePt} pt). Choose “Short excerpt” and type the part to show.` });
   if (anyWords && heights() + gaps * minGap > panelH + 1e-6) diagnostics.push({ severity: "warning", rule: "min-writing-area", componentId: "cl-panel", message: "The words need more room than the bottom quarter of the page. Use a shorter excerpt or smaller lettering." });
 
-  // Spare room: a small gap under the line, the title and verse close together, then even gaps around the reference.
-  const spare = Math.max(0, panelH - heights());
-  const topGap = Math.min(spare * 0.25, 0.12);
-  const titleToVerse = w.title && w.verse ? Math.min(0.04, spare * 0.05) : 0;
-  const rest = spare - topGap - titleToVerse;
-  const evenGap = w.ref ? rest / 2 : rest;
-  let y = panelTop + topGap;
+  // Even spacing (Sydni, Dec 12: "space isnt even between lines"): the same blank space between the line and the title,
+  // the title and the verse, every verse line, the verse and the reference, and the reference and the bottom edge.
+  // Each line's letters (about INK of its size) sit centred in its line box, so the blanks are measured letter to letter.
+  if (w.verse) verseLines = balanced(ctx, w.verse, verseW, versePt, verseLines.length);
+  const INK = 0.72;
+  const ink = (pt: number) => (pt * INK) / 72;
+  const rows: { pt: number }[] = [...(w.title ? [{ pt: titlePt }] : []), ...verseLines.map(() => ({ pt: versePt })), ...(w.ref ? [{ pt: refPt }] : [])];
+  const inkTotal = rows.reduce((t, r) => t + ink(r.pt), 0);
+  const MAX_GAP = 0.2;
+  const even = rows.length ? Math.max(0, (panelH - inkTotal) / (rows.length + 1)) : 0;
+  const gapV = Math.min(even, MAX_GAP);
+  // Room left over when the gaps are capped: shared above and below, so the block stays centred in the panel.
+  const extra = rows.length ? (panelH - inkTotal - gapV * (rows.length + 1)) / 2 : 0;
+  let inkTop = panelTop + extra + gapV;
+  const centreOf = (pt: number) => {
+    const c = inkTop + ink(pt) / 2;
+    inkTop += ink(pt) + gapV;
+    return c;
+  };
   if (w.title) {
-    const h = lh(titlePt);
+    const c = centreOf(titlePt), h = lh(titlePt);
     const tw = Math.min(body.w, widthAt(title, titlePt) + 0.1);
-    nodes.push(lettering("cl-title-title", { x: cx - tw / 2, y, w: tw, h }, title, [title], titlePt, true, PANEL_LINE));
-    y += h + titleToVerse;
+    nodes.push(lettering("cl-title-title", { x: cx - tw / 2, y: c - h / 2, w: tw, h }, title, [title], titlePt, true, PANEL_LINE));
   }
   if (w.verse) {
-    verseLines = balanced(ctx, w.verse, verseW, versePt, verseLines.length);
-    const h = lh(versePt, verseLines.length);
-    nodes.push({ ...lettering("cl-verse-prompt", { x: cx - verseW / 2, y, w: verseW, h }, w.verse, verseLines, versePt, true, PANEL_LINE), component: "Text" });
-    y += h;
+    // Verse lines one even step apart: the line height is the letters plus the gap.
+    const pitch = ink(versePt) + gapV;
+    const lineHeight = (pitch * 72) / versePt;
+    const c = centreOf(versePt);
+    for (let k = 1; k < verseLines.length; k++) centreOf(versePt);
+    const h = pitch * verseLines.length;
+    nodes.push({ ...lettering("cl-verse-prompt", { x: cx - verseW / 2, y: c - pitch / 2, w: verseW, h }, w.verse, verseLines, versePt, true, lineHeight), component: "Text" });
   }
   if (w.ref) {
-    y += evenGap;
-    const h = lh(refPt);
+    const c = centreOf(refPt), h = lh(refPt);
     // Outlined bubble letters like the title and verse (Sydni, Dec 12: "the reference scripture needs to be outline").
     const ref = w.ref.toUpperCase();
     const tw = Math.min(body.w * 0.8, widthAt(ref, refPt) + 0.1);
-    nodes.push(lettering("cl-ref", { x: cx - tw / 2, y, w: tw, h }, ref, [ref], refPt, true, PANEL_LINE));
+    nodes.push(lettering("cl-ref", { x: cx - tw / 2, y: c - h / 2, w: tw, h }, ref, [ref], refPt, true, PANEL_LINE));
   }
 
   // The picture: the top three quarters, down to the dividing line.
