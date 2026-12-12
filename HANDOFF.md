@@ -25,7 +25,7 @@ Sydni (Dec 12): "the product studio lettering should be sized and space like the
 - The picture fills the top 75% of the page body, then a full-width line (`cl-divider`); the bottom 25% is the text panel.
 - Title: one ALL-CAPS line filling ~93% of the width, capitals at most ~7.5% of the width; just under the line.
 - Verse: ~70% of the title's size, tight (line height 1.0), up to 3 balanced lines across ~90% of the width (Auto shrinks at most 8% to get 2 lines); longer verses still warn.
-- Reference: ~42% of the title's size, centred, with even gaps above it and above the bottom.
+- Reference: ~42% of the title's size, ALL CAPS, outlined like the title and verse (Sydni: "the reference scripture needs to be outline"), centred, with even gaps above it and above the bottom.
 - The hearts beside the title, the bursts beside the verse and the reference's side lines are gone (the words use the width, as on her pages). Maker-set sizes and "Move the words up" still apply. Words across the top (Devotional Spread daughter pages) are unchanged.
 - Tests: `tests/coloring-bubble-lettering.test.ts` rewritten for the panel.
 

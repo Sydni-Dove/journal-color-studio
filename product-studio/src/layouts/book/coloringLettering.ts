@@ -117,7 +117,8 @@ function burst(id: string, x: number, cy: number, dir: -1 | 1, len: number): Lay
  *   the picture fills the top three quarters, then a full-width line; the bottom quarter is the text panel.
  *   Title: one all-caps line filling about 93% of the width (cap height at most ~7.5% of the width), just under the line.
  *   Verse: centred, 2–3 tight lines across about 90% of the width, letters about 70% of the title's.
- *   Reference: one small centred line, about 42% of the title's, with even gaps above it and above the bottom edge.
+ *   Reference: one small centred all-caps line in the same outlined letters, about 42% of the title's, with even gaps
+ *   above it and above the bottom edge.
  * Nothing touches the edges; when the words need less room than the panel, the spare room is shared evenly between the gaps.
  */
 const PANEL_SHARE = 0.25;
@@ -205,8 +206,10 @@ function solvePanel(ctx: LayoutContext, frame: ReturnType<typeof pageFrame>, w: 
   if (w.ref) {
     y += evenGap;
     const h = lh(refPt);
-    const tw = Math.min(body.w * 0.8, widthAt(w.ref, refPt) + 0.1);
-    nodes.push(lettering("cl-ref", { x: cx - tw / 2, y, w: tw, h }, w.ref, [w.ref], refPt, false, PANEL_LINE));
+    // Outlined bubble letters like the title and verse (Sydni, Dec 12: "the reference scripture needs to be outline").
+    const ref = w.ref.toUpperCase();
+    const tw = Math.min(body.w * 0.8, widthAt(ref, refPt) + 0.1);
+    nodes.push(lettering("cl-ref", { x: cx - tw / 2, y, w: tw, h }, ref, [ref], refPt, true, PANEL_LINE));
   }
 
   // The picture: the top three quarters, down to the dividing line.

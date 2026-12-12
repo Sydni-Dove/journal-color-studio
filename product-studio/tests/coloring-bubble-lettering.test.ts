@@ -42,7 +42,7 @@ describe("bubble letters to color", () => {
     const title = text("cl-title-title")!, verse = text("cl-verse-prompt")!, ref = text("cl-ref")!;
     expect(title.text).toBe("BRAVE");
     expect(verse.text).toBe(EXCERPT);
-    expect(ref.text).toBe("Joshua 1:9");
+    expect(ref.text).toBe("JOSHUA 1:9");
     expect(title.rect.y + title.rect.h).toBeLessThanOrEqual(verse.rect.y + 1e-6);
     expect(verse.rect.y + verse.rect.h).toBeLessThanOrEqual(ref.rect.y + 1e-6);
     // The picture fills the top three quarters, down to the dividing line; the words are all below it.
@@ -57,9 +57,9 @@ describe("bubble letters to color", () => {
     expect(ref.fit!.sizePt / title.fit!.sizePt).toBeCloseTo(0.42, 1);
   });
 
-  it("chunky outlined letters, black outlines with white inside; no dash; no maroon or gray", () => {
+  it("chunky outlined letters (title, verse and reference), black outlines with white inside; no dash; no maroon or gray", () => {
     const { s, text, doc } = page(book({ verseUse: "excerpt", verseExcerpt: EXCERPT }));
-    for (const id of ["cl-title-title", "cl-verse-prompt"]) {
+    for (const id of ["cl-title-title", "cl-verse-prompt", "cl-ref"]) {
       const n = text(id)!;
       expect(n.outline).toBe(true);
       expect(n.family).toBe(BUBBLE_FONT);
