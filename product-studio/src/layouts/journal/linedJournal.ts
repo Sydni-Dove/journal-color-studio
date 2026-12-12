@@ -60,7 +60,8 @@ function writingPage(ctx: LayoutContext, heading: string | null): SolvedPage {
   if (t0.rule) {
     // A divider under the title, across the writing area: the writing starts below it.
     const h = frame.header, y = h.y + h.h;
-    nodes.push(rule("journal-heading-rule", frame.body.x, y, frame.body.x + frame.body.w, y, { component: "PageHeader", color: "goldInk", strokePt: 1 }));
+    // The same line as every other page's title rule (colour and weight), so notes pages match the rest of the book.
+    nodes.push(rule("journal-heading-rule", frame.body.x, y, frame.body.x + frame.body.w, y, { component: "PageHeader", color: "border", strokePt: 1 }));
   }
   // Margin-ruled paper: margin line measured from the page's INSIDE trim edge
   // so it mirrors with the gutter.

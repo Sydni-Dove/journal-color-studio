@@ -238,7 +238,7 @@ export function resolveDocument(input: ProductProject): ResolvedDocument {
     if (!settled) resolveNotes.push("Continuation pages were measured on the final page size, but the page count did not settle; check pages that continue.");
   }
 
-  return {
+  const doc: ResolvedDocument = {
     project,
     productType,
     trim,
@@ -261,6 +261,29 @@ export function resolveDocument(input: ProductProject): ResolvedDocument {
     measurerId: getLayoutMeasurer().id,
     resolveNotes,
   };
+  return withEvenHeaderBand(doc);
+}
+
+/**
+ * A header band is one depth on every page of the product: it ends where the highest-starting page's content needs
+ * it to (clearance above it). Pages whose title or first line sits lower used to get a deeper band (a calendar, a
+ * notes page). One page of each layout is measured; covers and pages with their own artwork are left out.
+ */
+function withEvenHeaderBand(doc: ResolvedDocument): ResolvedDocument {
+  const banded = (t: ResolvedDocument["decorative"]) => t.placement === "header-band" && t.style !== "none";
+  if (!banded(doc.decorative) && !banded(doc.background)) return doc;
+  let bottom = Infinity;
+  const seen = new Set<string>();
+  doc.recipe.pages.forEach((p, i) => {
+    if (p.filler || seen.has(p.layoutId)) return;
+    seen.add(p.layoutId);
+    const comp = compositionFor(doc, i);
+    if (comp.ownArtwork || !comp.content) return;
+    bottom = Math.min(bottom, comp.content.y - comp.clearanceIn);
+  });
+  if (!Number.isFinite(bottom)) return doc;
+  const even = (t: ResolvedDocument["decorative"]) => (banded(t) ? { ...t, headerBandBottomIn: Math.max(0, bottom) } : t);
+  return { ...doc, decorative: even(doc.decorative), background: even(doc.background) };
 }
 
 export function geometryFor(doc: ResolvedDocument, page: PageInstance | Pick<PageInstance, "side">, index?: number): PageGeometry {

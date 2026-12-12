@@ -537,8 +537,10 @@ export function planDecoration(g: PageGeometry, input: DecorativeTheme, colors: 
   const clr = comp.clearanceIn;
   const content = comp.content;
   const plan = (pieces: DecorPiece[], knockouts: Rect[] = [], reports: PieceReport[] = [], featherIn = 0): DecorPlan => ({ pieces, knockouts, featherIn, opacity: theme.opacity, reports });
-  // Band: top (bleed) edge → just above the content. Frame hole: content + clearance.
-  const band: Rect = { x: 0, y: 0, w: W, h: oy + (content ? Math.max(0, content.y - clr) : g.safeRect.y) };
+  // Band: top (bleed) edge → just above the content, and never deeper than the product's even band depth (so every
+  // page's band is the same height). Frame hole: content + clearance.
+  const bandEnd = content ? Math.max(0, content.y - clr) : g.safeRect.y;
+  const band: Rect = { x: 0, y: 0, w: W, h: oy + Math.min(bandEnd, theme.headerBandBottomIn ?? Infinity) };
   const frameHole = [toMedia(content ? inflate(content, clr) : g.safeRect)];
   // Footer band: just below the content to the bottom (bleed) edge. Edge strip: the OUTER side (away from the binding) up to the content.
   const below = oy + (content ? content.y + content.h + clr : g.safeRect.y + g.safeRect.h);

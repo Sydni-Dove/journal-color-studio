@@ -145,6 +145,8 @@ export type DecorationRole =
 
 export type DecorativeTheme = {
   style: DecorativeStyle;
+  /** Derived when a document is resolved (never saved): where a header band ends on every page, in inches from the trim top. */
+  headerBandBottomIn?: number;
   /** design-library asset id (marble / floral / accent styles). */
   assetId?: string;
   placement: DecorativePlacement;
