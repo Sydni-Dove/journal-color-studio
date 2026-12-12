@@ -1241,7 +1241,8 @@ export function WritingTitlePanel({ project, update }: PanelProps) {
       <Segmented label="Position" value={o.align ?? "left"} options={[{ value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }]} onChange={(align) => set({ align })} />
       <Check label="Line under the title" checked={!!o.rule} onChange={(rule) => set({ rule })} />
       <Segmented label="Style" value={o.style ?? "label"} options={[{ value: "label", label: "Small label" }, { value: "sectionHeading", label: "Section heading" }, { value: "pageTitle", label: "Page title" }]} onChange={(style) => set({ style })} />
-      <Select label="Font" value={o.font ?? ""} options={fontOptions("Same as Style")} onChange={(font) => set({ font: font || undefined })} />
+      <Select label="Font (notes and lined pages only)" value={o.font ?? ""} options={fontOptions("Same as Style")} onChange={(font) => set({ font: font || undefined })} />
+      <p className="hint">To change the font of every page title in this product (calendars, weeks, days and these pages together), use Design → Colors and fonts → Heading font, and leave this on “Same as Style”.</p>
       <div className="row">
         <NumberField label="Size" suffix="points" step={1} min={6} max={72} value={o.sizePt ?? styleSize} onChange={(v) => set({ sizePt: Math.max(6, Math.min(72, Math.round(v * 2) / 2)) })} />
         {o.sizePt !== undefined && <button type="button" className="btn btn--ghost" onClick={() => set({ sizePt: undefined })}>Use the style's size</button>}

@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { acceptDraft, commitDraft, formatNumber, type NumericRules } from "./numericDraft";
 
 /**
@@ -93,6 +93,19 @@ export function NumericInput({
   const [draft, setDraft] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "error" | "note"; text: string } | null>(null);
   const msgId = useId();
+  // A typed number takes effect a moment after typing stops (Sydni, Dec 12: a size typed in and left in the box "isn't
+  // changing"). Only a complete, valid number in range applies this way; Enter, Tab or leaving the box still commit as before.
+  const live = useRef({ value, onCommit });
+  live.current = { value, onCommit };
+  useEffect(() => {
+    if (draft === null) return;
+    const t = setTimeout(() => {
+      const r = commitDraft(draft, rules);
+      if (r.ok && !r.note && r.value !== null && r.value !== live.current.value) live.current.onCommit(r.value);
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
   const commit = (text: string) => {
     const r = commitDraft(text, rules);
     if (!r.ok) {
