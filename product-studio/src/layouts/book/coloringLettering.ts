@@ -74,13 +74,25 @@ function wrap(ctx: LayoutContext, value: string, width: number, sizePt: number):
   return lines;
 }
 
+/** The same number of lines as a greedy wrap, but as even as possible (no lone last word). */
+function balanced(ctx: LayoutContext, value: string, width: number, sizePt: number, count: number): string[] {
+  if (count <= 1) return wrap(ctx, value, width, sizePt);
+  let lo = width * 0.4, hi = width, best = wrap(ctx, value, width, sizePt);
+  for (let k = 0; k < 18; k++) {
+    const mid = (lo + hi) / 2;
+    const ls = wrap(ctx, value, mid, sizePt);
+    if (ls.length <= count) { best = ls; hi = mid; } else lo = mid;
+  }
+  return best;
+}
+
 const lineH = (pt: number, lines = 1) => (pt * LINE_HEIGHT * lines) / 72;
 
-function lettering(id: string, rect: Rect, value: string, lines: string[], sizePt: number, outline: boolean): TextNode {
+function lettering(id: string, rect: Rect, value: string, lines: string[], sizePt: number, outline: boolean, lineHeight = LINE_HEIGHT): TextNode {
   return {
     type: "text", id, component: "SectionHeader", rect, functional: true, text: value, role: "pageTitle", align: "center", vAlign: "middle", wrap: false,
     family: BUBBLE_FONT, weight: WEIGHT, color: "text", ...(outline ? { outline: true } : {}),
-    fit: { sizePt, lineHeight: LINE_HEIGHT, lines },
+    fit: { sizePt, lineHeight, lines },
   };
 }
 
@@ -100,10 +112,119 @@ function burst(id: string, x: number, cy: number, dir: -1 | 1, len: number): Lay
   });
 }
 
+/**
+ * Words under the picture (Sydni's Canva pages, Dec 12, 2026: Gracious Ballerinas "Words That Encourage"):
+ *   the picture fills the top three quarters, then a full-width line; the bottom quarter is the text panel.
+ *   Title: one all-caps line filling about 93% of the width (cap height at most ~7.5% of the width), just under the line.
+ *   Verse: centred, 2–3 tight lines across about 90% of the width, letters about 70% of the title's.
+ *   Reference: one small centred line, about 42% of the title's, with even gaps above it and above the bottom edge.
+ * Nothing touches the edges; when the words need less room than the panel, the spare room is shared evenly between the gaps.
+ */
+const PANEL_SHARE = 0.25;
+const TITLE_WIDTH = 0.93, VERSE_WIDTH = 0.9;
+const TITLE_CAP_OF_WIDTH = 0.075, CAP_EM = 0.7;
+const VERSE_OF_TITLE = 0.7, REF_OF_TITLE = 0.42;
+const PANEL_LINE = 1.0;
+const PANEL_MAX_VERSE_LINES = 3;
+
+function solvePanel(ctx: LayoutContext, frame: ReturnType<typeof pageFrame>, w: Words): SolvedPage {
+  const body = frame.body;
+  const m = getLayoutMeasurer().measure;
+  const nodes: LayoutNode[] = [...frame.nodes];
+  const diagnostics = [...frame.diagnostics];
+  const cx = body.x + body.w / 2;
+  const anyWords = !!(w.title || w.verse || w.ref);
+  const bottom = body.y + body.h - w.raiseIn;
+  const panelH = anyWords ? body.h * PANEL_SHARE : 0;
+  const panelTop = bottom - panelH;
+  const title = w.title.toUpperCase();
+  const lh = (pt: number, lines = 1) => (pt * PANEL_LINE * lines) / 72;
+  const widthAt = (text: string, pt: number) => m(text, style(ctx, pt));
+
+  // Title: as wide as ~93% of the page, its capitals no taller than ~7.5% of the width (or the maker's size).
+  const capMaxPt = Math.floor(((body.w * TITLE_CAP_OF_WIDTH) / CAP_EM) * 72);
+  let titlePt = w.titlePt ?? capMaxPt;
+  if (title) {
+    const ref = widthAt(title, 100);
+    if (w.titlePt === undefined && ref > 0) titlePt = Math.min(capMaxPt, Math.floor((body.w * TITLE_WIDTH * 100) / ref));
+    while (titlePt > 12 && widthAt(title, titlePt) > body.w * TITLE_WIDTH + 1e-9) titlePt -= 1;
+  }
+  // Verse: ~70% of the title's size, on at most three lines across ~90% of the width.
+  const verseW = body.w * VERSE_WIDTH;
+  let versePt = w.versePt ?? Math.round(titlePt * VERSE_OF_TITLE);
+  let verseLines = w.verse ? wrap(ctx, w.verse, verseW, versePt) : [];
+  while (w.verse && verseLines.length > PANEL_MAX_VERSE_LINES && versePt > MIN_VERSE_PT) {
+    versePt -= 1;
+    verseLines = wrap(ctx, w.verse, verseW, versePt);
+  }
+  // Two lines read best (as on the Canva pages): Auto gives up to 8% of the size to get there, never more (the words stay big).
+  if (w.verse && w.versePt === undefined && verseLines.length === 3) {
+    for (let pt = versePt - 1; pt >= Math.max(MIN_VERSE_PT, Math.round(versePt * 0.92)); pt--) {
+      const ls = wrap(ctx, w.verse, verseW, pt);
+      if (ls.length <= 2) { versePt = pt; verseLines = ls; break; }
+    }
+  }
+  let refPt = Math.max(10, Math.round((w.title ? titlePt : versePt / VERSE_OF_TITLE) * REF_OF_TITLE));
+
+  // Everything must fit the panel with small gaps; Auto sizes shrink together when it doesn't.
+  const minGap = 0.06;
+  const heights = () => (w.title ? lh(titlePt) : 0) + (w.verse ? lh(versePt, verseLines.length) : 0) + (w.ref ? lh(refPt) : 0);
+  const gaps = 1 + (w.ref ? 2 : 1);
+  let guard = 0;
+  while (anyWords && heights() + gaps * minGap > panelH && guard++ < 200) {
+    if (w.titlePt === undefined && titlePt > 24) titlePt -= 1;
+    if (w.versePt === undefined && versePt > MIN_VERSE_PT) {
+      versePt = Math.min(versePt, Math.round(titlePt * VERSE_OF_TITLE));
+      verseLines = w.verse ? wrap(ctx, w.verse, verseW, versePt) : [];
+    }
+    refPt = Math.max(10, Math.round(titlePt * REF_OF_TITLE));
+    if ((w.titlePt !== undefined || titlePt <= 24) && (w.versePt !== undefined || versePt <= MIN_VERSE_PT)) break;
+  }
+  if (w.verse && verseLines.length > PANEL_MAX_VERSE_LINES) diagnostics.push({ severity: "warning", rule: "min-writing-area", componentId: "cl-verse", message: `This verse is long for bubble letters (${verseLines.length} lines at ${versePt} pt). Choose “Short excerpt” and type the part to show.` });
+  if (anyWords && heights() + gaps * minGap > panelH + 1e-6) diagnostics.push({ severity: "warning", rule: "min-writing-area", componentId: "cl-panel", message: "The words need more room than the bottom quarter of the page. Use a shorter excerpt or smaller lettering." });
+
+  // Spare room: a small gap under the line, the title and verse close together, then even gaps around the reference.
+  const spare = Math.max(0, panelH - heights());
+  const topGap = Math.min(spare * 0.25, 0.12);
+  const titleToVerse = w.title && w.verse ? Math.min(0.04, spare * 0.05) : 0;
+  const rest = spare - topGap - titleToVerse;
+  const evenGap = w.ref ? rest / 2 : rest;
+  let y = panelTop + topGap;
+  if (w.title) {
+    const h = lh(titlePt);
+    const tw = Math.min(body.w, widthAt(title, titlePt) + 0.1);
+    nodes.push(lettering("cl-title-title", { x: cx - tw / 2, y, w: tw, h }, title, [title], titlePt, true, PANEL_LINE));
+    y += h + titleToVerse;
+  }
+  if (w.verse) {
+    verseLines = balanced(ctx, w.verse, verseW, versePt, verseLines.length);
+    const h = lh(versePt, verseLines.length);
+    nodes.push({ ...lettering("cl-verse-prompt", { x: cx - verseW / 2, y, w: verseW, h }, w.verse, verseLines, versePt, true, PANEL_LINE), component: "Text" });
+    y += h;
+  }
+  if (w.ref) {
+    y += evenGap;
+    const h = lh(refPt);
+    const tw = Math.min(body.w * 0.8, widthAt(w.ref, refPt) + 0.1);
+    nodes.push(lettering("cl-ref", { x: cx - tw / 2, y, w: tw, h }, w.ref, [w.ref], refPt, false, PANEL_LINE));
+  }
+
+  // The picture: the top three quarters, down to the dividing line.
+  const art: Rect = { x: body.x, y: body.y, w: body.w, h: Math.max(0, (anyWords ? panelTop : bottom) - body.y) };
+  if (anyWords) nodes.push({ ...rule("cl-divider", body.x, panelTop, body.x + body.w, panelTop, { strokePt: STROKE_PT, color: "text", component: "Divider" }), functional: false });
+  nodes.unshift(group("cl-art", "Section", art));
+  const metrics: LayoutMetric[] = [
+    { label: "Picture area height", value: +art.h.toFixed(3), unit: "in", provenance: { geometryClass: "user-design", basis: "page body above the dividing line" } },
+  ];
+  return { nodes, diagnostics, metrics, regions: { mainContent: body, writingArea: art } };
+}
+
 export function solveColoringLettering(ctx: LayoutContext): SolvedPage {
   const frame = pageFrame(ctx, 0, { headerH: 0, headerRule: false });
   const body = frame.body;
   const w = wordsOf(ctx);
+  // Words under the picture: the Canva-matched panel. Words across the top (a Devotional Spread's daughter page) keep their layout.
+  if (!w.top) return solvePanel(ctx, frame, w);
   const m = getLayoutMeasurer().measure;
   const nodes: LayoutNode[] = [...frame.nodes];
   const diagnostics = [...frame.diagnostics];

@@ -1,6 +1,6 @@
 /**
  * Bubble letters to color (Brave Ballerinas sample): title, verse and reference at the bottom under the picture, in
- * chunky outlined letters with hearts and bursts, black outlines only; full verse or a short KJV excerpt; the
+ * chunky outlined letters (sized and spaced like Sydni's Canva pages, Dec 12, 2026), black outlines only; full verse or a short KJV excerpt; the
  * elegant style stays as it was.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,23 +37,24 @@ const page = (b: ColoringBook) => {
 };
 
 describe("bubble letters to color", () => {
-  it("title, then verse, then reference, all at the bottom under the picture", () => {
-    const { doc, i, text } = page(book({ verseUse: "excerpt", verseExcerpt: EXCERPT }));
+  it("title, then verse, then reference, in the bottom quarter under a full-width line (as on Sydni's Canva pages)", () => {
+    const { doc, i, s: solved, text } = page(book({ verseUse: "excerpt", verseExcerpt: EXCERPT }));
     const title = text("cl-title-title")!, verse = text("cl-verse-prompt")!, ref = text("cl-ref")!;
-    expect(title.text).toBe("Brave");
+    expect(title.text).toBe("BRAVE");
     expect(verse.text).toBe(EXCERPT);
     expect(ref.text).toBe("Joshua 1:9");
     expect(title.rect.y + title.rect.h).toBeLessThanOrEqual(verse.rect.y + 1e-6);
     expect(verse.rect.y + verse.rect.h).toBeLessThanOrEqual(ref.rect.y + 1e-6);
-    // The picture runs down to the lettering and tucks slightly behind the title, no big gap.
+    // The picture fills the top three quarters, down to the dividing line; the words are all below it.
     const art = pictureAreaOf(doc, i)!;
-    expect(art.y + art.h).toBeGreaterThan(title.rect.y);
-    expect(art.y + art.h - title.rect.y).toBeLessThan(0.3);
-    // Very large title, smaller verse, smaller reference.
-    expect(title.fit!.sizePt).toBeGreaterThan(verse.fit!.sizePt);
-    expect(verse.fit!.sizePt).toBeGreaterThan(ref.fit!.sizePt);
-    expect(verse.fit!.lines.length).toBeGreaterThanOrEqual(2);
-    expect(verse.fit!.lines.length).toBeLessThanOrEqual(4);
+    const line = solved.nodes.find((n) => n.id === "cl-divider")!;
+    expect(line.type === "rule" && line.y1).toBeCloseTo(art.y + art.h, 6);
+    expect(art.h / (art.h + (11 - 0.25 - (art.y + art.h)))).toBeCloseTo(0.75, 2);
+    expect(title.rect.y).toBeGreaterThan(art.y + art.h);
+    // Big title, verse about 70% of it, reference about 42%.
+    expect(verse.fit!.sizePt / title.fit!.sizePt).toBeGreaterThan(0.55);
+    expect(verse.fit!.sizePt / title.fit!.sizePt).toBeLessThanOrEqual(0.71);
+    expect(ref.fit!.sizePt / title.fit!.sizePt).toBeCloseTo(0.42, 1);
   });
 
   it("chunky outlined letters, black outlines with white inside; no dash; no maroon or gray", () => {
@@ -71,19 +72,19 @@ describe("bubble letters to color", () => {
     expect(doc.colors.primary).toBe("#000000");
   });
 
-  it("an outlined heart each side of the title, hearts at the ends of the reference lines, bursts beside the verse", () => {
-    const { s, text } = page(book({ verseUse: "excerpt", verseExcerpt: EXCERPT }));
-    const hearts = s.nodes.filter((n) => (n as TextNode).glyph === "heart");
-    expect(hearts.map((h) => h.id).sort()).toEqual(["cl-ref-heart-l", "cl-ref-heart-r", "cl-title-heart-l", "cl-title-heart-r"]);
-    const html = renderToStaticMarkup(createElement(TextBlock, { node: hearts[0] as TextNode, typography: page(book()).doc.typography }));
-    expect(html).toMatch(/fill="#ffffff" stroke="#000000"/);
+  it("no hearts or bursts beside the words: the title and verse use the width (Canva pages, Dec 12, 2026)", () => {
+    const { s: solved, text } = page(book({ title: "Words That Encourage", scriptureRef: "Proverbs 31:26", verseText: "She openeth her mouth with wisdom; and in her tongue is the law of kindness." }));
+    expect(solved.nodes.some((n) => (n as TextNode).glyph === "heart" || n.id.startsWith("cl-burst"))).toBe(false);
+    const body = 8.5 - 0.75; // page width less the side margins
     const title = text("cl-title-title")!;
-    const th = hearts.filter((h) => h.id.startsWith("cl-title"));
-    expect(th[0].rect.x + th[0].rect.w).toBeLessThanOrEqual(title.rect.x);
-    expect(th[1].rect.x).toBeGreaterThanOrEqual(title.rect.x + title.rect.w);
-    expect(s.nodes.filter((n) => n.id.startsWith("cl-burst-l")).length).toBe(3);
-    expect(s.nodes.filter((n) => n.id.startsWith("cl-burst-r")).length).toBe(3);
-    expect(s.nodes.filter((n) => /^cl-ref-line-[lr]$/.test(n.id)).length).toBe(2);
+    expect(title.text).toBe("WORDS THAT ENCOURAGE");
+    expect(title.rect.w / body).toBeGreaterThan(0.85);
+    expect(title.rect.w / body).toBeLessThanOrEqual(0.95);
+    const verse = text("cl-verse-prompt")!;
+    expect(verse.fit!.lines.length).toBeLessThanOrEqual(3);
+    // Balanced lines: no lone last word.
+    const ls = verse.fit!.lines;
+    expect(ls[ls.length - 1].split(" ").length).toBeGreaterThan(1);
   });
 
   it("the full verse fits on up to four lines; a short excerpt is the verse's own words", () => {
@@ -116,21 +117,15 @@ describe("bubble letters to color", () => {
     expect(b.brief.scenes[0].verseExcerpt).toBe(EXCERPT);
   });
 
-  it("Auto (the default) makes the lettering big: about the bottom quarter of the page", () => {
+  it("Auto (the default): a short title is capped at capitals ~7.5% of the width; everything fits the bottom quarter", () => {
     const psalm = { title: "Brave", scriptureRef: "Psalm 56:3", verseText: "What time I am afraid, I will trust in thee." };
-    const { doc, i, text } = page(book(psalm));
-    const title = text("cl-title-title")!, verse = text("cl-verse-prompt")!;
-    expect(title.fit!.sizePt).toBeGreaterThanOrEqual(64);
-    expect(verse.fit!.sizePt).toBeGreaterThanOrEqual(34);
+    const { text } = page(book(psalm));
+    const title = text("cl-title-title")!, verse = text("cl-verse-prompt")!, ref = text("cl-ref")!;
+    const body = 8.5 - 0.75;
+    expect((title.fit!.sizePt * 0.7) / 72 / body).toBeLessThanOrEqual(0.0751);
+    expect(title.fit!.sizePt).toBeGreaterThanOrEqual(55);
     expect(title.fit!.sizePt).toBeGreaterThan(verse.fit!.sizePt);
-    const g = doc.recipe.pages[i];
-    void g;
-    const share = (11 - 0.25 - title.rect.y) / (11 - 0.5);
-    expect(share).toBeGreaterThan(0.2);
-    expect(share).toBeLessThan(0.36);
-    // A long title wraps onto two lines rather than shrinking below the verse.
-    const long = page(book({ ...psalm, title: "The Brave First Step" })).text("cl-title-title")!;
-    expect(long.fit!.sizePt).toBeGreaterThan(page(book({ ...psalm, title: "The Brave First Step" })).text("cl-verse-prompt")!.fit!.sizePt);
+    expect(ref.rect.y + ref.rect.h).toBeLessThanOrEqual(11 - 0.25 + 1e-6);
   });
 
   it("the title size and the verse size can be set; they stay as set unless the page is too narrow", () => {
@@ -139,12 +134,11 @@ describe("bubble letters to color", () => {
     expect(set.text("cl-verse-prompt")!.fit!.sizePt).toBe(24);
   });
 
-  it("“Move the words up” lifts the lettering toward the picture, and a fitted picture sits right against the words", () => {
+  it("“Move the words up” lifts the whole panel (line and words) toward the picture", () => {
     const low = page(book()), high = page(book({}, "bubble", "KJV", { bubbleRaiseIn: 1 }));
     expect(low.text("cl-ref")!.rect.y - high.text("cl-ref")!.rect.y).toBeCloseTo(1, 5);
-    // The picture area ends just under the top of the title either way.
     const art = pictureAreaOf(high.doc, high.i)!;
-    expect(art.y + art.h - high.text("cl-title-title")!.rect.y).toBeCloseTo(0.18, 5);
+    expect(art.y + art.h).toBeLessThan(high.text("cl-title-title")!.rect.y);
     const withArt = assembleInterior(book({ illustrationId: "a".repeat(64), illustrationW: 1800, illustrationH: 1800 }));
     expect(withArt.artwork!.placements[0]).toMatchObject({ extent: "region", crop: { y: 1 } });
   });
