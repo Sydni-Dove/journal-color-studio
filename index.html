@@ -419,6 +419,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
               <option value="warring">Warring Woman Journal</option>
               <option value="mwg">Meetings with God</option>
               <option value="jg">Jesus Girl Prophetic Journal</option>
+              <option value="music">Music Journal (worship team)</option>
             </select>
           </div>
           <div class="pager">
@@ -1220,6 +1221,13 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
       { name: 'Ocean Mist', stone: '#6E8FA6', vein: '#3E6FA8', highlight: '#DCEAF2', plate: '#5B86B5', frame: '#F1F5F7', trim: '#B49A6E', title: '#1E2730', paper: '#FFFFFF', line: '#1E2730', accent: '#9FD0C9' },
       { name: 'Sage Garden', stone: '#7F9581', vein: '#5E8A6B', highlight: '#E6EFE2', plate: '#6E9A7A', frame: '#F4F2EA', trim: '#B49A6E', title: '#232A24', paper: '#FFFFFF', line: '#232A24', accent: '#E3B58A' },
     ].map((p) => ({ ...p, journal: 'jg' })),
+    // Music Journal (worship team song journal). stone = the filled bars (header, column headings, Symbol Key), frame =
+    // their outline, trim = thin gold accents + labels on the bars, title = text, line = writing lines.
+    // Print-friendly: white bars with black outlines and text, gold only as thin accents (no solid or heavy fills).
+    music: [
+      { name: 'Black + Gold', stone: '#141210', vein: '#C9A05A', highlight: '#EFE6D6', plate: '#141210', frame: '#141210', trim: '#C9A05A', title: '#1B1717', paper: '#FFFFFF', line: '#B9B1A6', accent: '#C9A05A' },
+      { name: 'Print-friendly (white, black, thin gold)', stone: '#FFFFFF', vein: '#C9A05A', highlight: '#FFFFFF', plate: '#FFFFFF', frame: '#1B1717', trim: '#C9A05A', title: '#1B1717', paper: '#FFFFFF', line: '#9E968C', accent: '#C9A05A' },
+    ].map((p) => ({ ...p, journal: 'music' })),
   };
   // Quick color-family presets, offered on every journal. Each is just its four colors; the studio's existing roles are
   // filled from them by one generic rule (by lightness/vividness, never per design): darkest → main (stone/plate/frame),
@@ -1415,7 +1423,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     if (!['cover', 'original', 'palette'].includes(state.floralArt)) state.floralArt = 'cover';
     if (!['original', 'palette'].includes(state.prayerArt)) state.prayerArt = 'original';
     if (!state.looks || typeof state.looks !== 'object') state.looks = {};
-    if (!['dream', 'prayer', 'warrior', 'warring', 'mwg', 'jg'].includes(state.journal)) state.journal = 'dream';
+    if (!['dream', 'prayer', 'warrior', 'warring', 'mwg', 'jg', 'music'].includes(state.journal)) state.journal = 'dream';
     if (!state.titlePos || typeof state.titlePos !== 'object') state.titlePos = { x: 0, y: 0 };
     // Jesus Girl's own plate used to be "None" + a Design-elements switch; it is now the plate choice "As designed".
     if (!state.jgPlateV) {
@@ -2379,6 +2387,23 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
       ['dateLabel', 'recurringLabel', 'Date label (every Word page)', 'Date:', ['jgWord']],
       ['wordPrompts', 'sectionSubtitle', 'Sidebar prompts (capitals = headings, ☐ = checkboxes)', JG_PROMPTS, ['jgWord']],
     ]),
+    // Labels only: the journal is blank (no lyrics anywhere: songs are copyrighted).
+    music: slotRows([
+      ['songTitleLabel', 'fieldLabel', 'Song title label', 'Song Title', ['musSong', 'musNotes']],
+      ['keyLabel', 'fieldLabel', 'Key label', 'Key', ['musSong']],
+      ['bpmLabel', 'fieldLabel', 'BPM label', 'BPM', ['musSong']],
+      ['timeLabel', 'fieldLabel', 'Time signature label', 'Time Sig.', ['musSong']],
+      ['artistLabel', 'fieldLabel', 'Artist / writer label', 'Artist / Writer', ['musSong']],
+      ['dateLabel', 'fieldLabel', 'Date label', 'Date', ['musSong', 'musNotes']],
+      ['stagesLabel', 'fieldLabel', 'Tick boxes (separate with commas)', 'Practice, Rehearsal, Live', ['musSong']],
+      ['cueHeading', 'columnHeading', 'Cue column heading', 'Cue', ['musSong']],
+      ['lyricsHeading', 'columnHeading', 'Middle column heading', 'Lyrics + Annotations', ['musSong']],
+      ['partsHeading', 'columnHeading', 'Right column heading', 'Arrangement + Parts', ['musSong']],
+      ['cueLabels', 'fieldLabel', 'Part labels for the cue column (separate with commas)', 'Lead, All, S, A, T, Unison', ['musSong']],
+      ['keyHeading', 'columnHeading', 'Symbol key heading', 'Symbol Key', ['musSong']],
+      ['mySymbolsHeading', 'columnHeading', 'My symbols heading', 'My Symbols', ['musSong']],
+      ['notesSections', 'sectionHeading', 'Song notes sections (one per line)', 'Song Details\nArrangement\nStarting Cues + Transitions\nWhat Changed Live\nNext Time', ['musNotes']],
+    ]),
   };
   const textSlot = (j, id) => (TEXT_SLOTS[j] || []).find((x) => x.id === id);
   // The wording shown for a slot: the person's own text when they've typed one (even empty), else the original.
@@ -3104,6 +3129,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     pwLined: [['recurringLabels', 'Date label', 'head']],
     mwgBelongs: [['fieldLabels', 'Belongs to / Date labels', 'body']],
     mwgNotes: [['pageTitle', 'Page title', 'head']],
+    musSong: [['fieldLabels', 'Header labels', 'body'], ['columnHeadings', 'Column + key headings', 'head'], ['sidebarText', 'Symbol key text', 'body']],
+    musNotes: [['fieldLabels', 'Header labels', 'body'], ['columnHeadings', 'Section headings', 'head']],
     mwgFlow: [['pageTitle', 'Page title', 'head'], ['sidebarHeading', 'Prompt headings', 'head'], ['sidebarText', 'Prompt text', 'body']],
     mwgAct: [['pageTitle', 'Page title', 'head'], ['sidebarHeading', 'Prompt headings', 'head'], ['sidebarText', 'Prompt text', 'body']],
     mwgQuestions: [['pageTitle', 'Page title', 'head'], ['sidebarHeading', 'Sidebar heading', 'head']],
@@ -4300,7 +4327,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   // PR_TITLE_BOX: each design's title content (lettering + subtitle + rule) at its original spot, Canva px. Meetings with
   // God's title is typed, so its width is measured from the words actually set (mwgTitleBox).
   const PR_TITLE_BOX = { prayer: [145.67, 422.67, 574, 227.63], warrior: [169.67, 132, 463.33, 191.79], warring: [306.67, 375.33, 447.67, 173.33],
-    mwg: [148, 326.4, 520, 239], jg: [190.9, 234.8, 434.2, 416.4] };
+    mwg: [148, 326.4, 520, 239], jg: [190.9, 234.8, 434.2, 416.4],
+    music: [148, 326.4, 520, 239] };      // no Music Journal cover yet: a centred box keeps the title controls valid
   const titleOff = (s) => ({ x: +s.titlePos?.x || 0, y: +s.titlePos?.y || 0 });
   // How far the group may move: its plate-padded box stays inside the cover's safe area (Canva px).
   const TITLE_SAFE = [30, 30, 786, 1026], TITLE_HANDLE_PAD = 46;
@@ -4814,6 +4842,113 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     drawPr(ctx, W, H, s, [['dove-expressions-logo', 280.45, 939.7, 255.1, 34.7, 0, 0, -63.1, 255.1, 162.1]]);
   }
 
+  // --- Music Journal (worship team song journal) ---
+  // One song spread, blank (no lyrics: songs are copyrighted). Lines every 30 px (5/16 in) for handwriting.
+  // Bars take the palette's stone (black, or white with a black outline in the print-friendly palette); gold stays thin.
+  const MUS = { l: 48, r: 768, pitch: 30 };
+  const musList = (s, id) => T(s, id).split(/\s*,\s*|\n/).map((x) => x.trim()).filter(Boolean);
+  function musBar(ctx, W, H, s, [l, t, w, h], label, { size = 14.5, align = 'left', id = null } = {}) {
+    const p = s.palette;
+    prRect(ctx, W, H, [l, t, w, h], p.stone, { stroke: p.frame, strokeW: 1.2 });
+    prLine(ctx, W, H, l, t + h + 2.5, l + w, t + h + 2.5, p.trim, 1.2);
+    if (!label) return;
+    withRole(ctx, s, 'columnHeadings', () => prText(ctx, W, H, s, label.toUpperCase(), { l: l + 10, t: t + (h - size) / 2 - 1, w: w - 20, size, weight: 700, align, family: 'head', color: inkOnFill(s, p.stone, p.trim), onBox: true, maxW: w - 20, id }));
+  }
+  // A labelled write-in: the label small above, a line along the cell's foot.
+  function musField(ctx, W, H, s, [l, t, w, h], label, ink, lineColor, id) {
+    withRole(ctx, s, 'fieldLabels', () => prText(ctx, W, H, s, label.toUpperCase(), { l, t, w, size: 11.5, weight: 700, align: 'left', color: ink, onBox: true, maxW: w, id }));
+    prLine(ctx, W, H, l, t + h, l + w, t + h, lineColor, 1);
+  }
+  function musLines(ctx, W, H, s, l, w, y0, y1) {
+    for (let y = y0; y <= y1 + .01; y += MUS.pitch) prLine(ctx, W, H, l, y, l + w, y, s.palette.line, 1, .9);
+  }
+  // The header: Song Title + Date, then Key, BPM, Time Sig., Artist / Writer, then the Practice / Rehearsal / Live boxes.
+  function musHeader(ctx, W, H, s, top, full) {
+    const p = s.palette, h = full ? 142 : 72, box = [MUS.l, top, MUS.r - MUS.l, h];
+    prRect(ctx, W, H, box, p.stone, { stroke: p.frame, strokeW: 1.2 });
+    prLine(ctx, W, H, MUS.l, top + h + 2.5, MUS.r, top + h + 2.5, p.trim, 1.2);
+    const ink = inkOnFill(s, p.stone, p.trim), line = inkOnFill(s, p.stone, p.trim);
+    musField(ctx, W, H, s, [62, top + 12, 490, 40], T(s, 'songTitleLabel'), ink, line, 'songTitleLabel');
+    musField(ctx, W, H, s, [574, top + 12, 180, 40], T(s, 'dateLabel'), ink, line, 'dateLabel');
+    if (!full) return;
+    const row = top + 62;
+    musField(ctx, W, H, s, [62, row, 120, 40], T(s, 'keyLabel'), ink, line, 'keyLabel');
+    musField(ctx, W, H, s, [196, row, 110, 40], T(s, 'bpmLabel'), ink, line, 'bpmLabel');
+    musField(ctx, W, H, s, [320, row, 130, 40], T(s, 'timeLabel'), ink, line, 'timeLabel');
+    musField(ctx, W, H, s, [464, row, 290, 40], T(s, 'artistLabel'), ink, line, 'artistLabel');
+    // Tick boxes, from the left.
+    let x = 62; const y = top + 114;
+    withRole(ctx, s, 'fieldLabels', () => musList(s, 'stagesLabel').forEach((lab) => {
+      prRect(ctx, W, H, [x, y, 13, 13], null, { stroke: ink, strokeW: 1.2 });
+      prText(ctx, W, H, s, lab.toUpperCase(), { l: x + 20, t: y, w: 120, size: 11.5, weight: 700, align: 'left', color: ink, onBox: true, maxW: 120, id: 'stagesLabel' });
+      x += 34 + Math.min(120, lab.length * 9.5);
+    }));
+  }
+  // Symbol Key marks, drawn (not font glyphs) so they print the same everywhere. (cx, cy): the mark's centre.
+  function musMark(ctx, W, H, s, kind, cx, cy, ink) {
+    const L = (a, b, c, d) => prLine(ctx, W, H, a, b, c, d, ink, 1.8);
+    const { k, ox, oy } = prFit(W, H), dot = (x, y, r = 1.9) => { ctx.save(); ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(ox + x * k, oy + y * k, r * k, 0, Math.PI * 2); ctx.fill(); ctx.restore(); };
+    if (kind === 'higher') { L(cx, cy + 9, cx, cy - 9); L(cx, cy - 9, cx - 6, cy - 3); L(cx, cy - 9, cx + 6, cy - 3); }
+    else if (kind === 'lower') { L(cx, cy - 9, cx, cy + 9); L(cx, cy + 9, cx - 6, cy + 3); L(cx, cy + 9, cx + 6, cy + 3); }
+    else if (kind === 'next') { L(cx - 10, cy, cx + 10, cy); L(cx + 10, cy, cx + 4, cy - 6); L(cx + 10, cy, cx + 4, cy + 6); }
+    else if (kind === 'hold') {
+      ctx.save(); ctx.strokeStyle = ink; ctx.lineWidth = 1.8 * k; ctx.beginPath(); ctx.arc(ox + cx * k, oy + (cy + 6) * k, 10 * k, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); ctx.restore();
+      dot(cx, cy + 3);
+    } else if (kind === 'repeat') {
+      prRect(ctx, W, H, [cx - 13, cy - 9, 2.6, 18], ink); L(cx - 8, cy - 9, cx - 8, cy + 9); dot(cx - 4, cy - 3.5, 1.6); dot(cx - 4, cy + 3.5, 1.6);
+      dot(cx + 4, cy - 3.5, 1.6); dot(cx + 4, cy + 3.5, 1.6); L(cx + 8, cy - 9, cx + 8, cy + 9); prRect(ctx, W, H, [cx + 10.4, cy - 9, 2.6, 18], ink);
+    } else if (kind === 'count') { prText(ctx, W, H, s, 'x2 x3', { l: cx - 16, t: cy - 8, w: 32, size: 13, weight: 700, align: 'center', color: ink, onBox: true, maxW: 32 }); }
+    else if (kind === 'build') { L(cx - 12, cy, cx + 12, cy - 7); L(cx - 12, cy, cx + 12, cy + 7); }
+    else if (kind === 'soften') { L(cx - 12, cy - 7, cx + 12, cy); L(cx - 12, cy + 7, cx + 12, cy); }
+  }
+  const MUS_SYMBOLS = [['higher', 'Higher'], ['lower', 'Lower'], ['next', 'Next'], ['hold', 'Hold'], ['repeat', 'Repeat section'], ['count', 'Repeat count'], ['build', 'Build'], ['soften', 'Soften']];
+  function musSong(ctx, W, H, s) {
+    const p = s.palette; ctx.fillStyle = p.paper; ctx.fillRect(0, 0, W, H);
+    musHeader(ctx, W, H, s, 32, true);
+    // Columns: cue (part labels) | lyrics + annotations | arrangement + parts.
+    const cols = [[MUS.l, 74, 'cueHeading'], [MUS.l + 74, 398, 'lyricsHeading'], [MUS.l + 472, MUS.r - MUS.l - 472, 'partsHeading']];
+    const top = 192, barH = 28, first = top + barH + MUS.pitch, last = 806;
+    cols.forEach(([l, w, id]) => musBar(ctx, W, H, s, [l, top, w, barH], T(s, id), { size: id === 'cueHeading' ? 12.5 : 14, align: id === 'cueHeading' ? 'center' : 'left', id }));
+    for (const [l, w] of cols) musLines(ctx, W, H, s, l + (l === MUS.l ? 4 : 8), w - (l === MUS.l ? 8 : 16), first, last);
+    for (const x of [MUS.l + 74, MUS.l + 472]) prLine(ctx, W, H, x, top + barH, x, last + 8, p.frame, 1, .7);
+    // Symbol Key (with the part labels) and My Symbols.
+    const ky = 832, ink = bodyInk(s, p.title);
+    musBar(ctx, W, H, s, [MUS.l, ky, 420, 26], T(s, 'keyHeading'), { size: 13.5, id: 'keyHeading' });
+    musBar(ctx, W, H, s, [MUS.l + 432, ky, MUS.r - MUS.l - 432, 26], T(s, 'mySymbolsHeading'), { size: 13.5, id: 'mySymbolsHeading' });
+    withRole(ctx, s, 'sidebarText', () => {
+      MUS_SYMBOLS.forEach(([kind, label], i) => {
+        const col = i % 2, row = Math.floor(i / 2), x = MUS.l + 8 + col * 208, y = ky + 48 + row * 30;
+        musMark(ctx, W, H, s, kind, x + 16, y, ink);
+        prText(ctx, W, H, s, label, { l: x + 40, t: y - 8, w: 160, size: 14, align: 'left', color: ink, maxW: 160 });
+      });
+      prText(ctx, W, H, s, `Parts: ${musList(s, 'cueLabels').join(' · ')}`, { l: MUS.l + 8, t: ky + 162, w: 410, size: 12.5, italic: true, align: 'left', color: ink, maxW: 410, id: 'cueLabels' });
+    });
+    for (let i = 0; i < 5; i++) {
+      const y = ky + 34 + i * 30;
+      prRect(ctx, W, H, [MUS.l + 438, y + 2, 28, 22], null, { stroke: p.frame, strokeW: 1 });
+      prLine(ctx, W, H, MUS.l + 476, y + 24, MUS.r - 6, y + 24, p.line, 1, .9);
+    }
+  }
+  function musNotes(ctx, W, H, s) {
+    const p = s.palette; ctx.fillStyle = p.paper; ctx.fillRect(0, 0, W, H);
+    musHeader(ctx, W, H, s, 32, false);
+    // Sections share the page: each gets a heading bar and its share of the writing lines (handwriting spacing).
+    const names = T(s, 'notesSections').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 8);
+    if (!names.length) return;
+    const weights = names.length === 5 ? [4, 6, 5, 5, 4] : names.map(() => 1);
+    const top = 128, bottom = 1022, barH = 26, gap = 14;
+    const lines = Math.floor((bottom - top - names.length * (barH + gap)) / MUS.pitch), wsum = weights.reduce((a, b) => a + b, 0);
+    const counts = weights.map((w) => Math.max(2, Math.floor(lines * w / wsum)));
+    for (let left = lines - counts.reduce((a, b) => a + b, 0), i = 0; left > 0; left--, i = (i + 1) % counts.length) counts[i]++;
+    let y = top;
+    names.forEach((name, i) => {
+      musBar(ctx, W, H, s, [MUS.l, y, MUS.r - MUS.l, barH], name, { size: 13.5, id: 'notesSections' });
+      const first = y + barH + MUS.pitch, last = first + (counts[i] - 1) * MUS.pitch;
+      musLines(ctx, W, H, s, MUS.l + 4, MUS.r - MUS.l - 8, first, last);
+      y = last + gap;
+    });
+  }
+
   // --- Jesus Girl Prophetic Journal ---
   // Cover: the elements file's page-78 layers, scaled from its 755 × 978 artboard to the full page (marble to the bleed),
   // with the plate, lettering and divider centred (they sat 0.3–0.5 in right of centre).
@@ -4962,7 +5097,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   Object.assign(TEMPLATES, {
     pinkSug1: (ctx, W, H, s) => pinkSuggestions(ctx, W, H, s, PRAYER_TIPS.slice(0, 3), null),
     pinkSug2: (ctx, W, H, s) => pinkSuggestions(ctx, W, H, s, PRAYER_TIPS.slice(3), ['Four', 'Five', 'Six']),
-    pinkLetter, pwBelongs, pwGuide,
+    pinkLetter, pwBelongs, pwGuide, musSong, musNotes,
     pwLinedL: (ctx, W, H, s) => pwLined(ctx, W, H, s, 'L'),
     pwLinedR: (ctx, W, H, s) => pwLined(ctx, W, H, s, 'R'),
   });
@@ -4993,6 +5128,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     mwgAct: 'Notes + Act Immediately', mwgQuestions: 'Questions + tasks',
     jgLogo: 'Dove Expressions', jgWelcome: 'Welcome', jgRev1: 'The Revelation Process', jgRev2: 'Apply + How God speaks', jgSpeak: 'Conversational journaling',
     jgWord: 'Word page', jgLined: 'Lined page',
+    musSong: 'Song page (left)', musNotes: 'Song notes (right)',
   };
 
   // A journal is its front pages plus a cycle that repeats to fill the interior.
@@ -5010,10 +5146,14 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     // Page order as in Canva; each meeting is Flow → Act → Questions → Notes. Sidebars follow the binding (see mx).
     mwg: { name: 'Meetings with God', palette: 'Meetings with God', front: ['mwgLogo', 'mwgBelongs', 'mwgNotes', 'mwgReview'], cycle: ['mwgFlow', 'mwgAct', 'mwgQuestions', 'mwgNotes'] },
     jg: { name: 'Jesus Girl Prophetic Journal', palette: 'Jesus Girl', front: ['jgLogo', 'jgWelcome', 'jgRev1', 'jgRev2', 'jgSpeak'], cycle: ['jgWord', 'jgLined'] },
+    // First build (Dec 2026): one song spread only (Song page on the left, Song Notes on the right). Covers and the leader
+    // pages (Set List / Service Flow, After-Service Reflection) come later.
+    music: { name: 'Music Journal', palette: 'Black + Gold', spreadOnly: true, front: [], cycle: ['musSong', 'musNotes'] },
   };
 
   function pageList(s) {
     const j = JOURNALS[s.journal] || JOURNALS.dream, list = [];
+    if (j.spreadOnly) return [...j.cycle];
     if (s.includeCover === 'yes') list.push('cover');
     const interior = [...j.front];
     for (let i = 0; interior.length < s.pageCount; i++) interior.push(j.cycle[i % j.cycle.length]);
@@ -5025,6 +5165,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   // Every distinct page type in reading order, for the page strip.
   function pageTypes(s) {
     const j = JOURNALS[s.journal] || JOURNALS.dream;
+    if (j.spreadOnly) return [...j.cycle];
     return [...new Set(['cover', ...j.front, ...j.cycle, 'back'])];
   }
 
@@ -5651,9 +5792,11 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     jg: [['stone', 'Page color', 'Purple pages + prompt sidebar'], ['vein', 'Violet paint', 'Cover + back clouds'], ['accent', 'Peach paint', 'Cover + back clouds'],
       ['plate', 'Title lettering', 'JESUS GIRL, WORD underline, top line'], ['trim', 'Gold details', 'Subtitle + divider'], ['highlight', 'Leaf sprigs', 'Laurels, sprigs, florals'],
       ['frame', 'Text on purple', 'Front pages + prompt sidebar'], ['title', 'Text', 'WORD + Date (white pages)']],
+    music: [['stone', 'Bars', 'Header, column headings + Symbol Key bars (white = print-friendly)'], ['frame', 'Borders', 'Outlines of the bars and boxes'],
+      ['trim', 'Gold accents', 'Thin rules, labels on dark bars'], ['title', 'Text', 'Labels + headings'], ['line', 'Writing lines', 'Lines for handwriting']],
   };
   const PR_ART_ROLES = { prayer: ['stone', 'vein', 'plate', 'highlight', 'title'], warrior: ['stone', 'plate', 'title'], warring: ['stone', 'vein', 'plate', 'trim', 'frame', 'title'],
-    mwg: ['vein', 'accent', 'highlight', 'trim'], jg: ['vein', 'accent', 'plate', 'trim'] };
+    mwg: ['vein', 'accent', 'highlight', 'trim'], jg: ['vein', 'accent', 'plate', 'trim'], music: [] };
   const PR_PLATE_ROLES = [['plate', 'Title plate', 'Plate fill'], ['frame', 'Title plate', 'Outer frame'], ['trim', 'Title plate', 'Inner trim'], ['title', 'Title plate', 'Lettering on the plate']];
   const patternRoles = (m) => ROLES.filter((r) => r.pattern === true || r.pattern === m);
   function rolesFor() {
@@ -6434,7 +6577,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     'figureColor', 'prHide', 'prCardOpacity', 'prGlow', 'titleFill', 'readingPanels', 'artOverlay', 'titlePos'];
   // The fonts each Canva design uses (Meetings with God: Playfair title, Cinzel headings, Cardo text; Jesus Girl: Playfair
   // headings, Libre Baskerville text). The others use the studio's Cinzel + Cormorant.
-  const JOURNAL_FONTS = { mwg: { coverFont: 'Playfair Display', headingFont: 'Cinzel', bodyFont: 'Cardo' }, jg: { coverFont: 'Playfair Display', headingFont: 'Playfair Display', bodyFont: 'Libre Baskerville', plateStyle: 'design' } };
+  const JOURNAL_FONTS = { music: { coverFont: 'Cinzel', headingFont: 'Cinzel', bodyFont: 'Cardo' }, mwg: { coverFont: 'Playfair Display', headingFont: 'Cinzel', bodyFont: 'Cardo' }, jg: { coverFont: 'Playfair Display', headingFont: 'Playfair Display', bodyFont: 'Libre Baskerville', plateStyle: 'design' } };
   function journalDefaultLook(j) {
     const pal = JOURNALS[j]?.palette && paletteByName(JOURNALS[j].palette);
     return pal ? { palette: { ...pal }, prayerArt: 'original', titleStyle: 'serif', coverFont: 'Cinzel', coverFontColorAuto: true, headingFont: 'Cormorant Garamond', bodyFont: 'Cormorant Garamond',
