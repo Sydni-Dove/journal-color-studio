@@ -60,12 +60,14 @@ describe("REMEMBER: the six Memorial Book page types", () => {
       const story = pages.flatMap((i) => texts(doc, i).filter((t) => t.id.startsWith("mem-story")));
       for (const t of story.filter((t) => t.role === "body")) expect(t.fit!.sizePt).toBe(bodySize);
       // Every word of the story is printed, in order.
-      const printed = story.map((t) => t.text).join(" ").split(/\s+/).filter((w) => w !== "SCRIPTURES");
+      // A drop cap prints the first letter large, beside the rest of the first word.
+      const cap = pages.flatMap((i) => texts(doc, i).filter((t) => t.id === "mem-dropcap"))[0]?.text ?? "";
+      const printed = (cap + story.map((t) => t.text).join(" ")).split(/\s+/).filter((w) => w !== "SCRIPTURES");
       expect(printed.join(" "), e.title).toBe(storyText(e).split(/\s+/).filter(Boolean).join(" "));
     }
     expect(pagesOf(doc, OBEDIENCE).length).toBeGreaterThan(1);
     expect(pagesOf(doc, MINISTRY).length).toBeGreaterThan(1);
-    expect(texts(doc, pagesOf(doc, OBEDIENCE)[1]).some((t) => t.text === "Everyday Obedience (continued)")).toBe(true);
+    expect(texts(doc, pagesOf(doc, OBEDIENCE)[1]).some((t) => t.text === "EVERYDAY OBEDIENCE · CONTINUED")).toBe(true);
     expect(pagesOf(doc, GRADUATION).length).toBe(1);
   });
 

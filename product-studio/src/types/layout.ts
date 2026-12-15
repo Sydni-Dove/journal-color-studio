@@ -54,6 +54,8 @@ export type BoxNode = NodeBase & {
   /** The outline in a color of its own (over `stroke`), and drawn lighter (0–1). */
   strokeHex?: string;
   strokeOpacity?: number;
+  /** A fill in a color of its own (over `fill`): a photo mat's white, a tape strip's tint. */
+  fillHex?: string;
 };
 
 /** `failed`: the heading could not fit even at the minimum — it is reported (heading-fit) and kept inside its box. */
@@ -85,6 +87,8 @@ export type TextNode = NodeBase & {
   /** Drawn as a shape instead of its text: an outlined heart filling its box. */
   /** Drawn as a shape instead of its text: an outlined heart, or a delicate botanical sprig (a separator). */
   glyph?: "heart" | "sprig";
+  /** Italic (over the role's style): pull quotes and scripture set apart. */
+  italic?: boolean;
   /** Semantic element this text is (user-positionable page titles, headings, footer). */
   semantic?: SemanticTextKey;
   /** Where a semantic element was placed, and the layout's default for it. */

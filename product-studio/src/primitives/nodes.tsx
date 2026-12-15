@@ -52,7 +52,7 @@ export function Box({ node }: { node: BoxNode }) {
       width={w}
       height={h}
       rx={node.radiusIn}
-      style={{ fill: node.fill ? colorVar(node.fill) : "none", fillOpacity: node.fillOpacity, stroke: node.strokeHex ?? (node.stroke ? colorVar(node.stroke) : "none"), ...(node.strokeOpacity !== undefined ? { strokeOpacity: node.strokeOpacity } : {}) }}
+      style={{ fill: node.fillHex ?? (node.fill ? colorVar(node.fill) : "none"), fillOpacity: node.fillOpacity, stroke: node.strokeHex ?? (node.stroke ? colorVar(node.stroke) : "none"), ...(node.strokeOpacity !== undefined ? { strokeOpacity: node.strokeOpacity } : {}) }}
       strokeWidth={sw}
       data-node={node.id}
     />
@@ -91,7 +91,7 @@ export function TextBlock({ node, typography }: { node: TextNode; typography: Ty
     fontFamily: node.family ? fontStack(node.family) : role.family ? fontStack(role.family) : `var(--f-${role.group})`,
     fontSize: `${node.fit?.sizePt ?? role.sizePt}pt`,
     fontWeight: node.weight ?? role.weight,
-    fontStyle: role.style,
+    fontStyle: node.italic ? "italic" : role.style,
     letterSpacing: `${node.fit?.trackingEm ?? role.trackingEm}em`,
     lineHeight: node.fit?.lineHeight ?? role.lineHeight,
     textTransform: role.transform === "small-caps" || role.transform === "none" ? "none" : role.transform,
