@@ -1,0 +1,41 @@
+/* REMEMBER screens (the printed pages use the Product Studio page engine, not these styles). */
+.remember main, .remember .remember-home { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+.remember-hero h1 { font-family: "Cinzel", Georgia, serif; letter-spacing: 0.12em; color: #630000; margin: 0 0 4px; }
+.remember-hero .lead { font-family: "Playfair Display", Georgia, serif; font-style: italic; }
+.remember-books { display: flex; flex-wrap: wrap; gap: 16px; }
+.remember-book { display: grid; gap: 4px; justify-items: start; max-width: 180px; }
+.remember-book__cover { padding: 0; border: 1px solid #e6dcd6; background: #fff; border-radius: 6px; cursor: pointer; }
+.remember-entries { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.remember-entries li { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.remember-wizard { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+.remember-wizard .steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.remember-wizard .steps__dot { border: 1px solid #e6dcd6; background: #fff; border-radius: 999px; padding: 6px 12px; min-height: 44px; cursor: pointer; }
+.remember-wizard .steps__dot.is-current { background: #630000; color: #fdfdfd; border-color: #630000; }
+.remember-original { white-space: pre-wrap; background: #faf6f3; border-left: 3px solid #e6a742; padding: 8px 12px; margin: 6px 0; }
+.remember-live { white-space: pre-wrap; color: #555; font-style: italic; }
+.remember-sources { padding-left: 20px; display: grid; gap: 10px; }
+.remember-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px 16px; }
+.remember-origin { font-weight: 400; font-size: 0.85em; }
+.remember-origin--suggested { color: #b45309; }
+.remember-origin--unclear { color: #7c3aed; }
+.remember-origin--mine { color: #15803d; }
+.remember-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.remember-chip--suggested { border-style: dashed; }
+.remember-drop { border: 2px dashed #e6dcd6; border-radius: 8px; padding: 16px; text-align: center; }
+.remember-drop.is-over { border-color: #630000; background: #fbf3f0; }
+.remember-media-list { padding-left: 20px; display: grid; gap: 12px; }
+.remember-media-list li { display: flex; gap: 12px; align-items: flex-start; }
+.remember-media-controls { flex: 1; display: grid; gap: 6px; }
+.remember-media-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+.remember-media { display: grid; gap: 4px; border: 0; background: none; cursor: pointer; max-width: 120px; text-align: left; }
+.remember-thumb-missing { display: inline-flex; align-items: center; justify-content: center; background: #f3eeea; color: #777; font-size: 12px; border-radius: 6px; }
+.remember-layouts { display: flex; flex-wrap: wrap; gap: 12px; }
+.remember-layout { display: grid; gap: 4px; justify-items: center; max-width: 220px; border: 2px solid #e6dcd6; border-radius: 8px; background: #fff; padding: 8px; cursor: pointer; }
+.remember-layout[aria-pressed="true"] { border-color: #630000; }
+.remember-customize { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.remember-customize > div { flex: 1; min-width: 260px; display: grid; gap: 8px; }
+.remember-pages { display: flex; flex-wrap: wrap; gap: 10px; }
+.remember-pages figure { margin: 0; text-align: center; }
+.remember-book-entries, .remember-book-picks { padding-left: 20px; display: grid; gap: 6px; }
+.remember-book-entries li, .remember-book-picks li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.remember textarea, .remember input:not([type=checkbox]):not([type=range]) { width: 100%; }

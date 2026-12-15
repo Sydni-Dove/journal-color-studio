@@ -3,8 +3,56 @@
 Read this first when picking up the work (any assistant or developer). Keep it current: update it in the same
 commit as any change to state, branches, rules or open decisions.
 
-_Last updated: 2026-12-12 — Even header band + Notes title + typed numbers live with Sydni's approval (Dec 12). 2026-12-11 — Editor simplified into three tabs (Pages, Design, Export), merged to `main` and live with Sydni's approval (Dec 12). 2026-12-11 — BSB translation + NIV permission denied, live with Sydni's approval (Dec 11). 2026-12-08 — Day label look + typed underscores fit, live with Sydni's approval (Dec 8). Date and day write-in line settings live with Sydni's approval (Dec 8). Cover font fix live (720b3e6); font menus in order and the Nov 30 playful bubble lettering + spacing fixes live with Sydni's approval (Dec 8). 2026-12-04 — The Feeler Journal (plum colors, pack kept out of the repo) on `claude/feeler-journal-plum`. 2026-11-27 — My Prompts merged to `main` and live with Sydni's approval (Nov 30). 2026-11-25 — Quick book from an idea merged to `main` and live with Sydni's approval (Nov 25).  Bubble Lettering and Fit Art to Page merged to `main` and live with Sydni's approval (Nov 25).  Devotional Spread merged to `main` (fea7fe4) and live, with Sydni's approval (Nov 25). 2026-11-17 — Online saving for Cover Studio and Coloring Book on `claude/online-cover-studio` (new Supabase table + bucket created, with approval; app code not merged). Toolbar feedback on `claude/toolbar-feedback-six` (not merged). Earlier: Coloring Book on `claude/coloring-book-studio`; Phase 8 merged to `main` (89f054b) and live._
+_Last updated: 2026-12-15 — REMEMBER Phase 1 on `claude/remember-phase-1` (preview, not merged). 2026-12-12 — Even header band + Notes title + typed numbers live with Sydni's approval (Dec 12). 2026-12-11 — Editor simplified into three tabs (Pages, Design, Export), merged to `main` and live with Sydni's approval (Dec 12). 2026-12-11 — BSB translation + NIV permission denied, live with Sydni's approval (Dec 11). 2026-12-08 — Day label look + typed underscores fit, live with Sydni's approval (Dec 8). Date and day write-in line settings live with Sydni's approval (Dec 8). Cover font fix live (720b3e6); font menus in order and the Nov 30 playful bubble lettering + spacing fixes live with Sydni's approval (Dec 8). 2026-12-04 — The Feeler Journal (plum colors, pack kept out of the repo) on `claude/feeler-journal-plum`. 2026-11-27 — My Prompts merged to `main` and live with Sydni's approval (Nov 30). 2026-11-25 — Quick book from an idea merged to `main` and live with Sydni's approval (Nov 25).  Bubble Lettering and Fit Art to Page merged to `main` and live with Sydni's approval (Nov 25).  Devotional Spread merged to `main` (fea7fe4) and live, with Sydni's approval (Nov 25). 2026-11-17 — Online saving for Cover Studio and Coloring Book on `claude/online-cover-studio` (new Supabase table + bucket created, with approval; app code not merged). Toolbar feedback on `claude/toolbar-feedback-six` (not merged). Earlier: Coloring Book on `claude/coloring-book-studio`; Phase 8 merged to `main` (89f054b) and live._
 
+
+## REMEMBER Phase 1: personal memorial builder (2026-12-15, branch `claude/remember-phase-1`; preview only, not merged)
+
+Sydni's spec (Dec 15, 2026) and reference files are in the PRIVATE repo `Sydni-Dove/dove-expressions-journal-app`, branch `reference/remember-docs`, `docs/remember-reference/` (SPEC-from-Sydni-2026-12-15.md, Memorial_Book.pdf, product brief, warfare addendum, Gideon's Tale, cover sample). Her Memorial Book and personal content are NOT copied into this public repo or the app: every test uses placeholder words and generated pictures.
+
+### Working (tested)
+- **REMEMBER on the home screen** (second card, after Coloring Book) → dashboard: Create a Memorial, Quick capture, Create a Memorial Book, Media Library; Unfinished entries; My books and volumes (cover thumbnails are their real title pages; duplicate, archive / unarchive); My memorial entries (recently edited first). Later-phase items are listed as text only (no dead buttons).
+- **Memorial wizard, 8 steps, saved on every change** (resume any step):
+  1. Capture: type / paste; Word, PDF, text documents (existing `extractDocumentText`); record with the microphone (`MediaRecorder`; the original audio is kept byte for byte in the device file store; Chrome / Edge also write the words down as you speak with the browser's own speech recognition — free, no API); upload a recording (kept) and add its transcript afterwards; quick capture (save for later). Every source is kept exactly as received with its date.
+  2. Understand: "Read my words" (dates and Scripture references found in the text, marked My words); "Ask ChatGPT to organize it" (the studio's existing ChatGPT round trip: copy the prompt, paste the answer; no paid service). The answer fills the 22 fields, each marked My words / Suggestion / Unclear; every field can be kept, edited or removed. Nothing is invented.
+  3. Writing style: Original Words, Lightly Edited, Polished Story (pasted / typed versions, ChatGPT prompt offered), Structured Reflection (headings). The original stays separate and is shown unchanged; a style with no version prints the original words. Scriptures: suggested ones need approval (references only print).
+  4. Categories: the 24 defaults + custom; suggestions (from my words / ChatGPT) are marked, I choose.
+  5. Visual reminders: drag-and-drop / upload (PNG, JPG, WebP; existing `importArtwork`, originals kept), caption, kind, fill or fit, crop position + zoom, rotate (a rotated copy; the original kept), reorder, remove. Pictures are optional.
+  6. Layout: recommended from picture count / orientation / kinds, story length and categories, with real page previews; browse all 8.
+  7. Customize: show date / categories, the God Spoke It reflection; "Open in the page editor" opens the memorial as a Product Studio project in the existing editor (fonts, colors, margins, text boxes, backgrounds, undo / redo…).
+  8. Save or export: save (Memorialized), export this page (existing Print / Save PDF, PNG), add to any number of books (the entry is referenced, never copied), create a book with it.
+- **8 memorial layouts** (`layouts/book/memorialPage.ts`, one layout `memorial-page` with designs): Photo Celebration, Full Testimony, Provision Record, Year of Done, Long-Form Story, It Is Finished, God Spoke It, Victory Collage. Title, date / categories, accent rule; pictures in named slots with a thin frame and caption; the story at the body size (never shrunk) flowing into continuation pages ("<title> (continued)"); approved scripture references; God Spoke It's set-apart reflection box.
+- **Book builder**: title, subtitle, size (Letter, 7 × 10, 7 × 9, 6 × 9, Half Letter, 8.5 × 8.5), binding (Digital / print at home — the default, no page minimum —, spiral, disc, ring, paperback, hardcover), design preset (Elegant Burgundy and Gold, Cream Editorial, Black and Gold, Navy and Bronze, Soft Neutral; palette by role, so a book recolors without rebuilding), title page, memorials in order (add, remove, move up / down), live page count + double-sided sheets, page thumbnails, open in the editor, export (the existing export: whole book, current page, page range, PDF / PNG).
+- **Closing and reopening** keeps entries, books, order and recordings (browser test reloads the page).
+
+### Architecture
+- `engines/remember/model.ts` (entries, books, statuses, categories, fields, styles, layouts, presets, bindings), `organize.ts` (local reading, ChatGPT prompts and answer parsing), `recommend.ts`, `assemble.ts` (book → `ProductProject`: one `memorial-page` step per entry, pictures as background placements in named slots, the book's palette / fonts / binding), `persistence/rememberStore.ts`, `components/remember/RememberStudio.tsx` + `remember.css`, `App.tsx` view `remember` (editor's back button returns to REMEMBER), `ProjectList` card.
+- **One additive engine change:** a background placement can name a layout slot (`BackgroundArtwork.slot`); `artworkFor` passes the page's `mem-photo-<n>` group rects to `placeArtwork`, and a page without that slot shows nothing for it. Placements without `slot` behave exactly as before.
+- Reused: page engine, recipe / continuation pages (`flowPages`), editor, validator, export, artwork store, document import, ChatGPT launcher, palettes, fonts, scripture reference finder.
+
+### Database: no changes
+- REMEMBER entries and books are saved **on this device** (localStorage; pictures and audio in IndexedDB). No polling was added. Projects opened in the editor are ordinary Product Studio projects, so they sync to her private, owner-only `product_studio_projects` rows like every other product.
+- **Pending Sydni's approval:** online saving of REMEMBER entries / books needs `product_studio_items_kind_check` widened to allow `remember-entry` and `remember-book` (pictures / audio would use the existing private bucket). Not done.
+
+### Tests
+- `tests/remember.test.ts` (8): the six Memorial Book page types of §20 rebuilt with placeholders — every picture in its own slot, story at body size, every word printed in order, long stories continue on more pages, the reflection box, no validator errors, recolor by preset keeps pages and pictures, one entry in two books + reordering, only the book's entries in the project, the original kept beside a style.
+- `tests/browser/remember.browser.ts`: the whole workflow in Chromium with a fake microphone — capture (typed, document, recording + transcript), organize (read + pasted answer with suggestion / unclear marks), lightly edited version with the original unchanged, scripture approval, categories, two pictures, Provision Record recommended, save, new book, quick capture, add + reorder, reload and reopen (recording still playable), export through Print / Save PDF: one sheet per page, pictures present, PDF page count = book pages.
+- Full suites: 1,945 unit tests and all 35 browser test files pass (the home test now counts 16 cards: REMEMBER added).
+
+### Known limitations (Phase 1)
+- Transcription of an **uploaded** recording is not automatic (needs a paid speech-to-text service: Sydni's decision); live recording transcribes in Chrome / Edge only.
+- Picture tools: no free rotation angles, background removal, transparency, rounded corners or redaction yet; frames are a thin rule.
+- Editor changes to a memorial page stay with that page project; rebuilding from REMEMBER keeps only its typography (as Coloring Book does).
+- No covers, dedication page, table of contents, dividers or chapters yet; no drag-and-drop page reordering (up / down buttons).
+- Dated updates, related entries, What God Keeps Saying, Encourage Yourself, My Year With God, Victory Journal, FORTIFIED, Hearing God import: later phases (not built).
+
+### Outstanding decisions (Sydni)
+1. Online saving for REMEMBER (the constraint change above).
+2. A paid transcription service for uploaded recordings (which one, if any).
+3. Which Phase 2 items first.
+
+### Required credentials or services
+None new. ChatGPT is used through her own ChatGPT account in the browser (copy / paste), as elsewhere in the studio.
 
 ## Editor in three tabs: Pages, Design, Export (2026-12-11, branch `claude/editor-simplify`; preview only, NOT merged or live)
 

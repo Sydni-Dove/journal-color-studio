@@ -8,6 +8,7 @@ import { NewProductWizard } from "../components/wizard/NewProductWizard";
 import { AiDocumentWizard } from "../components/wizard/AiDocumentWizard";
 import { CoverStudio } from "../components/cover/CoverStudio";
 import { ColoringBookStudio } from "../components/coloringBook/ColoringBookStudio";
+import { RememberStudio } from "../components/remember/RememberStudio";
 import { LetteringStudio, type StudioPicture } from "../components/lettering/LetteringStudio";
 import { FeelerJournalStudio } from "../components/feeler/FeelerJournalStudio";
 import { ArtFitStudio } from "../components/lettering/ArtFitStudio";
@@ -33,10 +34,11 @@ type View =
   | { kind: "coloring"; bookId: string | null }
   | { kind: "lettering" }
   | { kind: "feeler" }
+  | { kind: "remember" }
   | { kind: "fit" }
   | { kind: "prompts" }
-  /** `fromBook`: opened from a Coloring Book's export (its print step open; Back returns to the book). */
-  | { kind: "edit"; project: ProductProject; fromBook?: string; startInExport?: boolean };
+  /** `fromBook`: opened from a Coloring Book's export (its print step open; Back returns to the book). `fromRemember`: opened from REMEMBER. */
+  | { kind: "edit"; project: ProductProject; fromBook?: string; fromRemember?: boolean; startInExport?: boolean };
 
 /** Page count / pad sheets / book flag for the home screen (expansion only — no page is solved). */
 function projectMeta(id: string): ProjectMeta {
@@ -174,7 +176,7 @@ export function App() {
     if (dirty.current && current.current) persist(current.current);
   }, [persist]);
 
-  const openLoaded = (p: ProductProject, from?: { fromBook?: string; startInExport?: boolean }) => {
+  const openLoaded = (p: ProductProject, from?: { fromBook?: string; fromRemember?: boolean; startInExport?: boolean }) => {
     base.current = p.updatedAt;
     current.current = p;
     dirty.current = false;
@@ -182,7 +184,7 @@ export function App() {
     setGeneration((g) => g + 1);
     setView({ kind: "edit", project: p, ...(from ?? {}) });
   };
-  const open = (p: ProductProject, from?: { fromBook?: string; startInExport?: boolean }) => {
+  const open = (p: ProductProject, from?: { fromBook?: string; fromRemember?: boolean; startInExport?: boolean }) => {
     // Rebuilding a product that exists (a Coloring Book exported again) replaces it: never a conflict copy.
     const existing = store.load(p.id);
     base.current = existing ? existing.updatedAt : null;
@@ -291,6 +293,20 @@ export function App() {
         <FeelerJournalStudio onBack={() => setView({ kind: "list" })} />
       </>
     );
+  if (view.kind === "remember")
+    return (
+      <>
+        {banner}
+        <RememberStudio
+          onBack={() => setView({ kind: "list" })}
+          onOpenProject={(p, o) => {
+            // Opening again rebuilds the pages from the memorials, but keeps the typography chosen in the editor.
+            const before = store.load(p.id);
+            open(before ? { ...p, typography: before.typography } : p, { fromRemember: true, startInExport: !!o.export });
+          }}
+        />
+      </>
+    );
   if (view.kind === "lettering")
     return (
       <>
@@ -334,11 +350,11 @@ export function App() {
         cloudStatus={cloud.status}
         onRetrySave={() => void cloud.sync()}
         startInExport={view.startInExport}
-        backLabel={view.fromBook ? "‹ Back to the coloring book" : undefined}
+        backLabel={view.fromBook ? "‹ Back to the coloring book" : view.fromRemember ? "‹ Back to REMEMBER" : undefined}
         onBack={() => {
           flush();
           current.current = null;
-          setView(view.fromBook ? { kind: "coloring", bookId: view.fromBook } : { kind: "list" });
+          setView(view.fromBook ? { kind: "coloring", bookId: view.fromBook } : view.fromRemember ? { kind: "remember" } : { kind: "list" });
         }}
       />
       </>
@@ -357,6 +373,7 @@ export function App() {
       onLettering={() => setView({ kind: "lettering" })}
       onFitArt={() => setView({ kind: "fit" })}
       onFeeler={() => setView({ kind: "feeler" })}
+      onRemember={() => setView({ kind: "remember" })}
       onPrompts={() => setView({ kind: "prompts" })}
       onColoringBook={(bookId) => setView({ kind: "coloring", bookId: bookId ?? null })}
       books={localBookStore.list()}

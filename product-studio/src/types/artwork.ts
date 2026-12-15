@@ -89,6 +89,11 @@ export type BackgroundArtwork = {
   extent: "bleed" | "safe" | "region";
   /** extent "region": the box the image is fitted into, in trim inches (a coloring page's illustration area). */
   region?: { x: number; y: number; w: number; h: number };
+  /**
+   * extent "region": a picture slot the page's layout lays out (a memorial page's `mem-photo-<n>`): the box is that
+   * slot as laid out now, and a page without the slot shows nothing for this placement.
+   */
+  slot?: string;
   /** On left-hand pages, flip the image left to right, so art made for the outer edge stays there (away from the binding). */
   mirror?: boolean;
 };

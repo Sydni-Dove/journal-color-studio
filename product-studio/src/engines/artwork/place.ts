@@ -142,6 +142,8 @@ export function placeArtwork(
   g: PageGeometry,
   /** The page's picture area as laid out now (a coloring page: between its title and verse), in trim inches. */
   pictureArea?: Rect | null,
+  /** Picture slots the page lays out (id → box in trim inches), for placements that name a slot. */
+  slots?: Map<string, Rect>,
 ): PageArt[] {
   if (!art?.placements.length) return [];
   const asset = new Map(art.assets.map((a) => [a.id, a] as const));
@@ -160,7 +162,9 @@ export function placeArtwork(
       if (!targets(p.targets, page.item, page.nth)) continue;
       // "Between the title and verse" follows the words as they are laid out now (a bigger verse, a longer title);
       // the stored region is only for a page that has no picture area.
-      const region = p.extent === "region" ? (pictureArea ?? p.region) : undefined;
+      // A placement in a named slot goes where the layout put that slot (and nowhere on a page without it).
+      if (p.extent === "region" && p.slot && !slots?.has(p.slot)) continue;
+      const region = p.extent === "region" ? (p.slot ? slots!.get(p.slot)! : (pictureArea ?? p.region)) : undefined;
       const box = region ? { x: g.trimOffset.x + region.x, y: g.trimOffset.y + region.y, w: region.w, h: region.h } : p.extent === "safe" ? safe : mediaBox(g);
       // Mirrored: the image is flipped inside its box, and so is the crop, so the chosen part shows on the outer edge.
       const flip = !!p.mirror && page.side === "verso";

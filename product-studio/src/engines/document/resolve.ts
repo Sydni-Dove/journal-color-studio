@@ -540,7 +540,11 @@ export function artworkFor(doc: ResolvedDocument, index: number): PageArt[] {
     const full = fullGeometryFor(doc, page, index);
     // Only when a picture sits between the words: the page's picture area as laid out now.
     const area = doc.project.artwork.placements.some((p) => p.use === "background" && p.extent === "region") ? pictureAreaOf(doc, index, full) : null;
-    out = placeArtwork(doc.project.artwork, { item: page.recipeItemId, nth: pageOrdinal(doc, index), side: page.side, cover: isCoverPage(page) }, full, area);
+    // Named picture slots (a memorial page's photos), as laid out on this page.
+    const slots = doc.project.artwork.placements.some((p) => p.use === "background" && !!p.slot)
+      ? new Map(solvePage(doc, index).nodes.filter((n) => n.type === "group" && /^mem-photo-\d+$/.test(n.id)).map((n) => [n.id, n.rect] as const))
+      : undefined;
+    out = placeArtwork(doc.project.artwork, { item: page.recipeItemId, nth: pageOrdinal(doc, index), side: page.side, cover: isCoverPage(page) }, full, area, slots);
     if (!out.length) out = NO_ART;
     byPage.set(index, out);
   }

@@ -24,6 +24,7 @@ type Props = {
   /** Fit Art to Page: any art scaled and centred inside the page margins. */
   onFitArt?: () => void;
   onFeeler?: () => void;
+  onRemember?: () => void;
   /** My Prompts: every ChatGPT prompt made, to copy or download again. */
   onPrompts?: () => void;
   /** Coloring Book: the complete coloring-book workflow (a saved book by id, or the book list). */
@@ -42,13 +43,14 @@ type Props = {
 const RECENT = 4;
 
 /** "What would you like to create?": finished products first. Each card opens that product's guided flow. */
-type CreateCard = { id: string; label: string; blurb: string; glyph: ProductFamilyId | "coloring" | "storybook" | "cover"; family?: ProductFamilyId; action?: "coloring" | "cover" | "lettering" | "fit" | "feeler"; start?: WizardStart; next?: string; featured?: boolean };
+type CreateCard = { id: string; label: string; blurb: string; glyph: ProductFamilyId | "coloring" | "storybook" | "cover"; family?: ProductFamilyId; action?: "coloring" | "cover" | "lettering" | "fit" | "feeler" | "remember"; start?: WizardStart; next?: string; featured?: boolean };
 const familyStart = (id: ProductFamilyId) => {
   const f = PRODUCT_FAMILIES.find((x) => x.id === id);
   return f?.status === "ready" ? f.start : undefined;
 };
 const CREATE: CreateCard[] = [
   { id: "coloring-book", label: "Coloring Book", blurb: "Characters, scenes, black-and-white pages, Bible verses if you want them, a full-color cover, and print-ready files.", glyph: "coloring", action: "coloring", featured: true },
+  { id: "remember", label: "REMEMBER", blurb: "Your Book of Remembrance: record or type what God has done, add photos and documents, and turn each experience into a designed, printable memorial page and book.", glyph: "journal", action: "remember", featured: true },
   { id: "storybook", label: "Children's Storybook", blurb: "Full-color illustrated pages with your story text.", glyph: "storybook", next: "Coming next" },
   { id: "activity-book", label: "Activity Book", blurb: "Worksheets with prompts, tables, drawing boxes and answer space.", glyph: "worksheet", family: "worksheet", start: familyStart("worksheet") },
   { id: "journal", label: "Journal", blurb: "Guided writing, reflection, lined, dot-grid and free-writing pages.", glyph: "journal", family: "journal", start: familyStart("journal") },
@@ -169,7 +171,7 @@ function describe(p: ProjectSummary, m: ProjectMeta): string {
   return `${type} · ${size}${pages}`;
 }
 
-export function ProjectList({ projects, meta, onStart, onGenerate, onCovers, onLettering, onFitArt, onFeeler, onPrompts, onColoringBook, books = [], onOpen, onDuplicate, onDuplicateAsVariant, onDelete, now, account }: Props) {
+export function ProjectList({ projects, meta, onStart, onGenerate, onCovers, onLettering, onFitArt, onFeeler, onRemember, onPrompts, onColoringBook, books = [], onOpen, onDuplicate, onDuplicateAsVariant, onDelete, now, account }: Props) {
   const metas = useMemo(() => new Map(projects.map((p) => [p.id, meta(p.id)])), [projects, meta]);
   const recent = projects.slice(0, RECENT);
   const hasProjects = projects.length > 0;
@@ -243,7 +245,7 @@ export function ProjectList({ projects, meta, onStart, onGenerate, onCovers, onL
           <p className="hint">Choose the finished product. Each one guides you from setup to a print-ready file.</p>
           <div className="family-grid create-grid" data-testid="create-grid">
             {CREATE.map((c) => {
-              const go = c.action === "coloring" ? onColoringBook && (() => onColoringBook()) : c.action === "cover" ? onCovers : c.action === "lettering" ? onLettering : c.action === "fit" ? onFitArt : c.action === "feeler" ? onFeeler : c.start ? () => onStart(c.start) : undefined;
+              const go = c.action === "coloring" ? onColoringBook && (() => onColoringBook()) : c.action === "cover" ? onCovers : c.action === "lettering" ? onLettering : c.action === "fit" ? onFitArt : c.action === "feeler" ? onFeeler : c.action === "remember" ? onRemember : c.start ? () => onStart(c.start) : undefined;
               return go ? (
                 <button key={c.id} type="button" className={`family-card${c.featured ? " family-card--featured" : ""}`} onClick={go} data-create={c.id}>
                   <Glyph id={c.glyph} />
