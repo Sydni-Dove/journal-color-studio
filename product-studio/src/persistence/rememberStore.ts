@@ -3,10 +3,13 @@
  * under the studio's versioned prefix). Pictures and original audio recordings live in the device file store
  * (engines/artwork/store.ts, IndexedDB), by content id, byte for byte.
  *
- * Online saving (Supabase product_studio_items) is NOT used yet: that table only accepts its current kinds, and
- * allowing REMEMBER items needs a database change that waits for Sydni's approval. Nothing here polls anything.
+ * Online saving: signed in, entries and books also save to the account (product_studio_items, kinds remember-entry and
+ * remember-book, owner-only row level security), and their pictures, documents and original audio to the private
+ * bucket — through the studio's one shared sync (persistence/itemsSync.ts). A save here announces itself; nothing here
+ * polls anything. This device keeps its own copy, so work is never lost offline (local recovery).
  * Saves never delete an entry's sources: entries are only removed when the person deletes them.
  */
+import { announceItemsChanged, markItemDeleted } from "./itemBases";
 import { normalizeBook, normalizeEntry, type MemorialBook, type MemorialEntry } from "../engines/remember/model";
 
 const PREFIX = "dove-product-studio:v1:remember";
@@ -42,6 +45,8 @@ export interface RememberStore {
   book(id: string): MemorialBook | null;
   saveBook(b: MemorialBook): void;
   removeBook(id: string): void;
+  dropEntry(id: string): void;
+  dropBook(id: string): void;
   subscribe(l: Listener): () => void;
 }
 
@@ -57,10 +62,13 @@ export const localRememberStore: RememberStore = {
     localStorage.setItem(entryKey(e.id), JSON.stringify(e));
     const list = ids(ENTRY_INDEX);
     if (!list.includes(e.id)) localStorage.setItem(ENTRY_INDEX, JSON.stringify([...list, e.id]));
+    announceItemsChanged();
     notify();
   },
   removeEntry(id) {
     try {
+      const was = this.entry(id);
+      if (was) markItemDeleted("remember-entry", id, was.updatedAt);
       localStorage.removeItem(entryKey(id));
       localStorage.setItem(ENTRY_INDEX, JSON.stringify(ids(ENTRY_INDEX).filter((x) => x !== id)));
       // Books keep their order; a deleted entry simply drops out of them.
@@ -81,15 +89,27 @@ export const localRememberStore: RememberStore = {
     localStorage.setItem(bookKey(b.id), JSON.stringify(b));
     const list = ids(BOOK_INDEX);
     if (!list.includes(b.id)) localStorage.setItem(BOOK_INDEX, JSON.stringify([...list, b.id]));
+    announceItemsChanged();
     notify();
   },
   removeBook(id) {
     try {
+      const was = this.book(id);
+      if (was) markItemDeleted("remember-book", id, was.updatedAt);
       localStorage.removeItem(bookKey(id));
       localStorage.setItem(BOOK_INDEX, JSON.stringify(ids(BOOK_INDEX).filter((x) => x !== id)));
     } catch {
       /* storage blocked */
     }
+    notify();
+  },
+  /** A removal that came from another device (not a deletion to send back online). */
+  dropEntry(id: string) {
+    try { localStorage.removeItem(entryKey(id)); localStorage.setItem(ENTRY_INDEX, JSON.stringify(ids(ENTRY_INDEX).filter((x) => x !== id))); } catch { /* blocked */ }
+    notify();
+  },
+  dropBook(id: string) {
+    try { localStorage.removeItem(bookKey(id)); localStorage.setItem(BOOK_INDEX, JSON.stringify(ids(BOOK_INDEX).filter((x) => x !== id))); } catch { /* blocked */ }
     notify();
   },
   subscribe(l) {

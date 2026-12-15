@@ -11,7 +11,8 @@
  * Saved on this device (persistence/rememberStore.ts); pictures and original recordings in the device file store.
  * AI help is the studio's ChatGPT round trip (copy the prompt, paste the answer): no paid service, nothing invented.
  */
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { holdItem } from "../../persistence/itemBases";
 import { assembleBook, printedMedia } from "../../engines/remember/assemble";
 import {
   BOOK_BINDINGS, BOOK_PRESETS, BOOK_SIZES, DEFAULT_CATEGORIES, entryTitle, eventDate, FIELDS, layoutInfo, MEMORIAL_LAYOUTS, newBook, newEntry, newId, originalText, STATUSES, storyText, WRITING_STYLES,
@@ -81,7 +82,7 @@ export function RememberStudio({ onBack, onOpenProject, store = localRememberSto
       <header className="topbar">
         <button className="btn" onClick={view.kind === "home" ? onBack : () => setView({ kind: "home" })}>{view.kind === "home" ? "‹ Home" : "‹ REMEMBER"}</button>
         <div className="brand"><span className="brand-mark">D</span><span>REMEMBER</span></div>
-        <span className="hint">Saved on this device</span>
+        <span className="hint" title="Signed in, entries, books, pictures and recordings also save privately to your account.">Saved on this device · and privately online when signed in</span>
       </header>
       {message && <div className="update-banner" role="status"><span>{message}</span></div>}
       {view.kind === "home" && <Dashboard store={store} onEntry={(id) => setView({ kind: "entry", id })} onBook={(id) => setView({ kind: "book", id })} onCreate={create} onCreateBook={createBook} onMedia={() => setView({ kind: "media" })} save={save} />}
@@ -196,6 +197,8 @@ function Thumb({ id, alt, size = 96 }: { id: string; alt: string; size?: number 
 
 function EntryWizard({ id, store, save, say, onDone, onOpenProject, onBook }: { id: string; store: RememberStore; save: (fn: () => void) => void; say: (m: string) => void; onDone: () => void; onOpenProject: Props["onOpenProject"]; onBook: (id: string) => void }) {
   const [entry, setEntry] = useState<MemorialEntry>(() => store.entry(id) ?? newEntry({ id }));
+  // Open here: a sync never replaces it underneath the person editing it (it catches up after).
+  useEffect(() => holdItem("remember-entry", id), [id]);
   // Saved as you go: every change is written right away.
   const update = (patch: Partial<MemorialEntry> | ((e: MemorialEntry) => MemorialEntry)) => {
     setEntry((e) => {

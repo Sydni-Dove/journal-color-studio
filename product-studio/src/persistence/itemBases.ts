@@ -6,7 +6,7 @@
  *   open      items open in a screen right now: a sync never replaces them underneath the person editing them
  * Kept in this browser's storage; losing it is safe (the next sync then keeps both differing versions).
  */
-export type ItemKind = "cover-draft" | "cover-collection" | "coloring-book";
+export type ItemKind = "cover-draft" | "cover-collection" | "coloring-book" | "remember-entry" | "remember-book";
 const P = "dove-product-studio:v1:items";
 const safe = <T>(fn: () => T, fallback: T): T => {
   try {

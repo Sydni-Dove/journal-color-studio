@@ -18,6 +18,8 @@ import { loadDraft, localCoverStore, newCollection, normalizeBrief, saveDraft, t
 import { localBookStore, normalizeBook } from "./coloringBookStore";
 import { getArtworkFile, putArtworkFile } from "../engines/artwork/store";
 import { newId } from "../presets/products/projectFactory";
+import { localRememberStore } from "./rememberStore";
+import { normalizeBook as normalizeMemorialBook, normalizeEntry, newId as newRememberId, type MemorialBook, type MemorialEntry } from "../engines/remember/model";
 import type { CoverCollection } from "../engines/cover/brief";
 import type { ColoringBook } from "../engines/coloringBook/book";
 import { quietly, isHeld, itemBase, itemDeletionDone, markArtworkUploaded, pendingItemDeletions, uploadedArtwork, type ItemKind } from "./itemBases";
@@ -136,6 +138,8 @@ export const browserItems: LocalItems = {
       const b = localBookStore.load(s.id);
       if (b) out.push({ kind: "coloring-book", id: b.id, name: b.name, updatedAt: b.updatedAt, data: b });
     }
+    for (const e of localRememberStore.entries()) out.push({ kind: "remember-entry", id: e.id, name: e.title || "Memorial", updatedAt: e.updatedAt, data: e });
+    for (const b of localRememberStore.books()) out.push({ kind: "remember-book", id: b.id, name: b.title || "Memorial book", updatedAt: b.updatedAt, data: b });
     return out;
   },
   put(item) {
@@ -157,6 +161,12 @@ function putHere(item: Item) {
     } else if (item.kind === "cover-collection") {
       const c = item.data as CoverCollection;
       localCoverStore.save({ ...c, brief: normalizeBrief(c.brief), updatedAt: item.updatedAt });
+    } else if (item.kind === "remember-entry") {
+      const e = item.data as MemorialEntry;
+      if (e && typeof e.id === "string") localRememberStore.saveEntry({ ...normalizeEntry(e), updatedAt: item.updatedAt });
+    } else if (item.kind === "remember-book") {
+      const b = item.data as MemorialBook;
+      if (b && typeof b.id === "string") localRememberStore.saveBook({ ...normalizeMemorialBook(b), updatedAt: item.updatedAt });
     } else {
       const b = normalizeBook(item.data);
       if (b) localBookStore.save({ ...b, updatedAt: item.updatedAt });
@@ -166,6 +176,8 @@ function putHere(item: Item) {
 function removeHere(kind: ItemKind, id: string) {
     if (kind === "cover-collection") localCoverStore.remove(id);
     else if (kind === "coloring-book") localBookStore.remove(id);
+    else if (kind === "remember-entry") localRememberStore.dropEntry(id);
+    else if (kind === "remember-book") localRememberStore.dropBook(id);
     // A removal that came from online is not a deletion to send back.
     if (kind !== "cover-draft") itemDeletionDone(kind, id);
 }
@@ -179,6 +191,13 @@ function keepCopyHere(item: Item, from: "this device" | "online") {
     } else if (item.kind === "cover-collection") {
       const c = item.data as CoverCollection;
       localCoverStore.save({ ...c, id: newId("cover"), name: `${c.name} (${label})`, brief: normalizeBrief(c.brief), createdAt: now, updatedAt: now });
+    } else if (item.kind === "remember-entry") {
+      const e = normalizeEntry(item.data as MemorialEntry);
+      localRememberStore.saveEntry({ ...e, id: newRememberId("mem"), title: `${e.title || "Memorial"} (${label})`, updatedAt: now });
+    } else if (item.kind === "remember-book") {
+      const b = normalizeMemorialBook(item.data as MemorialBook);
+      // The copy keeps its own design overrides but not the project link (it gets its own project when opened).
+      localRememberStore.saveBook({ ...b, id: newRememberId("book"), title: `${b.title || "Memorial book"} (${label})`, projectId: undefined, updatedAt: now });
     } else {
       const b = normalizeBook(item.data);
       if (b) localBookStore.save({ ...b, id: newId("book"), name: `${b.name || "Coloring book"} (${label})`, interiorProjectId: undefined, coverProjectId: undefined, updatedAt: now } as ColoringBook);
@@ -231,7 +250,7 @@ export function artworkIds(item: Item): string[] {
   const walk = (v: unknown, keyName = "") => {
     if (Array.isArray(v)) return v.forEach((x) => walk(x));
     if (v && typeof v === "object") return Object.entries(v as Record<string, unknown>).forEach(([kk, x]) => walk(x, kk));
-    if (typeof v === "string" && /^(refId|groupRefId|illustrationId|finishedCoverId)$/.test(keyName) && /^[0-9a-f]{64}$/.test(v)) out.add(v);
+    if (typeof v === "string" && /^(refId|groupRefId|illustrationId|finishedCoverId|assetId|rotatedAssetId|audioId)$/.test(keyName) && /^[0-9a-f]{64}$/.test(v)) out.add(v);
   };
   walk(item.data);
   // A coloring book's uploaded cover.
