@@ -52,7 +52,7 @@ describe("REMEMBER: editor customizations survive regeneration", () => {
     expect(p.typography.fonts.headings).toBe("Abril Fatface");
     expect(block(p, stepIdOf(A), "title").label).toBe("Answered Prayer — The Open Door");
     const pl = p.artwork!.placements.find((x) => x.id === `${stepIdOf(A)}-photo-0`)!;
-    expect(pl.crop).toEqual({ x: 0.3, y: 0.6, zoom: 1.4 });
+    expect((pl as { crop?: unknown }).crop).toEqual({ x: 0.3, y: 0.6, zoom: 1.4 });
     const ids = p.recipe.structure!.map((n) => n.id);
     expect(ids).toEqual([stepIdOf(A), "editor-notes", stepIdOf(B), stepIdOf(C)]);
     expect(again.customized).toContain(stepIdOf(A));
@@ -77,7 +77,7 @@ describe("REMEMBER: editor customizations survive regeneration", () => {
   it("Reset this page puts one page back to its template; the rest stays customized", () => {
     const r = rebuildBook(book1, [A, B2, C], saved, [stepIdOf(A)]);
     expect(block(r.project, stepIdOf(A), "title").label).toBe("Answered Prayer");
-    expect(r.project.artwork!.placements.find((x) => x.id === `${stepIdOf(A)}-photo-0`)!.crop).toEqual({ x: 0.5, y: 0.5, zoom: 1 });
+    expect((r.project.artwork!.placements.find((x) => x.id === `${stepIdOf(A)}-photo-0`)! as { crop?: unknown }).crop).toEqual({ x: 0.5, y: 0.5, zoom: 1 });
     expect(r.project.typography.fonts.headings).toBe("Abril Fatface");
     expect(r.project.recipe.structure!.some((n) => n.id === "editor-notes")).toBe(true);
   });
