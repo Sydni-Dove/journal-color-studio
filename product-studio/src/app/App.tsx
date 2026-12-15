@@ -299,10 +299,12 @@ export function App() {
         {banner}
         <RememberStudio
           onBack={() => setView({ kind: "list" })}
-          onOpenProject={(p, o) => {
-            // Opening again rebuilds the pages from the memorials, but keeps the typography chosen in the editor.
-            const before = store.load(p.id);
-            open(before ? { ...p, typography: before.typography } : p, { fromRemember: true, startInExport: !!o.export });
+          // REMEMBER rebuilds on top of the saved project itself (rebuild.ts): what arrives here already keeps every editor change.
+          onOpenProject={(p, o) => open(p, { fromRemember: true, startInExport: !!o.export })}
+          projects={{
+            load: (id) => store.load(id),
+            // "Reset to template": saved like any edit (here and, signed in, online).
+            save: (p) => { const existing = store.load(p.id); base.current = existing ? existing.updatedAt : null; persist({ ...p, createdAt: existing?.createdAt ?? p.createdAt, updatedAt: new Date().toISOString() }); },
           }}
         />
       </>

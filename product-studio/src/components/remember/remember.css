@@ -39,3 +39,31 @@
 .remember-book-entries, .remember-book-picks { padding-left: 20px; display: grid; gap: 6px; }
 .remember-book-entries li, .remember-book-picks li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .remember textarea, .remember input:not([type=checkbox]):not([type=range]) { width: 100%; }
+
+/* ---------- Refinement: design panels, book builder, gallery, encourage, year ---------- */
+.remember-grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.5rem 1rem; }
+.remember-grid4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.5rem 1rem; }
+.remember-design details, .remember-designer, .remember-type { border: 1px solid var(--line, #e5ddd5); border-radius: 8px; padding: 0.5rem 0.75rem; margin: 0.6rem 0; }
+.remember-design summary, .remember-designer summary, .remember-type summary { cursor: pointer; font-weight: 600; }
+.remember-nudge { display: inline-flex; align-items: center; gap: 0.15rem; }
+.remember-nudge .btn { min-width: 2.2rem; padding-inline: 0.4rem; }
+.remember-badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; background: #f2dfd8; color: #630000; font-size: 0.78rem; font-weight: 600; }
+.remember-customize__pages { display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
+.remember-book-entries li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.35rem 0; border-bottom: 1px solid var(--line, #eee); }
+.remember-book-entries li.is-dragging { opacity: 0.45; }
+.remember-drag { cursor: grab; color: #999; user-select: none; padding: 0 0.25rem; }
+.remember-item-page { min-width: 3em; }
+.remember-item-style { max-width: 12rem; }
+.remember-item-editor { flex-basis: 100%; padding: 0.5rem 0 0.25rem 2rem; }
+.remember-item-pic { display: inline-flex; align-items: center; gap: 0.2rem; }
+.remember-prophetic__part { border: 1px solid var(--line, #e5ddd5); border-radius: 8px; padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
+.remember-prophetic__part legend { font-weight: 600; padding: 0 0.3rem; }
+.remember-gallery { display: flex; flex-direction: column; gap: 1.5rem; padding: 0 1rem 2rem; }
+.remember-gallery__page .row { gap: 0.75rem; flex-wrap: wrap; }
+.remember-encourage-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 1rem; }
+.remember-encourage { border-left: 3px solid #e6a742; padding: 0.25rem 0 0.25rem 0.9rem; }
+.remember-quote { margin: 0.4rem 0; font-style: italic; color: #4a3f3f; }
+.remember-collage-pick { align-items: flex-start; }
+.remember-update-list { padding-left: 1.2rem; }
+.remember-update-list textarea, .remember-related { width: 100%; }
+@media (max-width: 640px) { .remember-item-editor { padding-left: 0; } }

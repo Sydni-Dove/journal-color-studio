@@ -55,7 +55,7 @@ export function lookOf(e: MemorialEntry, book: BookLook, over?: EntryDesign): Me
 
 /** The eyebrow over the title: the prophetic milestone's name, or the layout's keepsake line. */
 function eyebrowOf(e: MemorialEntry): string {
-  if (e.prophetic) return PROPHETIC_KINDS.find((k) => k.id === e.prophetic!.kind)?.label ?? "";
+  if (e.prophetic && !e.prophetic.privateOnly) return PROPHETIC_KINDS.find((k) => k.id === e.prophetic!.kind)?.label ?? "";
   if (e.layout === "it-is-finished") return "It Is Finished";
   if (e.layout === "year-of-done") return "Year of Done";
   if (e.layout === "provision-record") return "A Record of Provision";
@@ -66,7 +66,8 @@ function eyebrowOf(e: MemorialEntry): string {
 /** A prophetic milestone's parts, each kept apart: the word, my interpretation, the report, my reflection. */
 export function propheticText(e: MemorialEntry): { word: string; wordMeta: string; story: string } {
   const p = e.prophetic;
-  if (!p) return { word: "", wordMeta: "", story: "" };
+  // Kept private: saved, never printed or exported.
+  if (!p || p.privateOnly) return { word: "", wordMeta: "", story: "" };
   const f = (id: string) => (p.fields[id] ?? "").trim();
   const who = recipientShown(p);
   const meta = [f("dateReceived") && `Received ${f("dateReceived")}`, f("dateSpoken") && `Spoken ${f("dateSpoken")}`, who && `For ${who}`].filter(Boolean).join(" · ");

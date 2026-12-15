@@ -13,10 +13,15 @@
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { holdItem } from "../../persistence/itemBases";
-import { assembleBook, printedMedia } from "../../engines/remember/assemble";
+import { assembleBook, singleBookOf } from "../../engines/remember/assemble";
+import { rebuildBook } from "../../engines/remember/rebuild";
+import { localProjectStore } from "../../persistence/projectStore";
+import { BookBuilder, type ProjectAccess } from "./RememberBook";
+import { CollectionsPanel, DesignPanel, PropheticPanel, UpdatesPanel } from "./RememberDesign";
+import { EncourageView, TemplateGallery, YearView } from "./RememberViews";
 import {
-  BOOK_BINDINGS, BOOK_PRESETS, BOOK_SIZES, DEFAULT_CATEGORIES, entryTitle, eventDate, FIELDS, layoutInfo, MEMORIAL_LAYOUTS, newBook, newEntry, newId, originalText, STATUSES, storyText, WRITING_STYLES,
-  type CaptureSource, type FieldOrigin, type MemorialBook, type MemorialEntry, type MemorialLayoutId, type MemorialMedia,
+  COLLECTIONS, DEFAULT_CATEGORIES, entryTitle, eventDate, FIELDS, layoutInfo, MEMORIAL_LAYOUTS, newBook, newEntry, newId, originalText, STATUSES, WRITING_STYLES,
+  type CaptureSource, type CollectionId, type FieldOrigin, type MemorialBook, type MemorialEntry, type MemorialLayoutId, type MemorialMedia,
 } from "../../engines/remember/model";
 import { localReading, organizePrompt, parseOrganized, parseStructured, REFLECTION_HEADINGS, stylePrompt } from "../../engines/remember/organize";
 import { recommendLayouts } from "../../engines/remember/recommend";
@@ -34,8 +39,10 @@ type Props = {
   /** Open a project made from a memorial or a book in the page editor (export: start in Print / Save PDF). */
   onOpenProject: (project: ProductProject, opts: { export?: boolean }) => void;
   store?: RememberStore;
+  /** The saved Product Studio projects (books and single pages rebuild on top of them, keeping editor changes). */
+  projects?: ProjectAccess;
 };
-type View = { kind: "home" } | { kind: "entry"; id: string } | { kind: "book"; id: string } | { kind: "media" };
+type View = { kind: "home" } | { kind: "entry"; id: string } | { kind: "book"; id: string } | { kind: "media" } | { kind: "encourage" } | { kind: "year" } | { kind: "gallery" };
 
 const STEPS = ["Capture", "Understand", "Writing style", "Categories", "Visual reminders", "Layout", "Customize", "Save or export"];
 const now = () => new Date().toISOString();
@@ -53,7 +60,9 @@ function useStore<T>(store: RememberStore, read: () => T): T {
   );
 }
 
-export function RememberStudio({ onBack, onOpenProject, store = localRememberStore }: Props) {
+const LOCAL_PROJECTS: ProjectAccess = { load: (id) => localProjectStore.load(id), save: (p) => localProjectStore.save(p) };
+
+export function RememberStudio({ onBack, onOpenProject, store = localRememberStore, projects = LOCAL_PROJECTS }: Props) {
   const [view, setView] = useState<View>({ kind: "home" });
   const [message, setMessage] = useState<string | null>(null);
   const say = (m: string) => {
@@ -85,22 +94,31 @@ export function RememberStudio({ onBack, onOpenProject, store = localRememberSto
         <span className="hint" title="Signed in, entries, books, pictures and recordings also save privately to your account.">Saved on this device · and privately online when signed in</span>
       </header>
       {message && <div className="update-banner" role="status"><span>{message}</span></div>}
-      {view.kind === "home" && <Dashboard store={store} onEntry={(id) => setView({ kind: "entry", id })} onBook={(id) => setView({ kind: "book", id })} onCreate={create} onCreateBook={createBook} onMedia={() => setView({ kind: "media" })} save={save} />}
-      {view.kind === "entry" && <EntryWizard key={view.id} id={view.id} store={store} save={save} say={say} onDone={() => setView({ kind: "home" })} onOpenProject={onOpenProject} onBook={(id) => setView({ kind: "book", id })} />}
-      {view.kind === "book" && <BookBuilder key={view.id} id={view.id} store={store} save={save} say={say} onOpenProject={onOpenProject} onEntry={(id) => setView({ kind: "entry", id })} />}
+      {view.kind === "home" && <Dashboard store={store} onEntry={(id) => setView({ kind: "entry", id })} onBook={(id) => setView({ kind: "book", id })} onCreate={create} onCreateBook={createBook} onMedia={() => setView({ kind: "media" })} onView={(kind) => setView({ kind })} save={save} />}
+      {view.kind === "entry" && <EntryWizard key={view.id} id={view.id} store={store} save={save} say={say} onDone={() => setView({ kind: "home" })} onOpenProject={onOpenProject} onBook={(id) => setView({ kind: "book", id })} onEntry={(id) => setView({ kind: "entry", id })} projects={projects} />}
+      {view.kind === "book" && <BookBuilder key={view.id} id={view.id} store={store} save={save} say={say} onOpenProject={onOpenProject} onEntry={(id) => setView({ kind: "entry", id })} projects={projects} useStore={useStore} />}
       {view.kind === "media" && <MediaLibrary store={store} onEntry={(id) => setView({ kind: "entry", id })} />}
+      {view.kind === "encourage" && <EntriesView store={store} render={(entries) => <EncourageView entries={entries} onEntry={(id) => setView({ kind: "entry", id })} onOpenProject={onOpenProject} />} />}
+      {view.kind === "year" && <EntriesView store={store} render={(entries) => <YearView store={store} entries={entries} save={save} say={say} onBook={(id) => setView({ kind: "book", id })} />} />}
+      {view.kind === "gallery" && <EntriesView store={store} render={(entries) => <TemplateGallery entries={entries} />} />}
     </div>
   );
+}
+
+function EntriesView({ store, render }: { store: RememberStore; render: (entries: MemorialEntry[]) => JSX.Element }) {
+  return render(useStore(store, () => store.entries()));
 }
 
 // ---------- Dashboard ----------
 
 const unfinished = (e: MemorialEntry) => ["captured", "in-reflection", "still-unfolding", "ready-to-design"].includes(e.status);
 
-function Dashboard({ store, onEntry, onBook, onCreate, onCreateBook, onMedia, save }: { store: RememberStore; onEntry: (id: string) => void; onBook: (id: string) => void; onCreate: (quick?: boolean) => void; onCreateBook: () => void; onMedia: () => void; save: (fn: () => void) => void }) {
+function Dashboard({ store, onEntry, onBook, onCreate, onCreateBook, onMedia, onView, save }: { store: RememberStore; onEntry: (id: string) => void; onBook: (id: string) => void; onCreate: (quick?: boolean) => void; onCreateBook: () => void; onMedia: () => void; onView: (k: "encourage" | "year" | "gallery") => void; save: (fn: () => void) => void }) {
   const entries = useStore(store, () => store.entries());
   const books = useStore(store, () => store.books());
   const [showArchived, setShowArchived] = useState(false);
+  const [collection, setCollection] = useState<CollectionId | "">("");
+  const shown = collection ? entries.filter((e) => (e.collections ?? []).includes(collection)) : entries;
   const open = entries.filter(unfinished);
   return (
     <main className="remember-home" data-testid="remember-home">
@@ -112,8 +130,11 @@ function Dashboard({ store, onEntry, onBook, onCreate, onCreateBook, onMedia, sa
           <button className="btn" onClick={() => onCreate(true)} data-testid="quick-capture">Quick capture</button>
           <button className="btn" onClick={onCreateBook} data-testid="create-book">Create a Memorial Book</button>
           <button className="btn" onClick={onMedia} data-testid="media-library">Media Library</button>
+          <button className="btn" onClick={() => onView("encourage")} data-testid="open-encourage">Encourage Yourself</button>
+          <button className="btn" onClick={() => onView("year")} data-testid="open-year">My Year With God</button>
+          <button className="btn" onClick={() => onView("gallery")} data-testid="open-gallery">Page templates</button>
         </div>
-        <p className="hint">Coming in later phases (not built yet): Blank Victory Journal, Seasonal or Annual Reflection Book, FORTIFIED Journal, Encourage Yourself, the full page template library and saved design presets.</p>
+        <p className="hint">Coming later (not built yet): the commercial Blank Victory Journal and FORTIFIED Journal builders.</p>
       </section>
 
       <section className="card" aria-labelledby="h-unfinished">
@@ -144,7 +165,11 @@ function Dashboard({ store, onEntry, onBook, onCreate, onCreateBook, onMedia, sa
 
       <section className="card" aria-labelledby="h-entries">
         <h2 id="h-entries">My memorial entries (recently edited first)</h2>
-        {entries.length ? <EntryList entries={entries} onEntry={onEntry} /> : <p className="hint">Create your first memorial: type, paste, upload a document or record yourself telling the story.</p>}
+        <div className="remember-chips" role="group" aria-label="Filter by collection">
+          <button type="button" className="btn" aria-pressed={!collection} onClick={() => setCollection("")}>All</button>
+          {COLLECTIONS.map((c) => <button key={c.id} type="button" className="btn" aria-pressed={collection === c.id} onClick={() => setCollection(c.id)} data-filter={c.id}>{c.label}</button>)}
+        </div>
+        {shown.length ? <EntryList entries={shown} onEntry={onEntry} /> : collection ? <p className="hint">No memorials in this collection yet.</p> : <p className="hint">Create your first memorial: type, paste, upload a document or record yourself telling the story.</p>}
       </section>
     </main>
   );
@@ -195,7 +220,7 @@ function Thumb({ id, alt, size = 96 }: { id: string; alt: string; size?: number 
 
 // ---------- Memorial wizard ----------
 
-function EntryWizard({ id, store, save, say, onDone, onOpenProject, onBook }: { id: string; store: RememberStore; save: (fn: () => void) => void; say: (m: string) => void; onDone: () => void; onOpenProject: Props["onOpenProject"]; onBook: (id: string) => void }) {
+function EntryWizard({ id, store, save, say, onDone, onOpenProject, onBook, onEntry, projects }: { id: string; store: RememberStore; save: (fn: () => void) => void; say: (m: string) => void; onDone: () => void; onOpenProject: Props["onOpenProject"]; onBook: (id: string) => void; onEntry: (id: string) => void; projects: ProjectAccess }) {
   const [entry, setEntry] = useState<MemorialEntry>(() => store.entry(id) ?? newEntry({ id }));
   // Open here: a sync never replaces it underneath the person editing it (it catches up after).
   useEffect(() => holdItem("remember-entry", id), [id]);
@@ -209,6 +234,17 @@ function EntryWizard({ id, store, save, say, onDone, onOpenProject, onBook }: { 
   };
   const go = (step: number) => update({ step: Math.max(0, Math.min(STEPS.length - 1, step)) });
   const step = entry.step;
+  const all = useStore(store, () => store.entries());
+  // This memorial's own page project: rebuilt on top of the saved one, so editor changes are kept (rebuild.ts).
+  const openPage = (exp: boolean, reset?: "all") => {
+    const b = { ...singleBookOf(entry, pageBookOf(entry)), projectId: `single-${entry.id}`, generated: entry.page?.generated };
+    const before = projects.load(b.projectId);
+    const r = rebuildBook(b, [entry], before, reset ?? []);
+    update((e) => ({ ...e, page: { ...(e.page ?? {}), generated: r.state } }));
+    if (reset) { projects.save(r.project); say("This page's editor changes are back to the template."); return; }
+    onOpenProject(r.project, { export: exp });
+  };
+  const pageCustomized = (() => { const b = { ...singleBookOf(entry, pageBookOf(entry)), projectId: `single-${entry.id}`, generated: entry.page?.generated }; const before = entry.page?.generated ? projects.load(b.projectId) : null; return before ? rebuildBook(b, [entry], before).customized.length > 0 : false; })();
   return (
     <main className="remember-wizard" data-testid="memorial-wizard">
       <nav className="steps" aria-label="Memorial steps">
@@ -228,15 +264,19 @@ function EntryWizard({ id, store, save, say, onDone, onOpenProject, onBook }: { 
               {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
           </label>
+          <label className="check" title="Favorites come first in Encourage Yourself."><input type="checkbox" checked={!!entry.favorite} onChange={(e) => update({ favorite: e.target.checked })} aria-label="Favorite" /> ★ Favorite</label>
         </div>
         {step === 0 && <CaptureStep entry={entry} update={update} say={say} onQuickSave={() => { update({ status: "captured" }); say("Saved. Finish it later from Unfinished entries."); onDone(); }} />}
         {step === 1 && <UnderstandStep entry={entry} update={update} say={say} />}
         {step === 2 && <StyleStep entry={entry} update={update} say={say} />}
         {step === 3 && <CategoryStep entry={entry} update={update} />}
+        {step === 3 && <CollectionsPanel entry={entry} update={update} />}
+        {step === 3 && <PropheticPanel entry={entry} update={update} />}
         {step === 4 && <MediaStep entry={entry} update={update} say={say} />}
         {step === 5 && <LayoutStep entry={entry} update={update} />}
-        {step === 6 && <CustomizeStep entry={entry} update={update} onOpen={() => onOpenProject(singlePage(entry), {})} />}
-        {step === 7 && <SaveStep entry={entry} store={store} update={update} save={save} onOpenProject={onOpenProject} onBook={onBook} />}
+        {step === 6 && <CustomizeStep entry={entry} update={update} onOpen={() => openPage(false)} customized={pageCustomized} onReset={() => { if (window.confirm("Put this page's editor changes (fonts, colors, crops, wording changed in the editor) back to the template?")) openPage(false, "all"); }} />}
+        {step === 7 && <SaveStep entry={entry} store={store} update={update} save={save} onExport={() => openPage(true)} onBook={onBook} />}
+        {step === 7 && <UpdatesPanel entry={entry} update={update} all={all} onEntry={onEntry} />}
       </section>
       <div className="row steps-footer">
         <button className="btn" disabled={step === 0} onClick={() => go(step - 1)}>‹ Back</button>
@@ -247,8 +287,10 @@ function EntryWizard({ id, store, save, say, onDone, onOpenProject, onBook }: { 
   );
 }
 
-/** One memorial as a page of its own (the editor and the single-page export). */
-const singlePage = (e: MemorialEntry) => assembleBook({ ...newBook({ id: `single-${e.id}`, title: entryTitle(e) }), titlePage: false, entries: [e.id] }, [e]);
+/** A memorial's own page: its style (or Burgundy and Gold). */
+const pageBookOf = (e: MemorialEntry): Partial<MemorialBook> => ({ style: e.design?.style ?? e.page?.style ?? "burgundy-gold" });
+/** One memorial as a page of its own (previews). */
+const singlePage = (e: MemorialEntry) => assembleBook(singleBookOf(e, pageBookOf(e)), [e]);
 
 async function sha256(blob: Blob): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
@@ -661,28 +703,37 @@ function LayoutStep({ entry, update }: { entry: MemorialEntry; update: Upd }) {
   );
 }
 
-function CustomizeStep({ entry, update, onOpen }: { entry: MemorialEntry; update: Upd; onOpen: () => void }) {
+function CustomizeStep({ entry, update, onOpen, customized, onReset }: { entry: MemorialEntry; update: Upd; onOpen: () => void; customized: boolean; onReset: () => void }) {
+  const doc = useMemo(() => resolveDocument(singlePage(entry)), [entry]);
   return (
     <div data-testid="customize-step">
       <h2>7. Customize the design</h2>
       <div className="remember-customize">
-        <LayoutPreview entry={entry} layout={entry.layout} height={420} />
+        <div className="remember-customize__pages" data-testid="customize-pages">
+          {doc.recipe.pages.map((p, i) => <PageThumb key={p.key} doc={doc} index={i} heightPx={i === 0 ? 520 : 260} />)}
+          <p className="hint">{doc.recipe.pages.length} page{doc.recipe.pages.length === 1 ? "" : "s"} · long stories continue at full size, never shrunk</p>
+        </div>
         <div>
           <label className="check"><input type="checkbox" checked={entry.showDate} onChange={(e) => update({ showDate: e.target.checked })} /> Print the date ({eventDate(entry) || "add it in step 2"})</label>
           <label className="check"><input type="checkbox" checked={entry.showCategories} onChange={(e) => update({ showCategories: e.target.checked })} /> Print the categories</label>
           {entry.layout === "god-spoke-it" && (
             <label className="field"><span>Prophetic reflection (set apart on the page)</span><textarea rows={4} value={entry.reflection ?? ""} onChange={(e) => update({ reflection: e.target.value })} aria-label="Prophetic reflection" /></label>
           )}
-          <p className="hint">Long stories continue on more pages at full size (never shrunk). For fonts, colors, margins, text boxes, stickers, backgrounds, undo and redo, open the page in the Product Studio editor.</p>
-          <button className="btn btn--primary" onClick={onOpen} data-testid="open-editor">Open in the page editor</button>
-          <p className="hint">Changes made in the editor stay with that page project. Changing the memorial here and opening it again starts from the memorial.</p>
+          <DesignPanel entry={entry} update={update} />
+          <h3>The page editor</h3>
+          <p className="hint">For fonts, colors, margins, backgrounds, stickers, undo and redo, open the page in the Product Studio editor. What you change there is kept when you come back and change the memorial here.</p>
+          <div className="row">
+            <button className="btn btn--primary" onClick={onOpen} data-testid="open-editor">Open in the page editor</button>
+            {customized && <span className="remember-badge" data-testid="customized-badge">Customized in the editor</span>}
+            {customized && <button className="btn btn--ghost" onClick={onReset} data-testid="reset-editor-page">Reset editor changes to template</button>}
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function SaveStep({ entry, store, update, save, onOpenProject, onBook }: { entry: MemorialEntry; store: RememberStore; update: Upd; save: (fn: () => void) => void; onOpenProject: Props["onOpenProject"]; onBook: (id: string) => void }) {
+function SaveStep({ entry, store, update, save, onExport, onBook }: { entry: MemorialEntry; store: RememberStore; update: Upd; save: (fn: () => void) => void; onExport: () => void; onBook: (id: string) => void }) {
   const books = useStore(store, () => store.books());
   const [title, setTitle] = useState("");
   const toggle = (b: MemorialBook) => save(() => store.saveBook({ ...b, entries: b.entries.includes(entry.id) ? b.entries.filter((x) => x !== entry.id) : [...b.entries, entry.id], updatedAt: now() }));
@@ -691,7 +742,7 @@ function SaveStep({ entry, store, update, save, onOpenProject, onBook }: { entry
       <h2>8. Save or export</h2>
       <div className="row">
         <button className="btn btn--primary" onClick={() => update({ status: "memorialized" })} data-testid="save-memorial">Save this memorial</button>
-        <button className="btn" onClick={() => onOpenProject(singlePage(entry), { export: true })} data-testid="export-page">Export this page (PDF / PNG)</button>
+        <button className="btn" onClick={onExport} data-testid="export-page">Export this page (PDF / PNG)</button>
       </div>
       <h3>Add it to books</h3>
       <p className="hint">The same memorial can be in several books; it isn't copied, so a change shows in every book.</p>
@@ -708,81 +759,5 @@ function SaveStep({ entry, store, update, save, onOpenProject, onBook }: { entry
         <button className="btn" disabled={!title.trim()} onClick={() => { const b = newBook({ title: title.trim(), entries: [entry.id] }); save(() => store.saveBook(b)); setTitle(""); }} data-testid="new-book-with">Create a book with this memorial</button>
       </div>
     </div>
-  );
-}
-
-// ---------- Book builder ----------
-
-function BookBuilder({ id, store, save, say, onOpenProject, onEntry }: { id: string; store: RememberStore; save: (fn: () => void) => void; say: (m: string) => void; onOpenProject: Props["onOpenProject"]; onEntry: (id: string) => void }) {
-  const book = useStore(store, () => store.book(id));
-  const entries = useStore(store, () => store.entries());
-  const doc = useMemo(() => (book ? resolveDocument(assembleBook(book, entries)) : null), [book, entries]);
-  if (!book || !doc) return <main className="card"><p>This book was removed.</p></main>;
-  const set = (patch: Partial<MemorialBook>) => save(() => store.saveBook({ ...book, ...patch, updatedAt: now() }));
-  const inBook = book.entries.map((x) => entries.find((e) => e.id === x)).filter((e): e is MemorialEntry => !!e);
-  const notIn = entries.filter((e) => !book.entries.includes(e.id));
-  const move = (i: number, d: number) => { const list = [...book.entries]; const [x] = list.splice(i, 1); list.splice(Math.max(0, Math.min(list.length, i + d)), 0, x); set({ entries: list }); };
-  const pages = doc.recipe.pages.length;
-  const open = (exp: boolean) => {
-    const p = assembleBook(book, entries, book.projectId);
-    if (!book.projectId) set({ projectId: p.id });
-    onOpenProject(p, { export: exp });
-  };
-  return (
-    <main className="remember-book-builder" data-testid="book-builder">
-      <section className="card">
-        <h2>Book</h2>
-        <div className="row">
-          <label className="field" style={{ flex: 1 }}><span>Title</span><input value={book.title} onChange={(e) => set({ title: e.target.value })} aria-label="Book title" data-testid="book-title" /></label>
-          <label className="field" style={{ flex: 1 }}><span>Subtitle</span><input value={book.subtitle} onChange={(e) => set({ subtitle: e.target.value })} aria-label="Book subtitle" /></label>
-        </div>
-        <div className="row">
-          <label className="field"><span>Size</span><select value={book.sizeId} onChange={(e) => set({ sizeId: e.target.value })} aria-label="Book size">{BOOK_SIZES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
-          <label className="field"><span>Binding</span><select value={book.binding} onChange={(e) => set({ binding: e.target.value as MemorialBook["binding"] })} aria-label="Book binding">{BOOK_BINDINGS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
-          <label className="field"><span>Design</span><select value={book.preset} onChange={(e) => set({ preset: e.target.value as MemorialBook["preset"] })} aria-label="Book design">{BOOK_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
-          <label className="check"><input type="checkbox" checked={book.titlePage} onChange={(e) => set({ titlePage: e.target.checked })} /> Title page</label>
-        </div>
-        <p className="hint" data-testid="book-count">{pages} page{pages === 1 ? "" : "s"} · {Math.ceil(pages / 2)} double-sided sheet{Math.ceil(pages / 2) === 1 ? "" : "s"}</p>
-        <div className="row">
-          <button className="btn btn--primary" disabled={!inBook.length} onClick={() => open(false)} data-testid="book-editor">Open the book in the page editor</button>
-          <button className="btn" disabled={!inBook.length} onClick={() => open(true)} data-testid="book-export">Export the book (PDF / PNG / selected pages)</button>
-          <button className="btn btn--ghost" onClick={() => { if (window.confirm(`Delete the book “${book.title}”? Its memorials are kept.`)) { store.removeBook(book.id); say("Book deleted. Its memorials are kept."); } }}>Delete book</button>
-        </div>
-      </section>
-      <section className="card">
-        <h2>Memorials in this book</h2>
-        <ol className="remember-book-entries" data-testid="book-entries">
-          {inBook.map((e, i) => (
-            <li key={e.id} data-entry={e.id}>
-              <button className="btn btn--ghost" onClick={() => onEntry(e.id)}>{entryTitle(e)}</button>
-              <span className="hint">{layoutInfo(e.layout).name} · {printedMedia(e).length} picture{printedMedia(e).length === 1 ? "" : "s"} · {storyText(e).split(/\s+/).filter(Boolean).length} words</span>
-              <button className="btn btn--ghost" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${entryTitle(e)} up`}>Up</button>
-              <button className="btn btn--ghost" disabled={i === inBook.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${entryTitle(e)} down`}>Down</button>
-              <button className="btn btn--ghost" onClick={() => set({ entries: book.entries.filter((x) => x !== e.id) })}>Remove from book</button>
-            </li>
-          ))}
-        </ol>
-        {notIn.length > 0 && (
-          <label className="field">
-            <span>Add a memorial</span>
-            <select value="" onChange={(e) => e.target.value && set({ entries: [...book.entries, e.target.value] })} aria-label="Add a memorial" data-testid="add-to-book">
-              <option value="">Choose…</option>
-              {notIn.map((e) => <option key={e.id} value={e.id}>{entryTitle(e)}</option>)}
-            </select>
-          </label>
-        )}
-      </section>
-      <section className="card">
-        <h2>Pages</h2>
-        <div className="remember-pages" data-testid="book-pages">
-          {doc.recipe.pages.map((p, i) => (
-            <figure key={p.key} data-page={i + 1}>
-              <PageThumb doc={doc} index={i} heightPx={180} />
-              <figcaption className="hint">{i + 1}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
-    </main>
   );
 }

@@ -116,6 +116,18 @@ function wrapInk(c: Ctx, k: Ink, text: string, width: number): string[] {
   return out;
 }
 const widthOf = (c: Ctx, k: Ink, text: string) => getLayoutMeasurer().measure(k.caps ? text.toUpperCase() : text, inkStyle(c, k));
+/**
+ * Display text (a milestone, a caption) set as large as it can be up to its design size, so it fits `maxW` in at most
+ * `maxLines` lines. Never used for the story, which always prints at the body size.
+ */
+function fitInk(c: Ctx, k: Ink, text: string, maxW: number, maxLines = 1, minSize = 6): { ink: Ink; lines: string[] } {
+  let ink = k;
+  for (;;) {
+    const lines = wrapInk(c, ink, text, maxW);
+    if ((lines.length <= maxLines && lines.every((l) => widthOf(c, ink, l) <= maxW)) || ink.size <= minSize) return { ink, lines };
+    ink = { ...ink, size: Math.max(minSize, ink.size * 0.92) };
+  }
+}
 
 function textNode(id: string, rect: Rect, lines: string[], k: Ink, align: TextNode["align"] = "left", color?: ColorToken): TextNode {
   return {
@@ -229,9 +241,11 @@ function drawPhoto(c: Ctx, d: Design, i: number, cell0: Rect, caption: string, n
     const top = d.frame === "polaroid" ? slot.y + slot.h + 0.06 : d.frame === "mat" ? slot.y + slot.h + 0.2 : slot.y + slot.h + (d.frame === "double" ? 0.14 : 0.1);
     const w = d.frame === "polaroid" || d.frame === "mat" ? slot.w : cell.w;
     const x = d.frame === "polaroid" || d.frame === "mat" ? slot.x : cell.x;
-    const lines = wrapInk(c, k, caption, w).slice(0, 2);
-    const h = Math.max(inkH(k), lines.length * inkH(k));
-    push(textNode(`mem-cap-${i}`, { x, y: top, w, h }, lines.length > 1 && h > CAPTION_H ? lines.slice(0, 1) : lines, k, "center", d.handwritten ? "text" : "mutedText"));
+    // Every word of a caption prints: smaller (to 6 pt) before it takes a second line.
+    const one = fitInk(c, k, caption, w, 1, Math.max(6, k.size * 0.7));
+    const fit = one.lines.length <= 1 && one.lines.every((l) => widthOf(c, one.ink, l) <= w) ? one : fitInk(c, k, caption, w, 2, 6);
+    const h = Math.max(inkH(fit.ink), fit.lines.length * inkH(fit.ink));
+    push(textNode(`mem-cap-${i}`, { x, y: top, w, h }, fit.lines, fit.ink, "center", d.handwritten ? "text" : "mutedText"));
   }
 }
 
@@ -373,14 +387,18 @@ function header(c: Ctx, d: Design, w: Words, body: Rect, page: Rect, opts: { ove
   let y = body.y;
   const x = body.x, width = body.w;
   const milestone = !opts.noMilestone && w.milestone && S.header !== "yearbook" ? w.milestone : "";
-  const msInk: Ink = { role: "pageTitle", size: sizeOf(c, "pageTitle") * 1.7, lead: 1, family: d.fonts.heading, tracking: -0.01 };
-  const msW = milestone ? Math.min(width * 0.38, widthOf(c, msInk, milestone) + 0.1) : 0;
-  const titleW = width - (milestone ? msW + 0.25 : 0);
+  const msInk0: Ink = { role: "pageTitle", size: sizeOf(c, "pageTitle") * 1.7, lead: 1, family: d.fonts.heading, tracking: -0.01 };
+  const msFit = fitInk(c, msInk0, milestone || " ", width * 0.38 - 0.1, 1, Math.min(msInk0.size, sizeOf(c, "pageTitle") * 0.8));
+  // Too long to stand beside the title in this column: it takes its own line(s) under the title instead.
+  const stacked = !!milestone && (msFit.lines.length > 1 || widthOf(c, msFit.ink, milestone) > width * 0.38 - 0.1);
+  const msInk = msFit.ink;
+  const msW = milestone && !stacked ? Math.min(width * 0.38, widthOf(c, msInk, milestone) + 0.1) : 0;
+  const titleW = width - (milestone && !stacked ? msW + 0.25 : 0);
 
   if (S.header === "yearbook") {
     // A color band across the top: the title in paper color, the milestone (a year) large at its right.
     const tInk = d.title(c, 1);
-    const big: Ink = { ...msInk, size: tInk.size * 1.5 };
+    const big: Ink = w.milestone ? fitInk(c, { ...msInk0, size: tInk.size * 1.5 }, w.milestone, width * 0.4, 1, tInk.size * 0.8).ink : { ...msInk0, size: tInk.size * 1.5 };
     const lines = wrapInk(c, tInk, w.title || "Memorial", width - 0.5 - (w.milestone ? widthOf(c, big, w.milestone) + 0.3 : 0)).slice(0, 2);
     const bandH = Math.max(lines.length * inkH(tInk), w.milestone ? inkH(big) : 0) + 0.5 + (w.meta ? inkH(metaInk) : 0);
     const band = placed(d, "title", { x: page.x, y: body.y - 0.1, w: page.w, h: bandH });
@@ -396,22 +414,28 @@ function header(c: Ctx, d: Design, w: Words, body: Rect, page: Rect, opts: { ove
   if (opts.overlay) {
     // Over a full-page picture: a paper band near the foot with the title and date.
     const tInk = d.title(c, 1.05);
-    const lines = wrapInk(c, tInk, w.title || "Memorial", opts.overlay.w - 0.8).slice(0, 2);
-    const h = lines.length * inkH(tInk) + (w.meta ? inkH(metaInk) + 0.06 : 0) + 0.5;
-    const band = placed(d, "title", { x: opts.overlay.x + 0.35, y: opts.overlay.y + opts.overlay.h - h - 0.35, w: opts.overlay.w - 0.7, h });
+    const lines = wrapInk(c, tInk, w.title || "Memorial", Math.min(opts.overlay.w - 0.7, body.w) - 0.6).slice(0, 2);
+    const capInk: Ink = { ...d.caption, size: Math.max(7, d.caption.size) };
+    const cap = w.captions[0]?.trim() ? wrapInk(c, capInk, w.captions[0].trim(), Math.min(opts.overlay.w - 0.7, body.w) - 0.6) : [];
+    const h = lines.length * inkH(tInk) + (w.meta ? inkH(metaInk) + 0.06 : 0) + (cap.length ? cap.length * inkH(capInk) + 0.08 : 0) + 0.5;
+    // Kept inside the page's safe area (the picture itself may run to the edge).
+    const bx = Math.max(opts.overlay.x + 0.35, body.x), bw = Math.min(opts.overlay.x + opts.overlay.w - 0.35, body.x + body.w) - bx;
+    const band = placed(d, "title", { x: bx, y: Math.min(opts.overlay.y + opts.overlay.h - 0.35, body.y + body.h) - h, w: bw, h });
     if (!hidden(d, "title")) {
       out.push({ n: fillBox("mem-overlay", band, { fillHex: "#FFFFFF", fillOpacity: 0.88, radiusIn: 0.02 }), z: z("title") + 5 });
       out.push({ n: { ...textNode("mem-title", { x: band.x + 0.3, y: band.y + 0.22, w: band.w - 0.6, h: lines.length * inkH(tInk) }, lines, tInk, "center", "primary"), component: "PageHeader", semantic: "pageTitle" }, z: z("title") + 6 });
       if (w.meta) out.push({ n: textNode("mem-meta", { x: band.x + 0.3, y: band.y + 0.28 + lines.length * inkH(tInk), w: band.w - 0.6, h: inkH(metaInk) }, [w.meta], metaInk, "center", "mutedText"), z: z("title") + 6 });
+      if (cap.length) out.push({ n: textNode("mem-cap-0", { x: band.x + 0.3, y: band.y + 0.36 + lines.length * inkH(tInk) + (w.meta ? inkH(metaInk) + 0.06 : 0), w: band.w - 0.6, h: cap.length * inkH(capInk) }, cap, capInk, "center", "mutedText"), z: z("title") + 6 });
     }
     return { nodes: out, bottom: body.y };
   }
 
   const eyebrow = S.header === "minimal" ? "" : w.eyebrow;
   if (eyebrow && !hidden(d, "eyebrow")) {
-    const r = placed(d, "eyebrow", { x, y, w: titleW, h: inkH(eyebrowInk) });
-    out.push({ n: textNode("mem-eyebrow", r, [eyebrow.toUpperCase()], eyebrowInk, al, "accent"), z: z("eyebrow") });
-    y += inkH(eyebrowInk) + 0.06;
+    const f = fitInk(c, eyebrowInk, eyebrow.toUpperCase(), titleW, 2, 6.5);
+    const r = placed(d, "eyebrow", { x, y, w: titleW, h: f.lines.length * inkH(f.ink) });
+    out.push({ n: textNode("mem-eyebrow", r, f.lines, f.ink, al, "accent"), z: z("eyebrow") });
+    y += r.h + 0.06;
   }
   const scale = S.header === "oversized" ? 1.5 : S.header === "minimal" ? 0.8 : 1;
   const tInk = d.title(c, scale);
@@ -430,7 +454,12 @@ function header(c: Ctx, d: Design, w: Words, body: Rect, page: Rect, opts: { ove
     out.push({ n: { ...textNode("mem-title", r, lines, tInk, al, "primary"), component: "PageHeader", semantic: "pageTitle" }, z: z("title") });
     y += h + 0.08;
   }
-  if (milestone && !hidden(d, "milestone")) {
+  if (milestone && stacked && !hidden(d, "milestone")) {
+    const f = fitInk(c, { ...msInk0, size: sizeOf(c, "pageTitle") * 1.2 }, milestone, width, 2, 8);
+    const r = placed(d, "milestone", { x, y, w: width, h: f.lines.length * inkH(f.ink) });
+    out.push({ n: textNode("mem-milestone", r, f.lines, f.ink, al, "accent"), z: z("milestone") });
+    y += r.h + 0.06;
+  } else if (milestone && !hidden(d, "milestone")) {
     const r = placed(d, "milestone", { x: x + width - msW, y: body.y, w: msW, h: inkH(msInk) });
     out.push({ n: textNode("mem-milestone", r, [milestone], msInk, "right", "accent"), z: z("milestone") });
     y = Math.max(y, body.y + inkH(msInk) + 0.05);
@@ -550,9 +579,9 @@ function compose(c: Ctx, d: Design, w: Words, body: Rect, page: Rect, F: ReturnT
     }
     let y = head();
     if (variant === "oversized") {
-      const big: Ink = { role: "pageTitle", size: sizeOf(c, "pageTitle") * 2.1, lead: 1, family: d.fonts.heading, italic: true, tracking: -0.01 };
-      const word = (w.milestone || w.statement || "Celebrate").split(/\s+/).slice(0, 3).join(" ");
-      const lines = wrapInk(c, big, word, wd).slice(0, 2);
+      const big0: Ink = { role: "pageTitle", size: sizeOf(c, "pageTitle") * 2.1, lead: 1, family: d.fonts.heading, italic: true, tracking: -0.01 };
+      const fitted = fitInk(c, big0, w.milestone || w.statement || "Celebrate", wd, 2, sizeOf(c, "pageTitle"));
+      const big = fitted.ink, lines = fitted.lines;
       nodes.push({ n: textNode("mem-celebrate", placed(d, "statement", { x, y, w: wd, h: lines.length * inkH(big) }), lines, big, "center", "accent"), z: d.over("statement")?.z ?? 0 });
       y += lines.length * inkH(big) + 0.15;
       const ph = (bottom - y) * 0.68;
@@ -651,7 +680,7 @@ function compose(c: Ctx, d: Design, w: Words, body: Rect, page: Rect, F: ReturnT
       const y = head({ noMilestone: true });
       let top = y;
       if (w.milestone && d.S.header !== "yearbook") {
-        const big: Ink = { role: "pageTitle", size: sizeOf(c, "pageTitle") * 2.6, lead: 0.95, family: d.fonts.heading, tracking: -0.02 };
+        const big = fitInk(c, { role: "pageTitle", size: sizeOf(c, "pageTitle") * 2.6, lead: 0.95, family: d.fonts.heading, tracking: -0.02 }, w.milestone, wd, 1, sizeOf(c, "pageTitle")).ink;
         const r = placed(d, "milestone", { x, y: top - 0.05, w: wd, h: inkH(big) });
         nodes.push({ n: textNode("mem-milestone", r, [w.milestone], big, d.align === "center" ? "center" : "left", "accent"), z: d.over("milestone")?.z ?? -1 });
         top += inkH(big) - 0.05;
@@ -1030,7 +1059,9 @@ export function solveMemorial(ctx: LayoutContext): SolvedPage[] {
     if (pi === 0) {
       z.push(...plan.nodes, ...all.carved);
       plan.cells.forEach(({ i, rect }) => {
-        drawPhoto(ctx, d, i, rect, w.captions[i], z);
+        // A picture to the page's edges: its caption prints in the title band (inside the safe area), not at the edge.
+        const bleed = rect.w >= body.w + 0.5 && rect.h >= body.h + 0.5;
+        drawPhoto(ctx, d, i, rect, bleed ? "" : w.captions[i], z);
         avoid.push(placed(d, `photo-${i}`, rect));
       });
       if (all.cap && flowed[0]?.[0]?.lines.length) {
