@@ -46,6 +46,9 @@ describe("REMEMBER templates: every style and variation with fictional samples",
           const want = [storyText(e), updatesText(e)].join(" ").split(/\s+/).filter(Boolean);
           // The prophetic sample's record prints as its own sections after the story: the story's words come first, in order.
           expect(words.slice(0, want.length).join(" "), `${style} ${e.title} ${v.id}`).toBe(want.join(" "));
+          // Every word of the title prints, whatever its length or the style's capitals.
+          const title = solvePage(doc, story.length ? doc.recipe.pages.findIndex((p) => p.recipeItemId === stepIdOf(e)) : 0).nodes.find((n): n is TextNode => n.type === "text" && n.id === "mem-title");
+          if (title) expect(title.fit!.lines!.join(" ").toLowerCase(), `${style} ${e.title} ${v.id} title`).toBe(e.title.split(/\s+/).join(" ").toLowerCase());
           const bodies = new Set(story.filter((t) => t.role === "body").map((t) => t.fit!.sizePt));
           expect(bodies.size, `${style} ${e.title} ${v.id} body sizes`).toBeLessThanOrEqual(1);
         }

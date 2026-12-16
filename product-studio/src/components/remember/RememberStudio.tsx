@@ -32,7 +32,12 @@ import { launchChatGpt } from "../../engines/cover/launch";
 import { resolveDocument } from "../../engines/document/resolve";
 import { PageThumb } from "../preview/PageThumb";
 import type { ProductProject } from "../../types/project";
+import { useFontLoader } from "../../utils/useFontLoader";
+import { DESIGN_STYLES } from "../../engines/remember/styles";
 import "./remember.css";
+
+// Every REMEMBER style's typefaces, loaded once so previews draw in the faces their pages are laid out for.
+const STYLE_FAMILIES = [...new Set(DESIGN_STYLES.flatMap((s) => Object.values(s.fonts ?? {}).filter((f): f is string => typeof f === "string")))];
 
 type Props = {
   onBack: () => void;
@@ -63,6 +68,7 @@ function useStore<T>(store: RememberStore, read: () => T): T {
 const LOCAL_PROJECTS: ProjectAccess = { load: (id) => localProjectStore.load(id), save: (p) => localProjectStore.save(p) };
 
 export function RememberStudio({ onBack, onOpenProject, store = localRememberStore, projects = LOCAL_PROJECTS }: Props) {
+  useFontLoader({} as never, STYLE_FAMILIES);
   const [view, setView] = useState<View>({ kind: "home" });
   const [message, setMessage] = useState<string | null>(null);
   const say = (m: string) => {

@@ -58,7 +58,9 @@
 .remember-item-pic { display: inline-flex; align-items: center; gap: 0.2rem; }
 .remember-prophetic__part { border: 1px solid var(--line, #e5ddd5); border-radius: 8px; padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
 .remember-prophetic__part legend { font-weight: 600; padding: 0 0.3rem; }
-.remember-gallery { display: flex; flex-direction: column; gap: 1.5rem; padding: 0 1rem 2rem; }
+.remember-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(540px, 1fr)); gap: 1.5rem; padding: 0 0 2rem; }
+.remember .remember-home[data-testid="template-gallery"] { max-width: 1760px; }
+@media (max-width: 640px) { .remember-gallery { grid-template-columns: 1fr; } .remember-gallery .page-thumb { max-width: 100%; } }
 .remember-gallery__page .row { gap: 0.75rem; flex-wrap: wrap; }
 .remember-encourage-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 1rem; }
 .remember-encourage { border-left: 3px solid #e6a742; padding: 0.25rem 0 0.25rem 0.9rem; }

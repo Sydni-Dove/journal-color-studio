@@ -148,9 +148,9 @@ describe("REMEMBER: from a captured story to an exported book", () => {
     // The book: add the second memorial, reorder, check the page count.
     await page.locator("[data-book] .remember-book__cover").first().click();
     await page.getByTestId("add-to-book").selectOption({ label: "I Did It" });
-    await expect.poll(() => page.getByTestId("book-entries").locator("li").count()).toBe(2);
+    await expect.poll(() => page.getByTestId("book-items").locator("li[data-kind=entry]").count()).toBe(2);
     await page.getByRole("button", { name: "Move I Did It up" }).click();
-    await expect.poll(() => page.getByTestId("book-entries").locator("li").first().textContent()).toContain("I Did It");
+    await expect.poll(() => page.getByTestId("book-items").locator("li[data-kind=entry]").first().textContent()).toContain("I Did It");
     const count = await page.getByTestId("book-count").textContent();
     const pages = Number(/(\d+) page/.exec(count ?? "")?.[1]);
     expect(pages).toBeGreaterThanOrEqual(3);
@@ -161,8 +161,8 @@ describe("REMEMBER: from a captured story to an exported book", () => {
     await page.locator('[data-create="remember"]').click();
     await expect.poll(() => page.locator("[data-book]").count()).toBe(1);
     await page.locator("[data-book] .remember-book__cover").first().click();
-    await expect.poll(() => page.getByTestId("book-entries").locator("li").first().textContent()).toContain("I Did It");
-    await page.getByTestId("book-entries").getByRole("button", { name: "Registered My Business", exact: true }).click();
+    await expect.poll(() => page.getByTestId("book-items").locator("li[data-kind=entry]").first().textContent()).toContain("I Did It");
+    await page.getByTestId("book-items").getByRole("button", { name: "Registered My Business", exact: true }).click();
     await expect.poll(() => page.getByTestId("entry-title").inputValue()).toBe("Registered My Business");
     await page.locator('.steps__dot[data-step="0"]').click();
     await expect.poll(() => page.locator('[data-source="recording"] audio').count()).toBe(1);

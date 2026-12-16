@@ -397,9 +397,10 @@ function header(c: Ctx, d: Design, w: Words, body: Rect, page: Rect, opts: { ove
 
   if (S.header === "yearbook") {
     // A color band across the top: the title in paper color, the milestone (a year) large at its right.
-    const tInk = d.title(c, 1);
-    const big: Ink = w.milestone ? fitInk(c, { ...msInk0, size: tInk.size * 1.5 }, w.milestone, width * 0.4, 1, tInk.size * 0.8).ink : { ...msInk0, size: tInk.size * 1.5 };
-    const lines = wrapInk(c, tInk, w.title || "Memorial", width - 0.5 - (w.milestone ? widthOf(c, big, w.milestone) + 0.3 : 0)).slice(0, 2);
+    const tInk0 = d.title(c, 1);
+    const big: Ink = w.milestone ? fitInk(c, { ...msInk0, size: tInk0.size * 1.5 }, w.milestone, width * 0.4, 1, tInk0.size * 0.8).ink : { ...msInk0, size: tInk0.size * 1.5 };
+    // Every word of the title prints: it shrinks to fit two lines, and keeps any extra line rather than dropping words.
+    const { ink: tInk, lines } = fitInk(c, tInk0, w.title || "Memorial", width - 0.5 - (w.milestone ? widthOf(c, big, w.milestone) + 0.3 : 0), 2, Math.min(tInk0.size, 14));
     const bandH = Math.max(lines.length * inkH(tInk), w.milestone ? inkH(big) : 0) + 0.5 + (w.meta ? inkH(metaInk) : 0);
     const band = placed(d, "title", { x: page.x, y: body.y - 0.1, w: page.w, h: bandH });
     if (!hidden(d, "title")) {
@@ -413,8 +414,7 @@ function header(c: Ctx, d: Design, w: Words, body: Rect, page: Rect, opts: { ove
 
   if (opts.overlay) {
     // Over a full-page picture: a paper band near the foot with the title and date.
-    const tInk = d.title(c, 1.05);
-    const lines = wrapInk(c, tInk, w.title || "Memorial", Math.min(opts.overlay.w - 0.7, body.w) - 0.6).slice(0, 2);
+    const { ink: tInk, lines } = fitInk(c, d.title(c, 1.05), w.title || "Memorial", Math.min(opts.overlay.w - 0.7, body.w) - 0.6, 2, 12);
     const capInk: Ink = { ...d.caption, size: Math.max(7, d.caption.size) };
     const cap = w.captions[0]?.trim() ? wrapInk(c, capInk, w.captions[0].trim(), Math.min(opts.overlay.w - 0.7, body.w) - 0.6) : [];
     const h = lines.length * inkH(tInk) + (w.meta ? inkH(metaInk) + 0.06 : 0) + (cap.length ? cap.length * inkH(capInk) + 0.08 : 0) + 0.5;
@@ -448,10 +448,12 @@ function header(c: Ctx, d: Design, w: Words, body: Rect, page: Rect, opts: { ove
     y += inkH(metaInk) + 0.18;
   }
   if (w.title && !hidden(d, "title")) {
-    const lines = wrapInk(c, tInk, w.title, titleW).slice(0, S.header === "oversized" || S.header === "editorial" ? 3 : 2);
-    const h = lines.length * inkH(tInk);
+    // Every word prints: the title shrinks to its line allowance, and keeps an extra line rather than drop words.
+    const fit = fitInk(c, tInk, w.title, titleW, S.header === "oversized" || S.header === "editorial" ? 3 : 2, Math.min(tInk.size, 12));
+    const lines = fit.lines;
+    const h = lines.length * inkH(fit.ink);
     const r = placed(d, "title", { x, y, w: titleW, h });
-    out.push({ n: { ...textNode("mem-title", r, lines, tInk, al, "primary"), component: "PageHeader", semantic: "pageTitle" }, z: z("title") });
+    out.push({ n: { ...textNode("mem-title", r, lines, fit.ink, al, "primary"), component: "PageHeader", semantic: "pageTitle" }, z: z("title") });
     y += h + 0.08;
   }
   if (milestone && stacked && !hidden(d, "milestone")) {
@@ -681,9 +683,10 @@ function compose(c: Ctx, d: Design, w: Words, body: Rect, page: Rect, F: ReturnT
       let top = y;
       if (w.milestone && d.S.header !== "yearbook") {
         const big = fitInk(c, { role: "pageTitle", size: sizeOf(c, "pageTitle") * 2.6, lead: 0.95, family: d.fonts.heading, tracking: -0.02 }, w.milestone, wd, 1, sizeOf(c, "pageTitle")).ink;
-        const r = placed(d, "milestone", { x, y: top - 0.05, w: wd, h: inkH(big) });
+        // A full line box plus room for old-style figures, whose 3, 5, 7 and 9 drop below the line.
+        const r = placed(d, "milestone", { x, y: top, w: wd, h: inkH(big) });
         nodes.push({ n: textNode("mem-milestone", r, [w.milestone], big, d.align === "center" ? "center" : "left", "accent"), z: d.over("milestone")?.z ?? -1 });
-        top += inkH(big) - 0.05;
+        top += inkH(big) + Math.max(0.12, big.size / 72 * 0.25);
       }
       const ph = (bottom - top) * 0.66;
       take(asymmetric(x, top, wd, ph, n, aspects));
@@ -830,6 +833,14 @@ function carve(c: Ctx, d: Design, plan: Plan, F: ReturnType<typeof features>): Z
     F[key] = null;
   }
   return out;
+}
+
+/** A node moved down (or up) by dy inches. */
+function shiftNode<T extends LayoutNode>(n: T, dy: number): T {
+  const m = { ...n, rect: { ...n.rect, y: n.rect.y + dy } } as T & { y1?: number; y2?: number; ys?: number[] };
+  if (n.type === "rule") { m.y1 = (m.y1 ?? 0) + dy; m.y2 = (m.y2 ?? 0) + dy; }
+  if (n.type === "dots" && m.ys) m.ys = m.ys.map((y) => y + dy);
+  return m;
 }
 
 // ---------- The story's flow ----------
@@ -1091,6 +1102,20 @@ export function solveMemorial(ctx: LayoutContext): SolvedPage[] {
       });
       lastY = Math.max(lastY, y);
     });
+    // A short story on a one-page memorial: set-apart blocks carved below it follow the story instead of sitting at the
+    // foot of the page with a gap above them (unless the person moved them in the page designer).
+    if (pi === 0 && ctx.pages.length === 1 && all.carved.length && !(w.look.overrides ?? []).some((o) => ["quote", "callout", "statement", "word", "reflection"].includes(o.id))) {
+      const carvedIds = new Set(all.carved.map((x) => x.n.id));
+      const top = Math.min(...all.carved.map((x) => x.n.rect.y));
+      const storyBelow = z.some((x) => x.n.id.startsWith("mem-story") && x.n.rect.y >= top - 1e-6);
+      if (!storyBelow) {
+        const left = Math.min(...all.carved.map((x) => x.n.rect.x)), right = Math.max(...all.carved.map((x) => x.n.rect.x + x.n.rect.w));
+        const above = z.filter((x) => !carvedIds.has(x.n.id) && x.n.rect.y < top && x.n.rect.x < right && x.n.rect.x + x.n.rect.w > left && x.n.type !== "dots");
+        const floor = Math.max(lastY, ...above.map((x) => x.n.rect.y + x.n.rect.h)) + GAP * 1.5;
+        const dy = floor - top;
+        if (dy < -0.4) for (const x of z) if (carvedIds.has(x.n.id)) x.n = shiftNode(x.n, dy);
+      }
+    }
     // The last page: blocks that found no room on the first page, then a closing ornament where there is space.
     if (pi === ctx.pages.length - 1) {
       let y = lastY + GAP;
@@ -1146,4 +1171,4 @@ export const memorialPage: LayoutDefinition = {
 };
 
 // Shared with the book pages layout (bookPages.ts).
-export { sizeOf, lineH, leadOf, GAP, designOf, drawPhoto, header, ornamentRule, texture, textNode, wrapInk, inkH, parseLook, grid, scatter, row, fillBox, deco, type Ink, type Z, type Design };
+export { sizeOf, lineH, leadOf, GAP, designOf, drawPhoto, header, ornamentRule, texture, textNode, wrapInk, fitInk, inkH, parseLook, grid, scatter, row, fillBox, deco, type Ink, type Z, type Design };

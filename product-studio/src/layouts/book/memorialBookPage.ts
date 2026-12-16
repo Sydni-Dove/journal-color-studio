@@ -12,7 +12,7 @@ import type { Rect } from "../../types/geometry";
 import { pageFrame } from "../shared/components";
 import { rule } from "../shared/nodes";
 import { minimumAreaFit, type LayoutContext, type LayoutDefinition } from "../shared/types";
-import { deco, designOf, drawPhoto, fillBox, GAP, grid, inkH, ornamentRule, parseLook, scatter, sizeOf, textNode, texture, wrapInk, type Ink, type Z } from "./memorialPage";
+import { deco, designOf, drawPhoto, fillBox, fitInk, GAP, grid, inkH, ornamentRule, parseLook, scatter, sizeOf, textNode, texture, wrapInk, type Ink, type Z } from "./memorialPage";
 import type { PageElement } from "../../engines/remember/model";
 
 function blocksOf(ctx: LayoutContext) {
@@ -113,8 +113,9 @@ export function solveBookPage(ctx: LayoutContext): SolvedPage[] {
         if (y + inkH(ink) > body.y + body.h) return;
         if (r.section && i > 0) y += 0.12;
         const pw = 0.5;
-        const lines = wrapInk(ctx, ink, r.t, cw - pw - 0.4).slice(0, 1);
-        add(textNode(`bk-toc-${i}`, { x: cx + (r.section ? 0 : 0.2), y, w: cw - pw - 0.4, h: inkH(ink) }, lines, ink, "left", r.section ? "primary" : "text"));
+        // A long entry name shrinks to stay on its one line rather than losing words.
+        const { ink: rInk, lines } = fitInk(ctx, ink, r.t, cw - pw - 0.4, 1, Math.min(ink.size, 6.5));
+        add(textNode(`bk-toc-${i}`, { x: cx + (r.section ? 0 : 0.2), y, w: cw - pw - 0.4, h: inkH(ink) }, lines, rInk, "left", r.section ? "primary" : "text"));
         add(textNode(`bk-toc-p-${i}`, { x: cx + cw - pw, y, w: pw, h: inkH(ink) }, [r.p ?? ""], ink, "right", "mutedText"));
         if (!r.section) add({ ...deco(rule(`bk-toc-l-${i}`, cx + 0.2, y + inkH(ink) - 0.03, cx + cw, y + inkH(ink) - 0.03, { color: "line", strokePt: 0.3 })), dashIn: [0.01, 0.05] as [number, number] });
         y += inkH(ink);
