@@ -6,6 +6,45 @@ commit as any change to state, branches, rules or open decisions.
 _Last updated: 2026-12-15 — REMEMBER Phase 1 on `claude/remember-phase-1` (preview, not merged). 2026-12-12 — Even header band + Notes title + typed numbers live with Sydni's approval (Dec 12). 2026-12-11 — Editor simplified into three tabs (Pages, Design, Export), merged to `main` and live with Sydni's approval (Dec 12). 2026-12-11 — BSB translation + NIV permission denied, live with Sydni's approval (Dec 11). 2026-12-08 — Day label look + typed underscores fit, live with Sydni's approval (Dec 8). Date and day write-in line settings live with Sydni's approval (Dec 8). Cover font fix live (720b3e6); font menus in order and the Nov 30 playful bubble lettering + spacing fixes live with Sydni's approval (Dec 8). 2026-12-04 — The Feeler Journal (plum colors, pack kept out of the repo) on `claude/feeler-journal-plum`. 2026-11-27 — My Prompts merged to `main` and live with Sydni's approval (Nov 30). 2026-11-25 — Quick book from an idea merged to `main` and live with Sydni's approval (Nov 25).  Bubble Lettering and Fit Art to Page merged to `main` and live with Sydni's approval (Nov 25).  Devotional Spread merged to `main` (fea7fe4) and live, with Sydni's approval (Nov 25). 2026-11-17 — Online saving for Cover Studio and Coloring Book on `claude/online-cover-studio` (new Supabase table + bucket created, with approval; app code not merged). Toolbar feedback on `claude/toolbar-feedback-six` (not merged). Earlier: Coloring Book on `claude/coloring-book-studio`; Phase 8 merged to `main` (89f054b) and live._
 
 
+## REMEMBER refinement (2026-12-16, branch `claude/remember-refinement` from `claude/remember-phase-1`; preview only, NOT merged or live)
+
+Sydni's brief: `docs/remember-reference/REFINEMENT-from-Sydni-2026-12-15.md` (dove-expressions-journal-app, branch `reference/remember-docs`), section 12 sequence, in order. All demo and test content is fictional (`src/engines/remember/samples.ts`, painted sample scenes in `src/components/remember/samplePhotos.ts`); none of her records, photos or transcripts are in this repo.
+
+**Completed**
+1. Private online saving. Migration `20261215215000_product_studio_items_remember_kinds.sql` (additive; approved by Sydni and applied). REMEMBER entries and books sync through the existing `product_studio_items` table (RLS: own rows only) and the private `product-studio-artwork` bucket. Access was checked with a rolled-back simulation: other users and anon see 0 rows and 0 files. No new polling: saving is debounced and runs on visibility changes, using the existing sync.
+2. Editor customizations persist. A 3-way merge (`src/engines/remember/rebuild.ts`) keeps editor changes such as fonts, wording, crops, moved elements and added pages when REMEMBER content changes or an entry is added. There are explicit "Reset this page", "Reset editor changes to template" and "Reset book design" buttons, plus a "Customized" badge.
+3. 10 design styles (`styles.ts`), layout variations for each memorial type, and editorial elements: drop cap, pull quote (warned when not verbatim), scripture callout, milestone, statement, frames and tape. Also typography controls (sizes, spacing, tracking, alignment, caps), a page designer (move, size, layer, hide, add text, quote, sprig, tape, rule, box), a template gallery with fictional samples, and "Preview with my content".
+4. Pagination: the story flows to continuation pages with a running head, the last page is balanced (never a stub), and no words are lost. Titles, captions, eyebrows and milestones shrink to fit and are never truncated.
+5. Prophetic Milestones: the word, what surrounded it, what I understood then, and what was reported, each kept apart. There are fulfillment statuses ("as I understand it"), recipient anonymization, and a "private, never printed" option. FOR/IN/THROUGH and other collections, plus favorites.
+6. Book-level features: covers, dedication, contents (two-pass page numbers), dividers and chapters, scrapbook and blank pages, a per-page style, drag-and-drop ordering, duplicate and remove.
+7. Transcription investigation: `product-studio/docs/remember-transcription-investigation.md`. Not wired in; nothing paid was activated.
+8. Dated updates and related entries on each memorial.
+9. Encourage Yourself: 11 areas, or search by her own words. It finds only her own memorials and invents nothing. Printable with 1 Samuel 30:6.
+10. My Year With God: date range, 12 reflection headings, and a local draft or ChatGPT round-trip (paste back, parsed into headings). Collage suggestions come only from the chosen entries. It produces a recap memorial and a review book.
+
+**Tests (2026-12-16)**
+- Unit tests: 93 files, 1975 tests pass. Typecheck is clean.
+- `tests/remember-templates.test.ts`: every style × fictional sample × variation validates, with every story word and every title word printed in order, and one body size per page. It also covers balanced continuation, prophetic privacy, Encourage and Year.
+- `tests/remember-rebuild.test.ts`: covers editor changes kept, REMEMBER changes coming through, page and book resets, and no drift.
+- Browser `tests/browser/remember.browser.ts` covers capture → book → export.
+- Browser `tests/browser/remember-refinement.browser.ts` covers:
+  - the gallery: 10 styles, images keep proportions within 2%, screenshots;
+  - persistence: reload, an editor save survives adding a memorial, and reset works;
+  - Encourage and Year.
+- Visual review of all 10 style screenshots. It found and fixed:
+  - a clipped yearbook title (previews were not loading style fonts);
+  - the big year colliding with the collage;
+  - milestone, eyebrow and caption overflows.
+
+**Limitations / not done**
+- Scrapbook polaroid frames in the small Year of Done collage cells leave thin photo strips. The answered-prayer pull quote sits in open white space.
+- The book PDF was checked through the existing export path in the browser test. A full visual review of a printed proof is still worth doing.
+- The commercial Victory Journal and FORTIFIED builders were deferred, as the brief asks.
+
+**Outstanding decisions for Sydni**
+- Transcription: reuse the deployed `transcribe-audio` Edge Function (Groq about $0.04/hr, Gemini fallback). Harden it first: it accepts the anon key and fetches any URL. That is a live-function change and needs her yes.
+- Go-live of this branch (and `claude/remember-phase-1`).
+
 ## REMEMBER Phase 1: personal memorial builder (2026-12-15, branch `claude/remember-phase-1`; preview only, not merged)
 
 Sydni's spec (Dec 15, 2026) and reference files are in the PRIVATE repo `Sydni-Dove/dove-expressions-journal-app`, branch `reference/remember-docs`, `docs/remember-reference/` (SPEC-from-Sydni-2026-12-15.md, Memorial_Book.pdf, product brief, warfare addendum, Gideon's Tale, cover sample). Her Memorial Book and personal content are NOT copied into this public repo or the app: every test uses placeholder words and generated pictures.
