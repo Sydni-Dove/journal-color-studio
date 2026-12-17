@@ -41,8 +41,24 @@ Sydni's brief: `docs/remember-reference/REFINEMENT-from-Sydni-2026-12-15.md` (do
 - The book PDF was checked through the existing export path in the browser test. A full visual review of a printed proof is still worth doing.
 - The commercial Victory Journal and FORTIFIED builders were deferred, as the brief asks.
 
+**Transcription (2026-12-17, approved by Sydni)**
+- The live `transcribe-audio` function is now **version 14**: signed-in only, and only the caller's own recording. See `product-studio/docs/remember-transcription-investigation.md`.
+- Correction to the first report: version 13 already refused signed-out requests. The real gap was other people's files in Hearing God's public bucket.
+- To restore version 13: the previous source is in this session's scratchpad, and the old behaviour is described in the doc.
+- REMEMBER has a "Transcribe this recording" button on each recording.
+  - It is available only when signed in. Signed out, it explains instead of sending anything.
+  - The file goes to the private bucket at `<uid>/<content id>`, and a 60-second signed link is sent.
+  - The words come back as a separate source, labeled "Machine transcript", that can be edited ("Save corrections") and marked checked. The recording is never changed.
+  - The machine transcript replaces that recording's live-dictation text in the original text, so nothing is counted twice. Typed words stay their own source.
+- Tests:
+  - `tests/remember-transcribe.test.ts` (4 tests);
+  - browser `tests/browser/remember-transcribe.browser.ts` (2 tests: signed out sends nothing; signed in, own file plus a short-lived link, then a labeled, correctable transcript).
+- Live checks: requests with the anon key, with no authorization, and with a forged token all returned 401.
+- Not yet done: a signed-in live call. It needs a temporary test account, and creating one runs the database's new-user triggers, so it is waiting for Sydni's yes.
+
 **Outstanding decisions for Sydni**
-- Transcription: reuse the deployed `transcribe-audio` Edge Function (Groq about $0.04/hr, Gemini fallback). Harden it first: it accepts the anon key and fetches any URL. That is a live-function change and needs her yes.
+- Allow a temporary test account to check a signed-in live transcription, then delete the account. The alternative is for her to press Transcribe once in Hearing God, after which the logs can be checked.
+- Hearing God's `entry-attachments` bucket is public: anyone who has a recording's link can play it. Making it private would need Hearing God to use signed links. This is not changed.
 - Go-live of this branch (and `claude/remember-phase-1`).
 
 ## REMEMBER Phase 1: personal memorial builder (2026-12-15, branch `claude/remember-phase-1`; preview only, not merged)

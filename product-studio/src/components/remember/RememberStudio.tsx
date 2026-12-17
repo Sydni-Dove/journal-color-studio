@@ -34,6 +34,8 @@ import { PageThumb } from "../preview/PageThumb";
 import type { ProductProject } from "../../types/project";
 import { useFontLoader } from "../../utils/useFontLoader";
 import { DESIGN_STYLES } from "../../engines/remember/styles";
+import { machineTranscriptSource, transcribeRecording, type TranscribeDeps } from "../../engines/remember/transcribe";
+import { cloudTranscriber } from "../../persistence/transcribeCloud";
 import "./remember.css";
 
 // Every REMEMBER style's typefaces, loaded once so previews draw in the faces their pages are laid out for.
@@ -305,7 +307,7 @@ async function sha256(blob: Blob): Promise<string> {
 
 type Upd = (patch: Partial<MemorialEntry> | ((e: MemorialEntry) => MemorialEntry)) => void;
 
-function CaptureStep({ entry, update, say, onQuickSave }: { entry: MemorialEntry; update: Upd; say: (m: string) => void; onQuickSave: () => void }) {
+function CaptureStep({ entry, update, say, onQuickSave, transcriber = cloudTranscriber }: { entry: MemorialEntry; update: Upd; say: (m: string) => void; onQuickSave: () => void; transcriber?: TranscribeDeps }) {
   const [draft, setDraft] = useState("");
   const add = (src: Omit<CaptureSource, "id" | "addedAt">) => update((e) => ({ ...e, sources: [...e.sources, { ...src, id: newId("src"), addedAt: now() }] }));
   const docRef = useRef<HTMLInputElement>(null), audioRef = useRef<HTMLInputElement>(null);
@@ -355,11 +357,17 @@ function CaptureStep({ entry, update, say, onQuickSave }: { entry: MemorialEntry
       <ol className="remember-sources" data-testid="sources">
         {entry.sources.map((s) => (
           <li key={s.id} data-source={s.kind}>
-            <strong>{s.kind === "recording" ? "Recording" : s.kind === "audio-upload" ? "Uploaded recording" : s.kind === "document" ? "Document" : "Words"}</strong>
-            {s.name && <span className="hint"> · {s.name}</span>}
+            <strong>{s.machine ? "Machine transcript" : s.kind === "recording" ? "Recording" : s.kind === "audio-upload" ? "Uploaded recording" : s.kind === "document" ? "Document" : "Words"}</strong>
+            {s.name && !s.machine && <span className="hint"> · {s.name}</span>}
             <span className="hint"> · {new Date(s.addedAt).toLocaleString()}</span>
             {s.audioId && <AudioPlayer id={s.audioId} />}
-            {s.text ? <blockquote className="remember-original">{s.text}</blockquote> : s.audioId ? <TranscriptAdder onAdd={(t) => update((e) => ({ ...e, sources: e.sources.map((x) => (x.id === s.id ? { ...x, text: t, kind: x.kind } : x)) }))} /> : null}
+            {s.machine ? (
+              <MachineTranscript source={s} from={entry.sources.find((x) => x.id === s.fromSourceId)} onSave={(text) => update((e) => ({ ...e, sources: e.sources.map((x) => (x.id === s.id ? { ...x, text, checked: true } : x)) }))} />
+            ) : s.text ? <blockquote className="remember-original">{s.text}</blockquote> : s.audioId && !entry.sources.some((x) => x.machine && x.fromSourceId === s.id) ? <TranscriptAdder onAdd={(t) => update((e) => ({ ...e, sources: e.sources.map((x) => (x.id === s.id ? { ...x, text: t, kind: x.kind } : x)) }))} /> : null}
+            {s.audioId && (
+              <TranscribeButton source={s} transcriber={transcriber} hasOne={entry.sources.some((x) => x.machine && x.fromSourceId === s.id)}
+                onDone={(text, provider) => { update((e) => ({ ...e, sources: [...e.sources, machineTranscriptSource(s, text, provider, newId("src"))] })); say("Machine transcript added below. Please read it and correct anything it misheard."); }} />
+            )}
           </li>
         ))}
       </ol>
@@ -373,6 +381,38 @@ function CaptureStep({ entry, update, say, onQuickSave }: { entry: MemorialEntry
 function AudioPlayer({ id }: { id: string }) {
   const u = useArtworkUrl(id);
   return u.url ? <audio controls src={u.url} style={{ display: "block", margin: "6px 0" }} /> : <span className="hint"> · original recording kept{u.missing ? " (not on this device)" : ""}</span>;
+}
+
+/** Sends this recording to the shared transcription service; the recording itself is kept unchanged. */
+function TranscribeButton({ source, transcriber, hasOne, onDone }: { source: CaptureSource; transcriber: TranscribeDeps; hasOne: boolean; onDone: (text: string, provider: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <div className="row">
+      <button className="btn" data-testid="transcribe" disabled={busy} onClick={async () => {
+        setBusy(true); setErr(null);
+        try { const r = await transcribeRecording(source, transcriber); onDone(r.text, r.provider); }
+        catch (e) { setErr(e instanceof Error ? e.message : "Transcription failed. Please try again."); }
+        finally { setBusy(false); }
+      }}>{busy ? "Transcribing…" : hasOne ? "Transcribe again" : "Transcribe this recording"}</button>
+      <span className="hint">{err ?? "Uses the same transcription as Hearing God. Your original recording is kept."}</span>
+    </div>
+  );
+}
+
+/** A machine transcript: labeled as such, kept apart from typed words, and correctable. */
+function MachineTranscript({ source, from, onSave }: { source: CaptureSource; from?: CaptureSource; onSave: (text: string) => void }) {
+  const [t, setT] = useState(source.text);
+  return (
+    <div className="remember-machine" data-testid="machine-transcript">
+      <p className="hint">
+        Made by a transcription service{from?.name ? ` from “${from.name}”` : ""}, not typed by you.
+        {source.checked ? " You've checked it." : " Please read it and correct anything it misheard."}
+      </p>
+      <textarea rows={4} value={t} onChange={(e) => setT(e.target.value)} aria-label="Machine transcript" />
+      <button className="btn" disabled={t === source.text && !!source.checked} onClick={() => onSave(t)}>Save corrections</button>
+    </div>
+  );
 }
 
 function TranscriptAdder({ onAdd }: { onAdd: (t: string) => void }) {

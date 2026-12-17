@@ -55,9 +55,7 @@ Both keys are already configured, and these are the services Hearing God already
 
 - **Who sees the audio:** it goes to Groq (and to Google if the fallback runs) for transcription. Groq's API terms say API data is not used for training. Google's paid Gemini API terms say the same; the free tier may use data to improve products. Check which tier the `GEMINI_API_KEY` is on.
 - **Storage:** the audio stays in a private bucket. The function only receives a short-lived signed URL.
-- **Points worth fixing in the function, not changed here because it's live:**
-  - (a) `verify_jwt: true` accepts any valid JWT, including the public anon key. Anyone who has the app's public key could use the function, and the transcription keys, without signing in. Adding a `supabase.auth.getUser()` check would close this.
-  - (b) It fetches any `audioUrl` it is given. Restricting it to the project's own storage host (`jnlvvlkwskidloripvtp.supabase.co/storage/…`) would stop it being used to fetch arbitrary URLs.
+- **The function's checks (corrected 2026-12-17).** This report first said the function accepted the public anon key. That was wrong: reading the deployed source showed that version 13 already called `auth.getUser()`, so it refused anyone not signed in. It also capped each person at 60 requests a day and 100 MB per file, and only fetched URLs on this project's storage host. Its remaining gap: any file in this project's storage could be sent, including another person's recording in Hearing God's **public** `entry-attachments` bucket.
 - **Machine transcripts:** each one should be marked as a machine transcript and kept apart from the person's own typed words. REMEMBER already keeps sources apart.
 
 ## Recommendation
@@ -70,4 +68,14 @@ Both keys are already configured, and these are the services Hearing God already
    This changes a live Edge Function, so it waits for your approval.
 3. **Keep the original audio always.** Show the transcript as an editable "machine transcript" source, never mixed into the person's typed words.
 
-**Status:** not wired in. Waiting for your decision on items 1 and 2.
+**Status (2026-12-17, with Sydni's approval):** version 14 of `transcribe-audio` is deployed. It is version 13 plus one rule: the recording must be the caller's own file.
+- The path must be `<bucket>/<their user id>/…`.
+- The bucket must be `entry-attachments` (Hearing God) or `product-studio-artwork` (REMEMBER).
+- The address must be https on this project's host.
+- Redirects are not followed.
+
+Every audio link Hearing God has stored was checked (241 of them). All are in the owner's own folder, so a signed-in Hearing God user transcribing their own recording is unaffected.
+
+The source is committed in dove-expressions-journal-app on branch `claude/laughing-rubin-rl2li6`, because the repo copy there was older and weaker than what was live.
+
+REMEMBER's "Transcribe this recording" button is on the `claude/remember-refinement` preview.

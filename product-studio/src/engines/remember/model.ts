@@ -40,6 +40,14 @@ export type CaptureSource = {
   /** A recording or uploaded audio: the original file, kept on this device by its content id (never changed). */
   audioId?: string;
   audioMime?: string;
+  /** A transcript made by a transcription service (not typed by the person): shown as such, editable, never mixed with typed words. */
+  machine?: boolean;
+  /** The recording a machine transcript was made from. */
+  fromSourceId?: string;
+  /** Which service made it ("groq-whisper", "gemini"). */
+  provider?: string;
+  /** The person has read and corrected the machine transcript. */
+  checked?: boolean;
   addedAt: string;
 };
 
@@ -381,7 +389,18 @@ export function withItems(b: MemorialBook, items: BookItem[]): MemorialBook {
 }
 
 /** Everything I captured, in order, exactly as received. */
-export const originalText = (e: MemorialEntry) => e.sources.map((s) => s.text.trim()).filter(Boolean).join("\n\n");
+/**
+ * Everything captured, in order. A recording that has a machine transcript is read through that transcript
+ * (the words the browser caught while recording stay on the recording, but are not counted twice).
+ */
+export const originalText = (e: MemorialEntry) => {
+  const transcribed = new Set(e.sources.filter((s) => s.machine && s.fromSourceId && s.text.trim()).map((s) => s.fromSourceId));
+  const latest = new Map<string, string>();
+  for (const s of e.sources) if (s.machine && s.fromSourceId) latest.set(s.fromSourceId, s.id);
+  return e.sources
+    .filter((s) => !transcribed.has(s.id) && !(s.machine && s.fromSourceId && latest.get(s.fromSourceId) !== s.id))
+    .map((s) => s.text.trim()).filter(Boolean).join("\n\n");
+};
 
 /** The story that prints, in the chosen style. A style with no version yet prints the original words (never blank, never invented). */
 export function storyText(e: MemorialEntry): string {
