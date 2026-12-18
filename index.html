@@ -182,6 +182,9 @@ body:not(.prayer-mode) .prayer-only { display: none !important; }
 .preview canvas { max-width: 100%; max-height: calc(100vh - 360px); width: auto; height: auto; box-shadow: 0 16px 40px rgba(0,0,0,.25); background: #fff; }
 .hidden { display: none !important; }
 .preview { position: relative; }
+.page-error { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(420px, 86%); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 16px 18px; border-radius: 12px; background: #fff; color: #5b2a2a; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.page-error[hidden] { display: none; }
+.page-error small { color: #555; line-height: 1.4; }
 .loading { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; background: var(--bg); background: color-mix(in srgb, var(--bg) 88%, transparent); color: var(--ink); padding: 16px; }
 .loading strong { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 22px; }
 .loading small { color: var(--muted); }
@@ -848,6 +851,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     </div>
     <div class="preview"><canvas id="canvas" width="760" height="974"></canvas>
       <div class="loading" id="loading"><strong>Loading your journal…</strong><small>Preparing the design pieces</small></div>
+      <div class="page-error" id="pageError" role="alert" hidden><strong>This page couldn’t load</strong><small id="pageErrorMsg"></small><button class="btn primary" id="pageErrorRetry" type="button">Retry</button></div>
     </div>
     <div class="page-strip" id="pageStrip"></div>
   </article>
@@ -5079,6 +5083,9 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     url: 'journals/mwg-planner-2027.pdf', bleedPt: 9,
     labels: ["Mission", "Vision", "Goals", "December 2026", "Week of Dec 27, 2026 – Jan 2, 2027", "Week of Dec 27, 2026 – Jan 2, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, December 27", "Monday, December 28", "Tuesday, December 29", "Wednesday, December 30", "Thursday, December 31", "Friday, January 1", "Saturday, January 2", "Monthly Review", "January 2027", "Notes", "Week of Jan 3 – 9, 2027", "Week of Jan 3 – 9, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, January 3", "Monday, January 4", "Tuesday, January 5", "Wednesday, January 6", "Thursday, January 7", "Friday, January 8", "Saturday, January 9", "Notes", "Week of Jan 10 – 16, 2027", "Week of Jan 10 – 16, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, January 10", "Monday, January 11", "Tuesday, January 12", "Wednesday, January 13", "Thursday, January 14", "Friday, January 15", "Saturday, January 16", "Notes", "Week of Jan 17 – 23, 2027", "Week of Jan 17 – 23, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, January 17", "Monday, January 18", "Tuesday, January 19", "Wednesday, January 20", "Thursday, January 21", "Friday, January 22", "Saturday, January 23", "Notes", "Week of Jan 24 – 30, 2027", "Week of Jan 24 – 30, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, January 24", "Monday, January 25", "Tuesday, January 26", "Wednesday, January 27", "Thursday, January 28", "Friday, January 29", "Saturday, January 30", "Notes", "Week of Jan 31 – Feb 6, 2027", "Week of Jan 31 – Feb 6, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, January 31", "Monthly Review"],
     doc: null, docPromise: null, rasters: new Map(), pending: new Map(), budget: 60e6,
+    // A load that failed (file missing, no connection, too slow): shown with Retry instead of an endless "Loading page…",
+    // and not asked for again on every redraw until Retry.
+    error: null, loadTimeoutMs: 30000,
   };
   PLANNER.inside = PLANNER.labels.map((_, i) => `mwgp:${i + 2}`);
   PLANNER.inside.forEach((t, i) => { PAGE_LABELS[t] = PLANNER.labels[i]; });
@@ -5088,12 +5095,29 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     const col = ramp01(C, 4, 10), warm = col * hueBand(H, 50, 105, 10);
     return [1 - col, col - warm, warm];
   } };
+  // Why the planner's pages couldn't load, in plain words (shown on the page with a Retry button).
+  function plannerFailed(e) {
+    const msg = String(e && (e.message || e.name) || e);
+    PLANNER.error = /missing|404|not found/i.test(msg) || e?.status === 404
+      ? 'The planner’s inside pages aren’t on this site: its planner file (journals/mwg-planner-2027.pdf) was not found.'
+      : /timeout/.test(msg) ? `The planner’s inside pages took longer than ${PLANNER.loadTimeoutMs / 1000} seconds to load.`
+      : msg === 'pdf.js' ? 'The PDF reader did not load. Check your connection.'
+      : `The planner’s inside pages could not be loaded (${msg}).`;
+    scheduleRedraw();
+  }
+  function retryPlanner() { PLANNER.error = null; PLANNER.docPromise = null; PLANNER.pending.clear(); scheduleRedraw(); }
   function plannerDoc() {
     if (PLANNER.doc) return Promise.resolve(PLANNER.doc);
+    if (PLANNER.error) return Promise.reject(new Error(PLANNER.error));
     if (!PLANNER.docPromise) {
-      if (!window.pdfjsLib) return Promise.reject(new Error('pdf.js'));
+      if (!window.pdfjsLib) { plannerFailed(new Error('pdf.js')); return Promise.reject(new Error('pdf.js')); }
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
-      PLANNER.docPromise = pdfjsLib.getDocument(PLANNER.url).promise.then((d) => (PLANNER.doc = d)).catch((e) => { PLANNER.docPromise = null; throw e; });
+      const task = pdfjsLib.getDocument(PLANNER.url);
+      let timer;
+      const late = new Promise((_, reject) => { timer = setTimeout(() => { task.destroy?.(); reject(new Error('timeout')); }, PLANNER.loadTimeoutMs); });
+      PLANNER.docPromise = Promise.race([task.promise, late]).then((d) => { clearTimeout(timer); return (PLANNER.doc = d); }).catch((e) => {
+        clearTimeout(timer); PLANNER.docPromise = null; plannerFailed(e); throw e;
+      });
     }
     return PLANNER.docPromise;
   }
@@ -5118,7 +5142,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
         for (const [k, r] of PLANNER.rasters) { if (total <= PLANNER.budget || k === type) continue; total -= r.width * r.height; PLANNER.rasters.delete(k); }
         PLANNER.pending.delete(key); scheduleRedraw();
         return c;
-      }).catch((e) => { PLANNER.pending.delete(key); throw e; }));
+      }).catch((e) => { PLANNER.pending.delete(key); if (!PLANNER.error) plannerFailed(e); throw e; }));
     }
     return PLANNER.pending.get(key);
   }
@@ -5132,8 +5156,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     if (!r || r.width < W * .98) ensurePlannerPage(type, Math.max(W, Math.min(1400, W * 2))).catch(() => {});
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
     if (!r) {
-      ctx.fillStyle = '#8a8a8a'; ctx.font = `${Math.round(W / 40)}px sans-serif`; ctx.textAlign = 'center';
-      ctx.fillText('Loading page…', W / 2, H / 2);
+      ctx.fillStyle = PLANNER.error ? '#9a3b3b' : '#8a8a8a'; ctx.font = `${Math.round(W / 40)}px sans-serif`; ctx.textAlign = 'center';
+      ctx.fillText(PLANNER.error ? 'This page couldn’t load' : 'Loading page…', W / 2, H / 2);
       return;
     }
     const p = s.palette || {}, targets = { deep: p.vein, warm: p.trim };
@@ -6062,6 +6086,10 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   let raf = 0;
   function draw() {
     if (!ready) return;
+    // A planner page whose file couldn't load: say so, with Retry (never an endless "Loading page…").
+    const failedHere = !!PLANNER.error && isPlannerType(currentType()) && !PLANNER.rasters.get(currentType());
+    $('pageError').hidden = !failedHere;
+    if (failedHere) $('pageErrorMsg').textContent = PLANNER.error;
     // On phones, a finger on the cover's title drags the title instead of scrolling the page.
     canvas.style.touchAction = state.journal !== 'dream' && currentType() === 'cover' && !state.showSpread ? 'none' : '';
     cancelAnimationFrame(raf);
@@ -6587,6 +6615,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   $('canvas').addEventListener('touchend', (e) => { if (swipeX == null) return; const dx = e.changedTouches[0].clientX - swipeX; swipeX = null; if (Math.abs(dx) > 50) $(dx < 0 ? 'nextPage' : 'prevPage').click(); });
   $('mPrev').onclick = () => $('prevPage').click();
   $('mNext').onclick = () => $('nextPage').click();
+  $('pageErrorRetry').onclick = () => retryPlanner();
   $('prevPage').onclick = () => { state.page = Math.max(0, state.page - 1); commit(false); };
   $('nextPage').onclick = () => { state.page = Math.min(pageList(state).length - 1, state.page + 1); commit(false); };
   document.addEventListener('keydown', (e) => {
