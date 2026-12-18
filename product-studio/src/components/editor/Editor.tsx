@@ -126,7 +126,8 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
     for (const d of project.pageDesigns ?? []) d.promptSet.blocks.forEach((b) => b.headingFont && out.add(b.headingFont));
     return [...out];
   }, [project.layoutOptions.writingTitle?.font, project.recipe.structure, project.pageDesigns]);
-  const fontsReady = useFontLoader(project.typography.fonts, ownFonts);
+  const [fontRetry, setFontRetry] = useState(0);
+  const fontsReady = useFontLoader(project.typography.fonts, ownFonts, fontRetry);
   const facesLoaded = useFontFacesLoaded();
 
   // UNDO / REDO — every change the editor makes goes through `update`, so the history lives here.
@@ -525,6 +526,7 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
           doc={doc}
           usage={usage!}
           currentIndex={current}
+          onRetryFonts={() => setFontRetry(n => n + 1)}
           fontsReady={fontsReady}
           onClose={() => setExporting(false)}
           onGoTo={goToPage}

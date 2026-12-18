@@ -797,6 +797,9 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
               <button class="btn" id="exportCoverPdf">Cover PDF</button>
               <button class="btn" id="exportCover">Cover PNG</button>
             </div>
+            <details><summary>Private agent export preview</summary>
+            <p>Includes saved looks, custom palettes and artwork used by those looks. Keep this file private. Nothing is uploaded automatically.</p>
+            <button class="btn" id="agentFile">Save private project file</button></details>
             <button class="btn" id="exportBookPdf">Whole journal PDF</button>
             <button class="btn" id="exportLined">This page PNG</button>
           </div>
@@ -6895,6 +6898,28 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   };
   // Everything in one file, in book order: front cover (if included), the inside pages (same binding sides as the
   // interior PDF), then the back cover (if included).
+  $('agentFile').onclick = async () => {
+    try {
+      const copy = structuredClone(state), files = [];
+      const refs = new Set(Array.from(JSON.stringify(copy).matchAll(/"upload:([a-z0-9]+)"/gi), m => m[1]));
+      for (const id of refs) {
+        const rec = await uploadTx('readonly', st => st.get(id));
+        if (!rec) throw Error('Missing uploaded artwork');
+        const data = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(rec.blob);
+        });
+        files.push({id, name:rec.name, data});
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({...copy,name:journalSlug(),_agentFiles:files})], {type:'application/json'}));
+      a.download = journalSlug()+'-private.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href),60000);
+    } catch { toast('Could not save the project. Check the uploaded artwork.'); }
+  };
   $('exportBookPdf').onclick = async () => {
     if (busy) return;
     if (!window.jspdf) { toast('PDF library did not load. Check your connection and refresh.'); return; }

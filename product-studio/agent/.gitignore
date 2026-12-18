@@ -1,0 +1,6 @@
+__pycache__/
+*.db*
+*.pdf
+*.jsonl
+*-private.json
+.env*
