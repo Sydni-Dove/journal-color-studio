@@ -1,3 +1,4 @@
+import { saveAgentBundle } from "./agentBundle";
 import { plainIssue, SEVERITY_LABEL } from "../help/plainIssues";
 import { TechnicalDetails } from "../help/visuals";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -394,6 +395,10 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
             onClose();
           }}
         />
+        <details><summary>Private agent export preview</summary>
+          <p>Save this project and its uploaded artwork as a private file for the export server. Nothing is uploaded automatically.</p>
+          <button className="btn" type="button" onClick={() => void saveAgentBundle(doc.project).catch(e => setPrepError(String(e)))}>Save private project file</button>
+        </details>
         {prepError && <div className="issue issue--error">{prepError}</div>}
         {printing && printReady && <p className="hint" data-print-ready>Your pages are ready. If the print window didn’t open, tap Print now. On iPhone, use the share button on the print screen to save it as a PDF.</p>}
         {pdfReady && (
