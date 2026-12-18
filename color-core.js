@@ -74,6 +74,22 @@
       return [keep, paper, gold, leaf, rest * light, rest * (1 - light)];
     } },
   };
+  function deepenLab(t, m, family, room, vibrance = 1) {
+    const opts_vib = () => vibrance;
+    const C = Math.hypot(t[1], t[2]), Cm = Math.hypot(m[1], m[2]);
+    if (C < 4) return t;
+    const h0 = Math.atan2(t[2], t[1]); let h = h0, cap = C;
+    for (const hex of family) {
+      const [, pa, pb] = hexLab(hex), pc = Math.hypot(pa, pb), ph = Math.atan2(pb, pa);
+      let dh = Math.abs(ph - h0); if (dh > Math.PI) dh = 2 * Math.PI - dh;
+      if (pc >= 10 && dh < .6 && pc > cap) { cap = pc; h = ph; }
+    }
+    // vibrance: extra richness, and pale washes (lightness above 70) drawn a little deeper, so the light clouds read as
+    // color instead of chalk while staying lighter than the deep paint.
+    const vib = opts_vib(family), base = Math.min(t[0], m[0] + room), nL = base > 70 ? base - (base - 70) * .35 * (vib - 1) / .25 : base;
+    const nC = Math.max(C, Math.min(Cm * .95, cap * 1.35)) * vib;
+    return [nL, nC * Math.cos(h), nC * Math.sin(h)];
+  }
   const toneCache = new Map();
   // targets: { componentName: hex }  (a component without a target is left exactly as painted).
   // opts (all optional, never used by the studio's own calls): noCache — don't cache (canvas sources); lut — apply
@@ -82,7 +98,7 @@
   // colors (wash, cloud, floral) can flip component inside one grid cell, so they must keep the exact path.
   function toneTransfer(img, w, h, preset, targets, cover = false, opts = {}) {
     w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
-    const key = `${img._key || img.src}|${w}x${h}|${typeof preset === 'string' ? preset : preset.id}|${JSON.stringify(targets)}|${cover}`;
+    const key = `${img._key || img.src}|${w}x${h}|${typeof preset === 'string' ? preset : preset.id}|${JSON.stringify(targets)}|${cover}${opts.deep ? `|deep:${JSON.stringify(opts.deep)}` : ''}`;
     if (!opts.noCache && toneCache.has(key)) return toneCache.get(key);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d', { willReadFrequently: true });
@@ -111,7 +127,13 @@
     const T = P.comps.map((name, k) => {
       const hex = targets[name], n = sum[k * 4];
       if (!hex || n < 1e-6) return null;
-      const m = P.means ? P.means[k] : [sum[k * 4 + 1] / n, sum[k * 4 + 2] / n, sum[k * 4 + 3] / n], t = hexLab(hex);
+      const m = P.means ? P.means[k] : [sum[k * 4 + 1] / n, sum[k * 4 + 2] / n, sum[k * 4 + 3] / n];
+      let t = hexLab(hex);
+      // opts.deep: keep the painting's own depth. The new color's hue lands at the painted color's darkness (never
+      // lighter, plus a little room) and at least most of its richness, so a pale palette tint doesn't turn deep paint
+      // chalky. Hue and richness are borrowed from the palette's own color of the same family (opts.deep.family) when it
+      // is richer, so pale blue becomes that palette's navy, not a different blue. Neutral picks stay neutral.
+      if (opts.deep && !P.pigment?.includes(name)) t = deepenLab(t, m, opts.deep.family || [], opts.deep.room ?? 8, opts.deep.vibrance ?? 1);
       const Cm = Math.hypot(m[1], m[2]), Ct = Math.hypot(t[1], t[2]);
       // Color variation scales with how vivid the new color is (a pastel keeps a gentle version of the painted variation).
       const out = { m, t, sC: P.keepChroma ? 1 : Math.min(1.25, Math.max(.35, (Ct + 8) / (Cm + 8))), gold: name === 'gold' };
@@ -190,10 +212,20 @@
         d[i] += o0; d[i + 1] += o1; d[i + 2] += o2;
       }
     } else {
+      // Exact path, computed once per distinct color: watercolor art repeats the same colors across thousands of pixels,
+      // so a large print-size recolor (the planner's back painting: 9 million pixels) takes a fraction of the time with
+      // an identical result. The memo is dropped if an image has too many distinct colors to keep it small.
+      const memo = new Map();
       for (let i = 0; i < d.length; i += 4) {
         if (!d[i + 3]) continue;
-        const [r, g, bb] = mapLab(...px(i));
-        d[i] = r; d[i + 1] = g; d[i + 2] = bb;
+        const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+        let v = memo.get(key);
+        if (v === undefined) {
+          const [r, g, bb] = mapLab(...px(i));
+          v = (Math.round(Math.max(0, Math.min(255, r))) << 16) | (Math.round(Math.max(0, Math.min(255, g))) << 8) | Math.round(Math.max(0, Math.min(255, bb)));
+          if (memo.size < 600000) memo.set(key, v);
+        }
+        d[i] = v >> 16; d[i + 1] = (v >> 8) & 255; d[i + 2] = v & 255;
       }
     }
     x.putImageData(id, 0, 0);

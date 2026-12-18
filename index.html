@@ -4224,7 +4224,9 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
       // Warring Woman reuses the Prayer Warrior pages: its edge strips always take its own colors (left = gradient start,
       // right = gradient end), never the Prayer Warrior orange.
       else if ((pal || s.journal === 'warring') && kind === 'pwWash') { const c = s.journal === 'warring' && l > 0 ? p.vein : p.stone; src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, 'wash', { main: c, gold: c })); }
-      else if (pal && (/^mwg-cover-\d$/.test(kind) || kind === 'mwg-back-art')) src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, MWG_WASH, { deep: p.vein, warm: p.accent, blush: p.highlight }));
+      // Deep: each cloud keeps the painting's own depth and richness in the new colors (a pale palette tint no longer
+      // turns the deep paint chalky); the palette's own colors lend the hue family.
+      else if (pal && (/^mwg-cover-\d$/.test(kind) || kind === 'mwg-back-art')) src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, MWG_WASH, { deep: p.vein, warm: p.accent, blush: p.highlight }, false, { deep: { family: [p.vein, p.title, p.plate, p.stone, p.highlight, p.accent, p.trim], vibrance: 1.25 } }));
       else if (pal && (kind === 'jg-cover-wash-top' || kind === 'jg-cover-wash-bottom' || kind === 'jg-back-cloud')) src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, 'cloud', { violet: p.vein, peach: p.accent }));
       else if (pal && (kind === 'mwg-gold-rule' || kind === 'mwg-belongs-rule' || kind === 'jg-cover-divider')) src = prRecolor(img, dw, dh, (i, a, b) => paperCap(toneTransfer(i, a, b, 'all', { main: p.trim }), p.trim));
       else if (KIND_GROUP[kind] === 'sprigs') src = prRecolor(img, dw, dh, (i, a, b) => tintedMask(i, a, b, p.highlight));     // white line art: always the soft color
@@ -4834,10 +4836,13 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   const logoPage = (box) => (ctx, W, H, s) => { ctx.fillStyle = s.palette.paper; ctx.fillRect(0, 0, W, H); drawPr(ctx, W, H, s, [['dove-expressions-logo', ...box]]); };
   // Cover: Sydni's Magic Layers split (elements file DAHWBNqD-kc, page 81): the framed paper is the background art; the nine
   // watercolor clouds are overlays, so they stay on any other background and each recolors with the palette.
-  const MWG_COVER = [['mwg-cover-base', -14.36, -14.95, 842.36, 1115.15, 0, 0, -4, 842.36, 1123.14],
-    ['mwg-cover-1', 4.32, -1.01, 515.75, 139.39], ['mwg-cover-2', 4.32, -1.01, 354.58, 348.48], ['mwg-cover-3', 4.32, 208.08, 242.2, 306.67],
-    ['mwg-cover-4', 4.32, 472.93, 338.9, 278.79], ['mwg-cover-5', 422.5, 570.5, 386.82, 278.79], ['mwg-cover-6', 101.03, 932.92, 193.41, 97.58],
-    ['mwg-cover-7', 148.94, 751.71, 403.37, 334.54], ['mwg-cover-8', 422.5, 765.65, 386.82, 320.6], ['mwg-cover-9', 502.65, 835.35, 306.67, 250.91]];
+  // The Canva base ('mwg-cover-base') is a photo of a framed print: a beige frame edge, a shadow and glossy sheen showed
+  // as grey strips and a reflective look on every palette, so the cover is drawn on clean paper instead (Dec 18).
+  // The edge clouds sat 4–7 px inside the page (the frame photo hid that); they now run past the trim on both sides, so the
+  // mirrored bleed continues the paint instead of showing a white line at the edge.
+  const MWG_COVER = [['mwg-cover-1', -6, -9, 515.75, 139.39], ['mwg-cover-2', -6, -9, 354.58, 348.48], ['mwg-cover-3', -6, 208.08, 242.2, 306.67],
+    ['mwg-cover-4', -6, 472.93, 338.9, 278.79], ['mwg-cover-5', 432, 570.5, 386.82, 278.79], ['mwg-cover-6', 101.03, 932.92, 193.41, 97.58],
+    ['mwg-cover-7', 148.94, 751.71, 403.37, 334.54], ['mwg-cover-8', 432, 765.65, 386.82, 320.6], ['mwg-cover-9', 512.15, 835.35, 306.67, 250.91]];
   // Title, rule and subtitle, centred on the page (in Canva they sat 0.3 in right of centre).
   const MWG_TITLE = { l: 133.35, t: 326.4, w: 549.3, size: 79, lh: 1.01, ls: .105, maxLines: 2, upper: true };
   const MWG_SUB0 = { l: 118, t: 532.8, w: 580, size: 26.4, lh: 1.1, italic: true, family: 'body' };
@@ -6795,6 +6800,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   const dpi = () => state.quality === 'print' ? 300 : 150;
   const pxWidth = () => Math.round(PAGE_W / 72 * dpi());
 
+  // Let the browser show the "Preparing…" label before the heavy drawing starts (otherwise a phone looks frozen).
+  const letPaint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
   function setBusy(on, label) {
     busy = on;
     for (const id of ['exportPdf', 'exportCoverPdf', 'exportBookPdf', 'exportCover', 'exportLined', 'exportSpreadPdf']) $(id).disabled = on;
@@ -6802,13 +6809,13 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   }
 
   $('exportCover').onclick = async () => {
-    if (busy) return; setBusy(true, 'Preparing cover…');
+    if (busy) return; setBusy(true, 'Preparing cover…'); await letPaint();
     // Through renderPage, like the preview and the PDF: it picks the selected journal's own cover renderer.
     try { const c = document.createElement('canvas'); renderPage(c, Math.round(PAGE_W / 72 * 300), paperState(state), 'cover'); download(await toBlob(c, 'image/png'), `marble-journal-cover-${slug()}.png`); toast('Production-size cover downloaded'); }
     catch { toast('Cover export stopped. Please try again.'); } finally { setBusy(false); }
   };
   $('exportLined').onclick = async () => {
-    if (busy) return; setBusy(true, 'Preparing page…');
+    if (busy) return; setBusy(true, 'Preparing page…'); await letPaint();
     try {
       const c = document.createElement('canvas'), type = currentType();
       await preparePage(type, pxWidth());
@@ -6834,6 +6841,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
       if (!cache.has(key)) {
         try { await preparePage(type, pxWidth()); } catch { throw new Error(`The planner page ${type} did not load`); }
         renderPage(c, pxWidth(), ps, type, side);
+        await letPaint();
         // Artwork still loading (a page drawn before its pictures arrived): wait for it, then draw the page again.
         if (loading.size) { await Promise.allSettled([...loading.values()]); renderPage(c, pxWidth(), ps, type, side); }
         // Exact page width in points: the full bleed page, or 1/8 in narrower without bleed at the binding edge (KDP).
@@ -6854,7 +6862,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     if (busy) return;
     if (!window.jspdf) { toast('PDF library did not load. Check your connection and refresh.'); return; }
     const pages = pageList(state).filter((t) => t !== 'cover' && t !== 'back').map((t, i) => [t, bindingSide(i + 1)]);
-    setBusy(true, 'Building…');
+    setBusy(true, 'Building…'); await letPaint();
     try { await buildPdf(pages, `${journalSlug()}-interior-${slug()}.pdf`, true); toast(`Interior downloaded (${pages.length} pages)`); }
     catch (e) { console.error(e); toast('Export stopped. Please try again.'); }
     finally { setBusy(false); }
@@ -6865,7 +6873,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     if (!window.jspdf) { toast('PDF library did not load. Check your connection and refresh.'); return; }
     const pages = [...(state.includeCover === 'yes' ? [['cover', null]] : []), ...(state.includeBack === 'yes' ? [['back', null]] : [])];
     if (!pages.length) { toast('Both covers are set to Leave out.'); return; }
-    setBusy(true, 'Preparing covers…');
+    setBusy(true, 'Preparing covers…'); await letPaint();
     try { await buildPdf(pages, `${journalSlug()}-cover-${slug()}.pdf`, false); toast('Cover PDF downloaded'); }
     catch (e) { console.error(e); toast('Cover export stopped. Please try again.'); }
     finally { setBusy(false); }
@@ -6877,7 +6885,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     if (!window.jspdf) { toast('PDF library did not load. Check your connection and refresh.'); return; }
     let n = 0;
     const pages = pageList(state).map((t) => (t === 'cover' || t === 'back' ? [t, null] : [t, bindingSide(++n)]));
-    setBusy(true, 'Building…');
+    setBusy(true, 'Building…'); await letPaint();
     try { await buildPdf(pages, `${journalSlug()}-whole-${slug()}.pdf`, true); toast(`Whole journal downloaded (${pages.length} pages)`); }
     catch (e) { console.error(e); toast('Export stopped. Please try again.'); }
     finally { setBusy(false); }
@@ -6894,7 +6902,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   $('exportSpreadPdf').onclick = async () => {
     if (busy) return;
     if (!window.jspdf) { toast('PDF library did not load. Check your connection and refresh.'); return; }
-    setBusy(true, 'Preparing cover…');
+    setBusy(true, 'Preparing cover…'); await letPaint();
     try {
       const cs = coverSpec(state), c = document.createElement('canvas');
       renderCoverSpread(c, Math.round(cs.W * 300), paperState(state));
