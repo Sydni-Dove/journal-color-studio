@@ -10,10 +10,15 @@
  *   DELETE /owner/snapshots/{id} · GET/POST /owner/keys · POST /owner/keys/revoke · GET /owner/activity
  */
 import { createHash } from "node:crypto";
-import catalog from "../../agent/catalog.json";
-import { render, RenderError, type RenderOptions } from "./render";
-import { validatePdf, InvalidPdf } from "./validate";
-import type { Job, Key, Snapshot, Spec, Store, Studio } from "./store";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { render, RenderError, type RenderOptions } from "./render.js";
+import { validatePdf, InvalidPdf } from "./validate.js";
+import type { Job, Key, Snapshot, Spec, Store, Studio } from "./store.js";
+
+/** Product Studio palettes (agent/catalog.json, refreshed with agent/catalog.ts). */
+const catalog = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "agent", "catalog.json"), "utf8")) as { id: string; name: string; count: number; white: number }[];
 
 export const LIMITS = {
   itemsPerRequest: 66,

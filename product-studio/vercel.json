@@ -8,13 +8,28 @@
   "functions": {
     "api/agent.ts": {
       "maxDuration": 300,
-      "includeFiles": "dist/**"
+      "includeFiles": "{dist/**,agent/catalog.json,agent/openapi.hosted.json}"
     }
   },
   "rewrites": [
-    { "source": "/api/agent/:path*", "destination": "/api/agent?path=:path*" }
+    {
+      "source": "/api/agent/:path*",
+      "destination": "/api/agent?path=:path*"
+    }
   ],
   "headers": [
-    { "source": "/api/agent/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }, { "key": "Referrer-Policy", "value": "no-referrer" }] }
+    {
+      "source": "/api/agent/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
   ]
 }

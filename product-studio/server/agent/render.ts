@@ -11,7 +11,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { join, normalize, extname, sep } from "node:path";
 import type { Browser, Page, Route } from "playwright-core";
-import type { Spec } from "./store";
+import type { Spec } from "./store.js";
 
 export const ORIGIN = "https://studio.invalid/";
 const ALLOWED = new Set([".png", ".jpg", ".jpeg", ".webp", ".svg", ".woff2", ".woff", ".ttf", ".otf", ".css", ".js", ".mjs", ".html", ".json", ".pdf", ".ico", ".gif"]);

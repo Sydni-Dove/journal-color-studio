@@ -5,10 +5,13 @@
  * Preview environment only). Nothing here is reachable from the studio's browser code.
  */
 import { waitUntil } from "@vercel/functions";
-import { join } from "node:path";
-import { handle, type Deps } from "../server/agent/core";
-import { supabaseStore, type Store } from "../server/agent/store";
-import openapi from "../agent/openapi.hosted.json";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { handle, type Deps } from "../server/agent/core.js";
+import { supabaseStore, type Store } from "../server/agent/store.js";
+const HERE = dirname(fileURLToPath(import.meta.url));
+const openapi = JSON.parse(readFileSync(join(HERE, "..", "agent", "openapi.hosted.json"), "utf8")) as Record<string, unknown>;
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://jnlvvlkwskidloripvtp.supabase.co";
 const COLOR_ORIGIN = process.env.AGENT_COLOR_ORIGIN || "https://journal-color-studio.vercel.app";
@@ -36,7 +39,7 @@ async function serve(req: Request): Promise<Response> {
     store,
     background: p => waitUntil(p),
     base: `${url.origin}/api/agent`,
-    renderOptions: () => ({ productRoot: join(process.cwd(), "dist"), colorOrigin: COLOR_ORIGIN, launch }),
+    renderOptions: () => ({ productRoot: join(HERE, "..", "dist"), colorOrigin: COLOR_ORIGIN, launch }),
   };
   return handle(req, path, deps);
 }
