@@ -111,6 +111,12 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
   const settings = doc.project.exportSettings;
   const [printing, setPrinting] = useState(false);
   const [preparing, setPreparing] = useState(false);
+  // The print pages are laid out and their artwork decoded. From here the button reads "Print now": phones (iPhone
+  // Safari) can block a print window that a tap did not open directly and may never report that printing finished,
+  // which used to leave the button on "Preparing…" with nothing happening.
+  const [printReady, setPrintReady] = useState(false);
+  // Artwork prepared so far, shown on the button so a long preparation visibly moves.
+  const [prepCount, setPrepCount] = useState<{ done: number; total: number } | null>(null);
   const [prepError, setPrepError] = useState<string | null>(null);
 
   // Recolored decoration must be fully rendered before the print tree mounts —
@@ -118,6 +124,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
   const startPrint = async () => {
     setPreparing(true);
     setPrepError(null);
+    setPrepCount(null);
     try {
       const pages = [...new Set(plan.sequence)].map((i) => ({ g: contentGeometryFor(doc, doc.recipe.pages[i], i), comp: compositionFor(doc, i) }));
       // Covers with their own design-library surface: prepared in that surface's colors, for those pages only.
@@ -127,7 +134,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
         const page = { g: contentGeometryFor(doc, doc.recipe.pages[i], i), comp: { ...compositionFor(doc, i), ownArtwork: false } };
         return rasterRequests([page], coverSurfaceTheme(surface.assetId), coverSurfaceColors(surface.assetId, surface.ownColors, doc.colors));
       });
-      await prepareRasters([...rasterRequests(pages, doc.background, doc.colors), ...rasterRequests(pages, doc.decorative, doc.colors), ...surfaces]);
+      await prepareRasters([...rasterRequests(pages, doc.background, doc.colors), ...rasterRequests(pages, doc.decorative, doc.colors), ...surfaces], (done, total) => setPrepCount(total > 1 ? { done, total } : null));
       // Uploaded artwork on the printed pages must be on this device and loaded.
       const artIds = [...new Set([...new Set(plan.sequence)].flatMap((i) => artworkFor(doc, i).map((a) => a.assetId)))];
       const missing = await ensureArtworkLoaded(artIds);
@@ -141,6 +148,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
       setPrepError(`Decoration could not be prepared: ${(e as Error).message}`);
     } finally {
       setPreparing(false);
+      setPrepCount(null);
     }
   };
   const plan = useMemo(() => planPrint(doc, settings, currentIndex), [doc, settings, currentIndex]);
@@ -168,7 +176,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
   useEffect(() => {
     if (!printing) return;
     let cancelled = false;
-    const after = () => setPrinting(false);
+    const after = () => { setPrinting(false); setPrintReady(false); };
     window.addEventListener("afterprint", after);
     // Wait for fonts, the artwork (every recolored image decoded — a large painted cover can take a moment),
     // then two frames so the print tree is laid out and painted before printing.
@@ -185,6 +193,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
               setPrepError(`Not printed: ${r.reason}`);
               return;
             }
+            setPrintReady(true);
             window.print();
           }),
         ),
@@ -324,13 +333,19 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
           }}
         />
         {prepError && <div className="issue issue--error">{prepError}</div>}
+        {printing && printReady && <p className="hint" data-print-ready>Your pages are ready. If the print window didn’t open, tap Print now. On iPhone, use the share button on the print screen to save it as a PDF.</p>}
         {!readiness.ready && <p className="hint" data-export-readiness="waiting">{readiness.reason}</p>}
         {!report.exportAllowed && <p className="hint">Fix the items marked “Needs fixing before export” to export. Nothing is exported with a known problem.</p>}
         <div className="row" style={{ justifyContent: "flex-end" }}>
           <button className="btn" onClick={onClose}>Close</button>
-          <button className="btn btn--primary" disabled={blocked || printing || preparing} onClick={startPrint}>
-            {printing || preparing ? "Preparing…" : "Print / Save PDF"}
-          </button>
+          {printing && printReady ? (
+            // A direct tap opens the print window on any device (the pages are already prepared).
+            <button className="btn btn--primary" data-print-now onClick={() => window.print()}>Print now</button>
+          ) : (
+            <button className="btn btn--primary" disabled={blocked || printing || preparing} onClick={startPrint}>
+              {preparing && prepCount ? `Preparing artwork ${prepCount.done} of ${prepCount.total}…` : printing || preparing ? "Preparing…" : "Print / Save PDF"}
+            </button>
+          )}
         </div>
       </div>
       {printing && <PrintDocument doc={doc} plan={plan} />}
