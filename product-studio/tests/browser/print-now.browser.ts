@@ -15,7 +15,7 @@ let server: PreviewServer | undefined, browser: Browser, base: string;
 beforeAll(async () => {
   server = await preview({ preview: { port: 0, host: "127.0.0.1" }, logLevel: "silent" });
   base = server.resolvedUrls!.local[0];
-  browser = await chromium.launch({ executablePath: (import.meta.env.CHROMIUM_PATH as string | undefined) || undefined, args: ["--no-proxy-server"] });
+  browser = await chromium.launch({ executablePath: (import.meta.env.CHROMIUM_PATH as string | undefined) || undefined, ...(import.meta.env.HTTPS_PROXY ? { proxy: { server: String(import.meta.env.HTTPS_PROXY), bypass: "127.0.0.1,localhost" } } : {}) });
 }, 60_000);
 afterAll(async () => {
   await browser?.close();
@@ -32,6 +32,8 @@ describe("Export on a phone never stays on Preparing", () => {
       recipe: { items: [], ordering: "chronological", structure: withCovers(addDaily([])) },
     } as never);
     const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+    const fontUrl = /fonts\.googleapis\.com/;
+    await page.route(fontUrl, r => r.abort());
     await page.goto(base);
     await page.evaluate((p) => {
       localStorage.setItem(`dove-product-studio:v1:project:${p.id}`, JSON.stringify(p));
@@ -48,6 +50,11 @@ describe("Export on a phone never stays on Preparing", () => {
     await openTab(page, "export");
     await page.getByRole("button", { name: "Print / Save PDF…" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Export" });
+    const retry = dialog.getByRole("button", { name: "Retry loading fonts" });
+    await retry.waitFor();
+    expect(await dialog.locator("[data-download-pdf]").isDisabled()).toBe(true);
+    await page.unroute(fontUrl);
+    await retry.click();
     // Every label the button shows on the way (a long preparation counts its artwork).
     await page.evaluate(() => {
       const seen: string[] = ((window as unknown as { labels: string[] }).labels = []);
@@ -64,10 +71,20 @@ describe("Export on a phone never stays on Preparing", () => {
     expect(await page.evaluate(() => (window as unknown as { printCalls: number }).printCalls)).toBe(1);
     await now.click();
     expect(await page.evaluate(() => (window as unknown as { printCalls: number }).printCalls)).toBe(2);
+    expect(await dialog.locator("[data-download-pdf]").isEnabled()).toBe(true);
     // When the browser does report the end of printing, the dialog is back to its start.
     await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
     await dialog.getByRole("button", { name: "Print / Save PDF", exact: true }).waitFor();
     expect(await page.locator("#print-root .ps-page--print").count()).toBe(0);
+    // A second attempt never reports afterprint. Download must still produce a file.
+    await dialog.getByRole("button", { name: "Print / Save PDF", exact: true }).click();
+    await now.waitFor();
+    const saved = page.waitForEvent("download", { timeout: 60000 });
+    await dialog.locator("[data-download-pdf]").click();
+    const file = await saved;
+    expect(await file.failure()).toBeNull();
+    expect(file.suggestedFilename()).toMatch(/\.pdf$/i);
+    await dialog.locator("[data-save-pdf]").waitFor();
     await page.context().close();
   }, 120_000);
 });

@@ -88,6 +88,7 @@ type Props = {
   usage: ProjectUsage;
   currentIndex: number;
   fontsReady: boolean;
+  onRetryFonts: () => void;
   onClose: () => void;
   onGoTo: (page: number) => void;
   onSettings: (s: ExportSettings) => void;
@@ -121,7 +122,7 @@ export async function artReady(root: HTMLElement | null, timeoutMs = 30_000): Pr
 
 const safeFileName = (name: string) => (name.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() || "Product") + ".pdf";
 
-export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, onGoTo, onSettings }: Props) {
+export function ExportDialog({ doc, usage, currentIndex, fontsReady, onRetryFonts, onClose, onGoTo, onSettings }: Props) {
   const settings = doc.project.exportSettings;
   const [printing, setPrinting] = useState(false);
   const [preparing, setPreparing] = useState(false);
@@ -133,7 +134,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
   const [prepCount, setPrepCount] = useState<{ done: number; total: number } | null>(null);
   const [prepError, setPrepError] = useState<string | null>(null);
   // "pdf": the same prepared pages, saved as a PDF right here instead of through the print window.
-  const mode = useRef<"print" | "pdf">("print");
+  const [mode, setMode] = useState<"print" | "pdf">("print");
   const [pdfQuality, setPdfQuality] = useState<"standard" | "print-shop">("standard");
   const [pdfCount, setPdfCount] = useState<{ done: number; total: number } | null>(null);
   const [pdfReady, setPdfReady] = useState<{ url: string; name: string; bytes: number } | null>(null);
@@ -142,7 +143,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
   // Recolored decoration must be fully rendered before the print tree mounts —
   // print never captures a placeholder.
   const startPrint = async (how: "print" | "pdf" = "print") => {
-    mode.current = how;
+    setMode(how);
     setPreparing(true);
     setPrepError(null);
     setPrepCount(null);
@@ -202,7 +203,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
     if (!printing) return;
     let cancelled = false;
     const after = () => { setPrinting(false); setPrintReady(false); };
-    if (mode.current === "print") window.addEventListener("afterprint", after);
+    if (mode === "print") window.addEventListener("afterprint", after);
     const limits = exportLimits();
     const fail = (message: string) => {
       if (cancelled) return;
@@ -229,7 +230,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
           fail(`Not printed: ${r.reason}`);
           return;
         }
-        if (mode.current === "print") {
+        if (mode === "print") {
           setPrintReady(true);
           window.print();
           return;
@@ -265,8 +266,19 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
       cancelled = true;
       window.removeEventListener("afterprint", after);
     };
-  }, [printing]);
+  }, [printing, mode]);
 
+  // Some mobile browsers silently ignore print and never fire afterprint.
+  // Keep the mounted print tree and restart the readiness checks for PDF.
+  const download = () => {
+    if (printing && printReady) {
+      setPrintReady(false);
+      setPrepError(null);
+      setMode("pdf");
+    } else {
+      void startPrint("pdf");
+    }
+  };
   const isPad = doc.binding.sheetCountIsMetadata;
   const two = plan.perSheet === 2;
   const home = two || (!!settings.paper && settings.paper !== "page");
@@ -399,8 +411,6 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
           <p>Save this project and its uploaded artwork as a private file for the export server. Nothing is uploaded automatically.</p>
           <button className="btn" type="button" onClick={() => void saveAgentBundle(doc.project).catch(e => setPrepError(String(e)))}>Save private project file</button>
         </details>
-        {prepError && <div className="issue issue--error">{prepError}</div>}
-        {printing && printReady && <p className="hint" data-print-ready>Your pages are ready. If the print window didn’t open, tap Print now. On iPhone, use the share button on the print screen to save it as a PDF.</p>}
         {pdfReady && (
           <p className="hint" data-pdf-ready>
             Your PDF is ready ({(pdfReady.bytes / 1_048_576).toFixed(1)} MB). If it didn’t download, tap Save PDF. On iPhone, open it and use the share button to save it to Files.
@@ -420,13 +430,23 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
         <p className="hint">
           Download PDF saves the file straight from this page, without the print window — use it on a phone, or when the print window doesn’t open. Its text is part of the page picture; Print / Save PDF keeps text sharp at any zoom.
         </p>
+        {prepError && <div role="alert" className="issue issue--error">{prepError}</div>}
+        {blocked && <p role="status" className="issue issue--error">
+          Export unavailable. {plan.errors[0] || (!readiness.ready ? readiness.reason : "Review the items marked “Needs fixing before export” above.")}
+        </p>}
+        {!readiness.ready && !printing && !preparing && ( !fontsReady || browserFontStatus() === "loading" || fontsNotLoaded(families, (f) => findFont(f).family === f).length > 0) && (
+          <button className="btn" type="button" onClick={onRetryFonts}>Retry loading fonts</button>
+        )}
+        {printing && printReady && <p role="status" className="hint" data-print-ready>
+          Your pages are ready. If no print window opened, tap Print now or choose Download PDF to save without printing.
+        </p>}
         <div className="row" style={{ justifyContent: "flex-end", flexWrap: "wrap" }}>
           <button className="btn" onClick={onClose}>Close</button>
           {pdfReady ? (
             <a className="btn" data-save-pdf href={pdfReady.url} download={pdfReady.name}>Save PDF</a>
           ) : (
-            <button className="btn" data-download-pdf disabled={blocked || printing || preparing} onClick={() => startPrint("pdf")}>
-              {mode.current !== "pdf" || !(printing || preparing)
+            <button className="btn" data-download-pdf disabled={blocked || (printing && !printReady) || preparing} onClick={download}>
+              {mode !== "pdf" || !(printing || preparing)
                 ? "Download PDF"
                 : pdfCount
                   ? `Making PDF page ${pdfCount.done} of ${pdfCount.total}…`
@@ -437,10 +457,10 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onClose, on
           )}
           {printing && printReady ? (
             // A direct tap opens the print window on any device (the pages are already prepared).
-            <button className="btn btn--primary" data-print-now onClick={() => window.print()}>Print now</button>
+            <button className="btn btn--primary" data-print-now onClick={() => { try { window.print(); } catch { setPrepError("Printing is unavailable in this browser. Choose Download PDF."); } }}>Print now</button>
           ) : (
             <button className="btn btn--primary" disabled={blocked || printing || preparing} onClick={() => startPrint("print")}>
-              {mode.current !== "print" || !(printing || preparing) ? "Print / Save PDF" : preparing && prepCount ? `Preparing artwork ${prepCount.done} of ${prepCount.total}…` : "Preparing…"}
+              {mode !== "print" || !(printing || preparing) ? "Print / Save PDF" : preparing && prepCount ? `Preparing artwork ${prepCount.done} of ${prepCount.total}…` : "Preparing…"}
             </button>
           )}
         </div>

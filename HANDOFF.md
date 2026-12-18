@@ -3,6 +3,13 @@
 Read this first when picking up the work (any assistant or developer). Keep it current: update it in the same
 commit as any change to state, branches, rules or open decisions.
 
+## 2026-12-18 · Mobile export recovery · Preview only
+
+On `codex/agent-export-preview`, use the latest successful Product Studio deployment for this branch. The original fixed preview URL below predates this change. A new hostname has separate local storage. Preserve existing project files before switching.
+
+- If Print opens nothing and afterprint never fires, Download PDF now stays available once Print now appears. Switching to PDF reuses the prepared pages and repeats readiness checks. A blocked export shows its reason beside the controls. Retry loading fonts reloads the stylesheet without closing the editor.
+- The mobile Chromium regression blocked the font stylesheet, restored it, tapped retry, simulated an ignored print call, and downloaded a PDF. A separate mobile Chromium run verified 92 pages at 630 × 810 points after ignored print. Real iPhone Safari and embedded browser behavior remain unverified. The user's exact cause is unknown. Do not bypass font or artwork validation.
+
 ## 2026-12-18 · Claude and Codex handoff · Preview only
 
 Continue from [codex/agent-export-preview](https://github.com/Sydni-Dove/journal-color-studio/tree/codex/agent-export-preview), implementation `dae49a5`. This combines Claude’s Product Studio print work and Color Studio shared palettes. Earlier Claude branches do not contain the agent API. Preserve both sets of changes. Keep this section current with each change. Production and paid services still require Sydni’s approval.
