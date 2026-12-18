@@ -3,9 +3,52 @@
 Read this first when picking up the work (any assistant or developer). Keep it current: update it in the same
 commit as any change to state, branches, rules or open decisions.
 
-_Last updated: 2026-12-12 — Even header band + Notes title + typed numbers live with Sydni's approval (Dec 12). 2026-12-11 — Editor simplified into three tabs (Pages, Design, Export), merged to `main` and live with Sydni's approval (Dec 12). 2026-12-11 — BSB translation + NIV permission denied, live with Sydni's approval (Dec 11). 2026-12-08 — Day label look + typed underscores fit, live with Sydni's approval (Dec 8). Date and day write-in line settings live with Sydni's approval (Dec 8). Cover font fix live (720b3e6); font menus in order and the Nov 30 playful bubble lettering + spacing fixes live with Sydni's approval (Dec 8). 2026-12-04 — The Feeler Journal (plum colors, pack kept out of the repo) on `claude/feeler-journal-plum`. 2026-11-27 — My Prompts merged to `main` and live with Sydni's approval (Nov 30). 2026-11-25 — Quick book from an idea merged to `main` and live with Sydni's approval (Nov 25).  Bubble Lettering and Fit Art to Page merged to `main` and live with Sydni's approval (Nov 25).  Devotional Spread merged to `main` (fea7fe4) and live, with Sydni's approval (Nov 25). 2026-11-17 — Online saving for Cover Studio and Coloring Book on `claude/online-cover-studio` (new Supabase table + bucket created, with approval; app code not merged). Toolbar feedback on `claude/toolbar-feedback-six` (not merged). Earlier: Coloring Book on `claude/coloring-book-studio`; Phase 8 merged to `main` (89f054b) and live._
+## 2026-12-18 · Mobile export recovery · Preview only
+
+On `codex/agent-export-preview`, use the latest successful Product Studio deployment for this branch. The original fixed preview URL below predates this change. A new hostname has separate local storage. Preserve existing project files before switching.
+
+- If Print opens nothing and afterprint never fires, Download PDF now stays available once Print now appears. Switching to PDF reuses the prepared pages and repeats readiness checks. A blocked export shows its reason beside the controls. Retry loading fonts reloads the stylesheet without closing the editor.
+- The mobile Chromium regression blocked the font stylesheet, restored it, tapped retry, simulated an ignored print call, and downloaded a PDF. A separate mobile Chromium run verified 92 pages at 630 × 810 points after ignored print. Real iPhone Safari and embedded browser behavior remain unverified. The user's exact cause is unknown. Do not bypass font or artwork validation.
+
+## 2026-12-18 · Claude and Codex handoff · Preview only
+
+Continue from [codex/agent-export-preview](https://github.com/Sydni-Dove/journal-color-studio/tree/codex/agent-export-preview), implementation `dae49a5`. This combines Claude’s Product Studio print work and Color Studio shared palettes. Earlier Claude branches do not contain the agent API. Preserve both sets of changes. Keep this section current with each change. Production and paid services still require Sydni’s approval.
+
+- [Product Studio preview](https://dove-product-studio-9fuhz5gju-sydni-doves-projects.vercel.app) and [Color Studio preview](https://journal-color-studio-75xt00p6n-sydni-doves-projects.vercel.app) both built successfully. Vercel hosts the interfaces only.
+- **Local API tested. Remote agent access pending.** See [setup and test instructions](product-studio/agent/README.md) and [OpenAPI](product-studio/agent/openapi.json). The single-owner Python worker uses SQLite and private disk storage. No Supabase migrations, hosted worker, live agent connections or Drive integration were deployed.
+- Browser storage is specific to each origin and device. Use **Save private project file** where the design is available and import the snapshot on the worker. Later edits require another snapshot. Never commit private project files, commercial PDFs, agent keys or download links.
+- Local authenticated batch with fictional data passed. Chromium rendered a 92-page planner with embedded fonts and a two-page Berry Pink Prayer Journal cover using Color Studio’s raster engine. Both measured 8.75 × 11.25 inches with images on every page. Checksums, cross-agent denial, expiration and revocation passed. The 66-item batch limit is not a full 66-palette test.
+- **Next:** verify isolated hosting and persistent private storage before exposing an endpoint. Follow the README security checklist. Test the actual agent connection, a private project transfer with uploaded art, iPhone saving and the full palette batch. The MWG planner interior still needs its private source. Keep original files outside public web roots.
+
+_Previous production update: 2026-12-12 — Even header band + Notes title + typed numbers live with Sydni's approval (Dec 12). 2026-12-11 — Editor simplified into three tabs (Pages, Design, Export), merged to `main` and live with Sydni's approval (Dec 12). 2026-12-11 — BSB translation + NIV permission denied, live with Sydni's approval (Dec 11). 2026-12-08 — Day label look + typed underscores fit, live with Sydni's approval (Dec 8). Date and day write-in line settings live with Sydni's approval (Dec 8). Cover font fix live (720b3e6); font menus in order and the Nov 30 playful bubble lettering + spacing fixes live with Sydni's approval (Dec 8). 2026-12-04 — The Feeler Journal (plum colors, pack kept out of the repo) on `claude/feeler-journal-plum`. 2026-11-27 — My Prompts merged to `main` and live with Sydni's approval (Nov 30). 2026-11-25 — Quick book from an idea merged to `main` and live with Sydni's approval (Nov 25).  Bubble Lettering and Fit Art to Page merged to `main` and live with Sydni's approval (Nov 25).  Devotional Spread merged to `main` (fea7fe4) and live, with Sydni's approval (Nov 25). 2026-11-17 — Online saving for Cover Studio and Coloring Book on `claude/online-cover-studio` (new Supabase table + bucket created, with approval; app code not merged). Toolbar feedback on `claude/toolbar-feedback-six` (not merged). Earlier: Coloring Book on `claude/coloring-book-studio`; Phase 8 merged to `main` (89f054b) and live._
 
 
+
+## Product Studio: Download PDF, time limits, real-PDF tests (2026-12-18, preview only)
+
+- **Download PDF** (Export dialog, next to Print / Save PDF): makes the PDF in the page itself, with no print window, which works for iPhone and automated browsers such as Muse. Each printed sheet is drawn to a JPEG (150 dpi Standard or 300 dpi Print shop, capped at iPhone's 16 MP canvas), and a built-in writer (`src/engines/print/directPdf.ts`, no library) assembles them at the exact sheet size. Text is part of the picture. The download starts automatically; a **Save PDF** button remains for phones.
+- **Why print can't serve bots:** in headless Chromium, real `window.print()` returns in about 2 ms, fires beforeprint/afterprint at once, and produces no file.
+- **Time limits and one retry** (`src/engines/print/guard.ts`):
+  - 45 s per artwork recolor, then a fresh retry, then a message naming the artwork;
+  - 20 s for reading uploaded artwork;
+  - 15 s for fonts;
+  - 30 s for the pages to finish drawing (unfinished art stops the export instead of printing a hole);
+  - 30 s per page drawn into the PDF.
+
+  Every failure resets both buttons. Tests can shorten the limits with `window.__psExportLimits`.
+- **Real tests** (`tests/browser/export-real-pdf.browser.ts`, fictional 92-page 2027 daily planner with full-page watercolor, nothing stubbed):
+  - Download PDF: 92 pages at 8.75×11.25 in, one picture per page, artwork colored. 19.4 MB in 13.6 s.
+  - Real print with Chromium's print engine: 92 pages, text found, 3 fonts embedded. 4.2 MB in 2.8 s.
+  - Artwork that never arrives fails in under 20 s with a clear message, and the retry succeeds.
+- **Open (needs Sydni's approval):** an authenticated export API for AI agents. This means a server running headless Chromium (vector PDF, embedded fonts) that reads the owner's online-saved product. It needs agent keys, an export-jobs table and a private PDF bucket with expiring links, which are database and storage changes.
+
+## Product Studio export never stays on "Preparing…" (2026-12-18, branch `claude/product-studio-print-ready` from `main`; preview only, awaiting Sydni's approval)
+
+Sydni (Dec 18): "Fix the preparing in the product studio." Meta's Muse AI also tried to export and stalled.
+
+- **Cause:** after preparing the artwork, the export dialog opened the print window itself (`window.print()` after several async waits) and only cleared "Preparing…" on the browser's `afterprint` event. iPhone Safari can block a print window a tap didn't open directly and does not reliably send `afterprint`; an automated browser (Muse) has nobody to answer a print window. Either way the button stayed on "Preparing…".
+- **Fix (`ExportDialog.tsx`):** once the print pages are laid out and their artwork decoded, the button becomes **Print now** (a direct tap opens the print window on any device) with a hint, including how to save a PDF on iPhone. `afterprint` still resets the dialog. While artwork is prepared the button counts it ("Preparing artwork 12 of 40…", `prepareRasters` gained an optional progress callback).
+- **Checked:** `tests/browser/print-now.browser.ts` (iPhone-sized, print stubbed so it opens nothing and never reports back): Print now appears, a tap prints again, `afterprint` resets; only the expected labels ever show. Existing print tests (artwork workflow, editor tabs) and all 1,937 unit tests pass; typecheck clean.
 ## Editor in three tabs: Pages, Design, Export (2026-12-11, branch `claude/editor-simplify`; preview only, NOT merged or live)
 
 Requested by Sydni (Dec 11): "I don't know where things are and it's not intuitive." Plus, the same day: the cover and its artwork must be edited in one place. Full before/after map of every control: `product-studio/docs/editor-inventory.md`. Nothing was removed and the saved project JSON is unchanged (no new fields).

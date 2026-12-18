@@ -14,6 +14,7 @@
  * cache entry (print waits for prepareRasters before opening the dialog).
  */
 import { findAsset, type MarbleAsset, type WatercolorAsset } from "../design-library/library";
+import { ExportStepError, exportLimits, seconds, withRetry, withTimeout } from "../engines/print/guard";
 import { jcsPaletteRoles } from "../design-library/palettes";
 import { floralSoftFill, marbleLUTs, marbleStats, paintMarblePixels, paintPatternPixels, toneTransferPixels, veinCoverage, type MarbleStats } from "./recolorMath";
 
@@ -245,8 +246,23 @@ export function ensureRaster(r: RasterRequest): Promise<string> {
   return p;
 }
 
-/** Wait for every raster a print job needs (print must never capture a placeholder). */
-export async function prepareRasters(requests: RasterRequest[]): Promise<void> {
+/**
+ * Wait for every raster a print job needs (print must never capture a placeholder). Each one has a time limit
+ * and one fresh retry (a stalled image load or paint is dropped, not waited on), then fails with a message
+ * that names the artwork.
+ */
+export async function prepareRasters(requests: RasterRequest[], onProgress?: (done: number, total: number) => void): Promise<void> {
   const unique = new Map(requests.map((r) => [rasterKey(r), r]));
-  await Promise.all([...unique.values()].map((r) => ensureRaster(r)));
+  const total = unique.size;
+  const { rasterMs } = exportLimits();
+  let finished = 0;
+  onProgress?.(0, total);
+  await Promise.all(
+    [...unique.entries()].map(([key, r]) =>
+      withRetry(
+        () => withTimeout(ensureRaster(r), rasterMs, () => new ExportStepError("artwork", `The ${findAsset(r.assetId)?.label ?? "decoration"} artwork took longer than ${seconds(rasterMs)} to prepare.`)),
+        () => pending.delete(key),
+      ).then((url) => { onProgress?.(++finished, total); return url; }),
+    ),
+  );
 }

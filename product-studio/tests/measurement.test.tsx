@@ -166,7 +166,7 @@ describe("export waits for final pagination with real fonts", () => {
 
   const dialog = (fontsReady: boolean) => {
     const doc = resolveDocument(book({ size: "6x9", binding: "coil", profile: "coil-generic", fixed: 2, entries: 1, set: longSet(2, 1, 4, "Export") }));
-    return renderToStaticMarkup(<ExportDialog doc={doc} usage={computeUsage(doc)} currentIndex={0} fontsReady={fontsReady} onClose={() => {}} onGoTo={() => {}} onSettings={() => {}} />);
+    return renderToStaticMarkup(<ExportDialog doc={doc} usage={computeUsage(doc)} currentIndex={0} fontsReady={fontsReady} onRetryFonts={() => {}} onClose={() => {}} onGoTo={() => {}} onSettings={() => {}} />);
   };
   const printButton = (html: string) => html.match(/<button[^>]*>(Print \/ Save PDF|Preparing…)<\/button>/)![0];
 

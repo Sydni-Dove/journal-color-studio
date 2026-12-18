@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Journal Color Studio — Dove Expressions</title>
 <meta name="description" content="Swap the colors and design elements of complete Dove Expressions journals and export print-ready PDFs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
 <script src="color-core.js"></script>
 <style>
 :root {
@@ -199,7 +200,7 @@ body:not(.prayer-mode) .prayer-only { display: none !important; }
 }
 @media (max-width: 400px) { header > div:nth-child(2) { display: none; } }
 /* ---------- Phones: the page owns the screen; one rail in the thumb zone; settings in a bottom sheet ---------- */
-@media (max-width: 700px) {
+@media (max-width: 700px), (pointer: coarse) and (max-width: 920px), (pointer: coarse) and (max-width: 1180px) and (max-height: 600px) {
   .text-pop { left: 8px !important; right: 8px; top: auto !important; bottom: calc(var(--rail) + 8px); width: auto; max-width: none; }
   body.focus .text-pop { bottom: calc(76px + env(safe-area-inset-bottom)); }
   :root { --hdr: 56px; --rail: calc(62px + env(safe-area-inset-bottom)); --sheet: 0px; }
@@ -275,6 +276,24 @@ body:not(.prayer-mode) .prayer-only { display: none !important; }
   .toast { bottom: calc(var(--rail) + var(--sheet) + 12px); }
 }
 
+/* Phone app layout on any touch screen that is small in either direction: a phone held sideways, or a foldable's
+   wide inner screen, keeps the fixed header and the bottom rail instead of falling back to the scrolling desktop page
+   (where the bar scrolled away). Sideways, the settings open as a panel on the right so the page stays visible. */
+@media (orientation: landscape) and (pointer: coarse) and (max-width: 1180px) and (max-height: 600px), (orientation: landscape) and (min-width: 560px) and (max-width: 700px) {
+  :root { --hdr: 48px; --rail: calc(52px + env(safe-area-inset-bottom)); --side: min(400px, 46vw); }
+  body.sheet-open, body.sheet-open.sheet-full { --sheet: 0px; }
+  header { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .rail { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  .rail button { min-height: 48px; flex-direction: row; gap: 6px; font-size: 12px; }
+  .workspace { left: env(safe-area-inset-left); }
+  body.sheet-open .workspace { right: var(--side); }
+  aside { top: var(--hdr); bottom: var(--rail); left: auto; right: 0; width: var(--side); height: auto; border-radius: 0;
+    box-shadow: -10px 0 30px rgba(0,0,0,.14); border-left: 1px solid var(--line); padding-right: max(12px, env(safe-area-inset-right)); transition: none; }
+  .sheet-grab { visibility: hidden; }
+  .preview canvas { max-height: calc(100dvh - var(--hdr) - var(--rail) - 60px); }
+  .text-pop { right: calc(var(--side) + 8px); }
+}
+
 /* ================= Studio shell (UI only: the preview, its page bar and thumbnails keep their own styles) =================
    Light, calm design-tool look: warm white + soft cream surfaces, pale neutral lines, charcoal text, Dove burgundy for
    selection and the primary action, gold only as a small accent. Desktop settings are six workflow stages (accordion);
@@ -307,7 +326,7 @@ aside .field { color: var(--text); }
 aside .field > span:first-child, aside .slider span, .group-label { color: var(--text); font-weight: 600; }
 .group-label { font-size: 11px; color: var(--text-soft); letter-spacing: .1em; }
 aside .field input, aside .field select, aside .text-slot input, aside .text-slot textarea { background: var(--field); border-color: var(--line-strong); border-radius: 9px; color: var(--text); }
-@media (min-width: 701px) { aside .field select, aside .field input:not([type=color]):not([type=checkbox]) { min-height: 40px; } }
+@media (min-width: 701px) and (pointer: fine), (min-width: 701px) and (pointer: none), (min-width: 921px) and (min-height: 601px), (min-width: 1181px) { aside .field select, aside .field input:not([type=color]):not([type=checkbox]) { min-height: 40px; } }
 aside .role { border-bottom-color: var(--line-soft); }
 aside .btn { border-color: var(--line-strong); background: var(--surface); color: var(--text); border-radius: 10px; }
 aside .btn:hover:not(:disabled) { background: var(--cream); }
@@ -348,7 +367,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
 .text-slot { border-bottom-color: var(--line-soft); }
 
 /* ---------- Desktop / tablet: six workflow stages ---------- */
-@media (min-width: 701px) {
+@media (min-width: 701px) and (pointer: fine), (min-width: 701px) and (pointer: none), (min-width: 921px) and (min-height: 601px), (min-width: 1181px) {
   aside { gap: 10px; }
   aside .intro { background: transparent; border: 0; box-shadow: none; padding: 2px 4px 6px; }
   .stage { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 14px; box-shadow: 0 1px 2px rgba(40,25,20,.04), 0 6px 18px rgba(40,25,20,.05); overflow: hidden; position: relative; }
@@ -373,7 +392,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
 @media (prefers-reduced-motion: reduce) { .stage-chev, .stage-num, aside .seg button, .palettes button { transition: none; } }
 
 /* ---------- Phones: stages flatten; the rail + bottom sheet keep grouping the same cards as before ---------- */
-@media (max-width: 700px) {
+@media (max-width: 700px), (pointer: coarse) and (max-width: 920px), (pointer: coarse) and (max-width: 1180px) and (max-height: 600px) {
   .stage, .stage-body { display: contents; }
   .stage-toggle { display: none; }
   header { height: var(--hdr); padding: 6px 8px; gap: 6px; }
@@ -418,6 +437,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
               <option value="warrior">Prayer Warrior Journal (Orange)</option>
               <option value="warring">Warring Woman Journal</option>
               <option value="mwg">Meetings with God</option>
+              <option value="mwg:planner2027">Meetings with God Planner 2027</option>
               <option value="jg">Jesus Girl Prophetic Journal</option>
             </select>
           </div>
@@ -450,7 +470,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
             <div class="seg" id="marbleSeg"></div>
             <button class="btn hidden" id="recommendColors" type="button">Use recommended colors</button>
             <label class="field hidden" id="bgArtRow"><span>Background artwork colors</span>
-              <select id="bgArt"><option value="original">Original watercolor colors</option><option value="palette">Recolor to palette (keeps texture)</option></select></label>
+              <select id="bgArt"><option value="original">Original watercolor colors</option><option value="palette">Recolor to palette, deep + vibrant (keeps texture)</option><option value="soft">Recolor to palette, soft (exact palette colors)</option></select></label>
             <span class="hint hidden" id="floralNote"></span>
             <label class="field hidden" id="uploadBgRow"><span>Your background's colors</span>
               <select id="uploadBgColors"><option value="original">Keep its own colors</option><option value="palette">Recolor to palette (keeps texture)</option></select></label>
@@ -777,6 +797,9 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
               <button class="btn" id="exportCoverPdf">Cover PDF</button>
               <button class="btn" id="exportCover">Cover PNG</button>
             </div>
+            <details><summary>Private agent export preview</summary>
+            <p>Includes saved looks, custom palettes and artwork used by those looks. Keep this file private. Nothing is uploaded automatically.</p>
+            <button class="btn" id="agentFile">Save private project file</button></details>
             <button class="btn" id="exportBookPdf">Whole journal PDF</button>
             <button class="btn" id="exportLined">This page PNG</button>
           </div>
@@ -1261,7 +1284,16 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   const allPalettes = () => [...PALETTES, ...Object.values(JOURNAL_PALETTES).flat(), ...FAMILY_PALETTES, ...customPals()];
   // Prayer journals also list the As-designed palette of a marble chosen as their background (see marbleOwnPalette).
   const bgMarblePalette = (j) => { try { const n = j !== 'dream' && j === state.journal && bgReplaced(state) && marbleOwnPalette(); return n ? PALETTES.filter((pl) => pl.name === n) : []; } catch { return []; } };
-  const palettesFor = (j) => [...(j === 'dream' ? PALETTES : [...bgMarblePalette(j), ...JOURNAL_PALETTES[j]]), ...FAMILY_PALETTES, ...customPals().filter((pl) => (pl.journal || 'dream') === j || !pl.journal)];
+  // ONE palette library for every journal and planner (Sydni, Dec 18: "ALL built-in palettes available to EVERY journal
+  // and planner"). Every built-in palette, each name once: the Dream Journal's, every journal's own, the color families.
+  // A palette added to PALETTES, JOURNAL_PALETTES or PRESET_FAMILIES joins it automatically, for every journal.
+  const uniqueByName = (list) => { const seen = new Set(); return list.filter((pl) => !seen.has(pl.name) && seen.add(pl.name)); };
+  const builtinPalettes = () => uniqueByName([...PALETTES, ...Object.values(JOURNAL_PALETTES).flat(), ...FAMILY_PALETTES]);
+  // A journal's own palettes (listed first): the Dream Journal's set, or a journal's own set (after the As-designed
+  // palette of a marble chosen as its background).
+  const ownPalettes = (j) => (j === 'dream' ? PALETTES : [...bgMarblePalette(j), ...(JOURNAL_PALETTES[j] || [])]);
+  // Offered in journal j: its own first, then every other built-in palette, then every palette you saved (in any journal).
+  const palettesFor = (j) => uniqueByName([...ownPalettes(j), ...builtinPalettes(), ...customPals()]);
   const paletteByName = (name) => allPalettes().find((pl) => pl.name === name);
 
   // ---------- Palette variations (repeat-click) ----------
@@ -1359,7 +1391,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
       bottom: { asset: 'decor-none', show: true, colorMode: 'palette', color: '#C9A05A', scale: 100 },
       divider: { asset: 'divider-none', show: true, colorMode: 'palette', color: '#C9A05A', scale: 100 },
     },
-    journal: 'dream', page: 0, pageCount: 102, includeCover: 'yes', includeBack: 'yes',
+    journal: 'dream', edition: 'journal', page: 0, pageCount: 102, includeCover: 'yes', includeBack: 'yes',
     printer: 'standard', marginBind: .5, marginEdge: .25, marginTB: .25,   // inside-page margins (see PRINTERS), inches
     // Print-ready cover (see COVER_SPECS): binding, paper (KDP spine), typed spine width / bleed / safety where the
     // printer gives no formula, spine lettering and background, barcode box, and the spread preview.
@@ -1416,6 +1448,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     if (!['original', 'palette'].includes(state.prayerArt)) state.prayerArt = 'original';
     if (!state.looks || typeof state.looks !== 'object') state.looks = {};
     if (!['dream', 'prayer', 'warrior', 'warring', 'mwg', 'jg'].includes(state.journal)) state.journal = 'dream';
+    if (state.edition !== 'planner2027' || state.journal !== 'mwg') state.edition = 'journal';
     if (!state.titlePos || typeof state.titlePos !== 'object') state.titlePos = { x: 0, y: 0 };
     // Jesus Girl's own plate used to be "None" + a Design-elements switch; it is now the plate choice "As designed".
     if (!state.jgPlateV) {
@@ -1512,11 +1545,15 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   const ASSET_SRC = { ...Object.fromEntries(Object.entries(TEXTURES).map(([k, t]) => [`marble:${k}`, t.src])),
     ...Object.fromEntries(Object.entries(TEXTURES).filter(([, t]) => t.veins).map(([k, t]) => [`marbleVeins:${k}`, t.veins])), ...IMAGES, ...CANVA_SRC };
   const pending = new Map();
+  // Pictures still on their way (an export waits for these before it keeps a page).
+  const loading = new Map();
   function ensureAsset(key) {
     if (ASSETS[key]) return Promise.resolve(ASSETS[key]);
     if (!pending.has(key)) {
-      pending.set(key, loadImage(ASSET_SRC[key]).then((img) => { ASSETS[key] = img; scheduleRedraw(); return img; })
-        .catch(() => { pending.delete(key); throw new Error(ASSET_SRC[key]); }));
+      const pr = loadImage(ASSET_SRC[key]).then((img) => { ASSETS[key] = img; scheduleRedraw(); return img; })
+        .catch(() => { pending.delete(key); throw new Error(ASSET_SRC[key]); })
+        .finally(() => loading.delete(key));
+      pending.set(key, pr); loading.set(key, pr);
     }
     return pending.get(key);
   }
@@ -1657,6 +1694,32 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     return c;
   }
 
+  // Deep recolor for the watercolor backgrounds: the new color's hue at the painting's own depth. A pale palette color
+  // (Navy + Gold's #DDE4EE) placed where the painting has deep burgundy otherwise comes out washed out; here it keeps
+  // the burgundy's darkness and richness in navy. Never lighter than the painted color (plus a little room for golds),
+  // never less vivid than most of the painted color. Neutral picks (white, grey, black) stay neutral.
+  // bgArt 'soft' keeps the palette's exact colors instead.
+  const bgRecolors = (s) => s.bgArt === 'palette' || s.bgArt === 'soft';
+  function deepTarget(hex, refHex, s) {
+    if (s.bgArt === 'soft' || !hex || !refHex) return hex;
+    const [L, a, b] = hexLab(hex), [Lr, ar, br] = hexLab(refHex), C = Math.hypot(a, b), Cr = Math.hypot(ar, br);
+    if (C < 4) return hex;
+    // Hue + richness come from the palette's own colors of the same family (Navy + Gold's pale blue borrows its navy),
+    // so the deeper version reads as that palette, not as a brighter, different blue.
+    let h = Math.atan2(b, a), cap = C;
+    for (const k of ['vein', 'title', 'plate', 'stone', 'highlight', 'accent', 'trim']) {
+      const v = s.palette?.[k]; if (!v) continue;
+      const [, pa, pb] = hexLab(v), pc = Math.hypot(pa, pb), ph = Math.atan2(pb, pa);
+      let dh = Math.abs(ph - Math.atan2(b, a)); if (dh > Math.PI) dh = 2 * Math.PI - dh;
+      if (pc >= 10 && dh < .6 && pc > cap) { cap = pc; h = ph; }
+    }
+    const nL = Math.min(L, Lr + 8), nC = Math.max(C, Math.min(Cr * .9, cap * 1.35));
+    const [R, G, B] = lab2rgb(nL, nC * Math.cos(h), nC * Math.sin(h));
+    return '#' + [R, G, B].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+  const ABSTRACT_REF = { stone: '#63101A', vein: '#D7A04D', highlight: '#E89F97', accent: '#B8471C', paper: '#F4EDE6' };
+  const CLOUD_REF = { violet: '#8466C2', peach: '#E3A085' };
+
   // Page 64 abstract watercolor, drawn layer by layer at its Canva positions (uniform scale, like the floral cover).
   function paintAbstract(ctx, x, y, w, h, s) {
     const { k, ox, oy } = canvaToPage(w, h), p = s.palette;
@@ -1669,7 +1732,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
       const img = ASSETS[`abs:${i}`];
       if (!img) { ensureAsset(`abs:${i}`).catch(() => {}); return; }
       const [a, b, c, d, e, f] = l.m, pw = l.w * a * k, ph = l.h * d * k;
-      const src = s.bgArt === 'palette' ? toneTransfer(img, Math.min(pw, img.naturalWidth), Math.min(ph, img.naturalHeight), 'all', { main: p[role] || p.trim }) : img;
+      const src = bgRecolors(s) ? toneTransfer(img, Math.min(pw, img.naturalWidth), Math.min(ph, img.naturalHeight), 'all', { main: role === 'paper' ? p.paper : deepTarget(p[role] || p.trim, ABSTRACT_REF[role], s) }) : img;
       ctx.drawImage(src, x + ox + e * k, y + oy + f * k, pw, ph);
     });
     ctx.restore();
@@ -1758,8 +1821,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
       else {
         const key = `canva:${s.marble.slice(4)}`, raw = ASSETS[key];
         // The cloud recolors like the abstract watercolor: violet paint → stone, peach paint → accent (unless its original colors are chosen).
-        const img = raw && s.marble === CLOUD && s.bgArt === 'palette'
-          ? toneTransfer(raw, Math.min(1200, raw.naturalWidth), Math.round(Math.min(1200, raw.naturalWidth) * raw.naturalHeight / raw.naturalWidth), 'cloud', { violet: s.palette.stone, peach: s.palette.accent || s.palette.vein })
+        const img = raw && s.marble === CLOUD && bgRecolors(s)
+          ? toneTransfer(raw, Math.min(1200, raw.naturalWidth), Math.round(Math.min(1200, raw.naturalWidth) * raw.naturalHeight / raw.naturalWidth), 'cloud', { violet: deepTarget(s.palette.stone, CLOUD_REF.violet, s), peach: deepTarget(s.palette.accent || s.palette.vein, CLOUD_REF.peach, s) })
           : raw;
         ctx.fillStyle = s.palette.paper; ctx.fillRect(x, y, w, h);
         // A thin bar on a page shows the fullest band of an airy artwork (a cloud that leaves the page edges blank),
@@ -4173,7 +4236,9 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
       // Warring Woman reuses the Prayer Warrior pages: its edge strips always take its own colors (left = gradient start,
       // right = gradient end), never the Prayer Warrior orange.
       else if ((pal || s.journal === 'warring') && kind === 'pwWash') { const c = s.journal === 'warring' && l > 0 ? p.vein : p.stone; src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, 'wash', { main: c, gold: c })); }
-      else if (pal && (/^mwg-cover-\d$/.test(kind) || kind === 'mwg-back-art')) src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, MWG_WASH, { deep: p.vein, warm: p.accent, blush: p.highlight }));
+      // Deep: each cloud keeps the painting's own depth and richness in the new colors (a pale palette tint no longer
+      // turns the deep paint chalky); the palette's own colors lend the hue family.
+      else if (pal && (/^mwg-cover-\d$/.test(kind) || kind === 'mwg-back-art')) src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, MWG_WASH, { deep: mwgDeep(p), warm: p.accent, blush: p.highlight }, false, { deep: { family: [mwgDeep(p), p.title, p.plate, p.stone, p.highlight, p.accent, p.trim], vibrance: 1.25 } }));
       else if (pal && (kind === 'jg-cover-wash-top' || kind === 'jg-cover-wash-bottom' || kind === 'jg-back-cloud')) src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, 'cloud', { violet: p.vein, peach: p.accent }));
       else if (pal && (kind === 'mwg-gold-rule' || kind === 'mwg-belongs-rule' || kind === 'jg-cover-divider')) src = prRecolor(img, dw, dh, (i, a, b) => paperCap(toneTransfer(i, a, b, 'all', { main: p.trim }), p.trim));
       else if (KIND_GROUP[kind] === 'sprigs') src = prRecolor(img, dw, dh, (i, a, b) => tintedMask(i, a, b, p.highlight));     // white line art: always the soft color
@@ -4601,6 +4666,10 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   // readable of it / white / near-black. A custom text color (Typography) always wins.
   const inkOnFill = (s, bg, pref) => (s.textColorAuto === false ? s.textColor : contrast(pref, bg) >= 2.5 ? pref : readableOn(bg, [pref, '#FFFFFF', '#23211F']));
   // Watercolor with deep (burgundy), warm (orange / gold) and soft (blush) paint, each following its own palette color.
+  // The darkest clouds never take a gold: gold at that depth turns brown (palette arrangements such as "Deep wash" put
+  // gold in the vein role). They take the arrangement's first non-gold color instead; gold stays in the gold clouds.
+  const isGoldish = (hex) => { if (!hex) return false; const [, a, b] = hexLab(hex), C = Math.hypot(a, b); let H = Math.atan2(b, a) * 180 / Math.PI; if (H < 0) H += 360; return C > 20 && H >= 70 && H <= 100; };
+  const mwgDeep = (p) => [p.vein, p.stone, p.plate, p.title, p.highlight].find((c) => c && !isGoldish(c) && Math.hypot(...hexLab(c).slice(1)) >= 6) || p.vein;
   const MWG_WASH = { id: 'mwgWash', comps: ['keep', 'deep', 'warm', 'blush'], weights: (L, a, b, C, H) => {
     const col = ramp01(C, 4, 10), warm = col * hueBand(H, 50, 105, 10), rest = col - warm, light = ramp01(L, 58, 72);
     return [1 - col, rest * (1 - light), warm, rest * light];
@@ -4783,10 +4852,13 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   const logoPage = (box) => (ctx, W, H, s) => { ctx.fillStyle = s.palette.paper; ctx.fillRect(0, 0, W, H); drawPr(ctx, W, H, s, [['dove-expressions-logo', ...box]]); };
   // Cover: Sydni's Magic Layers split (elements file DAHWBNqD-kc, page 81): the framed paper is the background art; the nine
   // watercolor clouds are overlays, so they stay on any other background and each recolors with the palette.
-  const MWG_COVER = [['mwg-cover-base', -14.36, -14.95, 842.36, 1115.15, 0, 0, -4, 842.36, 1123.14],
-    ['mwg-cover-1', 4.32, -1.01, 515.75, 139.39], ['mwg-cover-2', 4.32, -1.01, 354.58, 348.48], ['mwg-cover-3', 4.32, 208.08, 242.2, 306.67],
-    ['mwg-cover-4', 4.32, 472.93, 338.9, 278.79], ['mwg-cover-5', 422.5, 570.5, 386.82, 278.79], ['mwg-cover-6', 101.03, 932.92, 193.41, 97.58],
-    ['mwg-cover-7', 148.94, 751.71, 403.37, 334.54], ['mwg-cover-8', 422.5, 765.65, 386.82, 320.6], ['mwg-cover-9', 502.65, 835.35, 306.67, 250.91]];
+  // The Canva base ('mwg-cover-base') is a photo of a framed print: a beige frame edge, a shadow and glossy sheen showed
+  // as grey strips and a reflective look on every palette, so the cover is drawn on clean paper instead (Dec 18).
+  // The edge clouds sat 4–7 px inside the page (the frame photo hid that); they now run past the trim on both sides, so the
+  // mirrored bleed continues the paint instead of showing a white line at the edge.
+  const MWG_COVER = [['mwg-cover-1', -6, -9, 515.75, 139.39], ['mwg-cover-2', -6, -9, 354.58, 348.48], ['mwg-cover-3', -6, 208.08, 242.2, 306.67],
+    ['mwg-cover-4', -6, 472.93, 338.9, 278.79], ['mwg-cover-5', 432, 570.5, 386.82, 278.79], ['mwg-cover-6', 101.03, 932.92, 193.41, 97.58],
+    ['mwg-cover-7', 148.94, 751.71, 403.37, 334.54], ['mwg-cover-8', 432, 765.65, 386.82, 320.6], ['mwg-cover-9', 512.15, 835.35, 306.67, 250.91]];
   // Title, rule and subtitle, centred on the page (in Canva they sat 0.3 in right of centre).
   const MWG_TITLE = { l: 133.35, t: 326.4, w: 549.3, size: 79, lh: 1.01, ls: .105, maxLines: 2, upper: true };
   const MWG_SUB0 = { l: 118, t: 532.8, w: 580, size: 26.4, lh: 1.1, italic: true, family: 'body' };
@@ -4995,6 +5067,86 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     jgWord: 'Word page', jgLined: 'Lined page',
   };
 
+  // ---------- Meetings with God Planner 2027 (an edition of Meetings with God) ----------
+  // Sydni's dated planner, exported from Product Studio (journals/mwg-planner-2027.pdf: front cover, 72 inside pages,
+  // back cover; its blank page 75 is never used). It shares everything else with Meetings with God: the palettes, the
+  // watercolor front and back covers (drawn and recolored as for the journal), the title wording and the saved look.
+  // Its inside pages are read from the PDF (pdf.js) and recolored as a whole with the same fidelity engine as the
+  // artwork: every colored part (the header band, rules, calendar grid, checkboxes, any gold) moves to the palette's
+  // deep color (burgundy family) or gold (trim), each pixel keeping its own shading and edges; black text, gray lines
+  // and the white paper stay as printed.
+  const PLANNER = {
+    url: 'journals/mwg-planner-2027.pdf', bleedPt: 9,
+    labels: ["Mission", "Vision", "Goals", "December 2026", "Week of Dec 27, 2026 – Jan 2, 2027", "Week of Dec 27, 2026 – Jan 2, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, December 27", "Monday, December 28", "Tuesday, December 29", "Wednesday, December 30", "Thursday, December 31", "Friday, January 1", "Saturday, January 2", "Monthly Review", "January 2027", "Notes", "Week of Jan 3 – 9, 2027", "Week of Jan 3 – 9, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, January 3", "Monday, January 4", "Tuesday, January 5", "Wednesday, January 6", "Thursday, January 7", "Friday, January 8", "Saturday, January 9", "Notes", "Week of Jan 10 – 16, 2027", "Week of Jan 10 – 16, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, January 10", "Monday, January 11", "Tuesday, January 12", "Wednesday, January 13", "Thursday, January 14", "Friday, January 15", "Saturday, January 16", "Notes", "Week of Jan 17 – 23, 2027", "Week of Jan 17 – 23, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, January 17", "Monday, January 18", "Tuesday, January 19", "Wednesday, January 20", "Thursday, January 21", "Friday, January 22", "Saturday, January 23", "Notes", "Week of Jan 24 – 30, 2027", "Week of Jan 24 – 30, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, January 24", "Monday, January 25", "Tuesday, January 26", "Wednesday, January 27", "Thursday, January 28", "Friday, January 29", "Saturday, January 30", "Notes", "Week of Jan 31 – Feb 6, 2027", "Week of Jan 31 – Feb 6, 2027 (right page)", "Meeting With God", "Meeting With God (right page)", "Sunday, January 31", "Monthly Review"],
+    doc: null, docPromise: null, rasters: new Map(), pending: new Map(), budget: 60e6,
+  };
+  PLANNER.inside = PLANNER.labels.map((_, i) => `mwgp:${i + 2}`);
+  PLANNER.inside.forEach((t, i) => { PAGE_LABELS[t] = PLANNER.labels[i]; });
+  const isPlanner = (s) => s.journal === 'mwg' && s.edition === 'planner2027';
+  const isPlannerType = (t) => typeof t === 'string' && t.startsWith('mwgp:');
+  const MWGP_INK = { id: 'mwgpInk', comps: ['keep', 'deep', 'warm'], weights: (L, a, b, C, H) => {
+    const col = ramp01(C, 4, 10), warm = col * hueBand(H, 50, 105, 10);
+    return [1 - col, col - warm, warm];
+  } };
+  function plannerDoc() {
+    if (PLANNER.doc) return Promise.resolve(PLANNER.doc);
+    if (!PLANNER.docPromise) {
+      if (!window.pdfjsLib) return Promise.reject(new Error('pdf.js'));
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+      PLANNER.docPromise = pdfjsLib.getDocument(PLANNER.url).promise.then((d) => (PLANNER.doc = d)).catch((e) => { PLANNER.docPromise = null; throw e; });
+    }
+    return PLANNER.docPromise;
+  }
+  // The page's trim area (the PDF's 1/8 in bleed cut off: the studio adds its own), at least `width` pixels wide.
+  function ensurePlannerPage(type, width) {
+    width = Math.max(64, Math.round(width));
+    const have = PLANNER.rasters.get(type);
+    if (have && have.width >= width) return Promise.resolve(have);
+    const key = `${type}@${width}`;
+    if (!PLANNER.pending.has(key)) {
+      PLANNER.pending.set(key, plannerDoc().then(async (doc) => {
+        const page = await doc.getPage(Number(type.slice(5)));
+        const base = page.getViewport({ scale: 1 }), trimW = base.width - 2 * PLANNER.bleedPt, scale = width / trimW;
+        const c = document.createElement('canvas');
+        c.width = width; c.height = Math.round((base.height - 2 * PLANNER.bleedPt) * scale);
+        const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvasContext: x, viewport: page.getViewport({ scale }), transform: [1, 0, 0, 1, -PLANNER.bleedPt * scale, -PLANNER.bleedPt * scale] }).promise;
+        c._key = key;
+        PLANNER.rasters.delete(type); PLANNER.rasters.set(type, c);
+        // Keep memory in check: drop the least recently made pages beyond the pixel budget.
+        let total = 0; for (const r of PLANNER.rasters.values()) total += r.width * r.height;
+        for (const [k, r] of PLANNER.rasters) { if (total <= PLANNER.budget || k === type) continue; total -= r.width * r.height; PLANNER.rasters.delete(k); }
+        PLANNER.pending.delete(key); scheduleRedraw();
+        return c;
+      }).catch((e) => { PLANNER.pending.delete(key); throw e; }));
+    }
+    return PLANNER.pending.get(key);
+  }
+  // Before an export draws a page: its planner page loaded at the export's size (other pages need nothing).
+  function preparePage(type, pageWidthPx) {
+    return isPlannerType(type) ? ensurePlannerPage(type, pageWidthPx * TRIM_W / PAGE_W) : Promise.resolve();
+  }
+  const plannerTone = new Map();
+  function drawPlannerPage(ctx, W, H, s, type) {
+    const r = PLANNER.rasters.get(type);
+    if (!r || r.width < W * .98) ensurePlannerPage(type, Math.max(W, Math.min(1400, W * 2))).catch(() => {});
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+    if (!r) {
+      ctx.fillStyle = '#8a8a8a'; ctx.font = `${Math.round(W / 40)}px sans-serif`; ctx.textAlign = 'center';
+      ctx.fillText('Loading page…', W / 2, H / 2);
+      return;
+    }
+    const p = s.palette || {}, targets = { deep: p.vein, warm: p.trim };
+    const key = `${r._key}|${W}x${H}|${targets.deep}|${targets.warm}`;
+    let out = plannerTone.get(key);
+    if (!out) {
+      out = toneTransfer(r, W, H, MWGP_INK, targets, false, { noCache: true, lut: W * H > 400000 });
+      plannerTone.set(key, out);
+      if (plannerTone.size > 24) plannerTone.delete(plannerTone.keys().next().value);
+    }
+    ctx.drawImage(out, 0, 0, W, H);
+  }
+
   // A journal is its front pages plus a cycle that repeats to fill the interior.
   const JOURNALS = {
     dream: {
@@ -5013,6 +5165,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   };
 
   function pageList(s) {
+    if (isPlanner(s)) return [...(s.includeCover === 'yes' ? ['cover'] : []), ...PLANNER.inside, ...(s.includeBack === 'yes' ? ['back'] : [])];
     const j = JOURNALS[s.journal] || JOURNALS.dream, list = [];
     if (s.includeCover === 'yes') list.push('cover');
     const interior = [...j.front];
@@ -5024,6 +5177,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
 
   // Every distinct page type in reading order, for the page strip.
   function pageTypes(s) {
+    if (isPlanner(s)) return ['cover', ...PLANNER.inside, 'back'];
     const j = JOURNALS[s.journal] || JOURNALS.dream;
     return [...new Set(['cover', ...j.front, ...j.cycle, 'back'])];
   }
@@ -5094,6 +5248,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     if (type === 'back' && BACKS[s.journal]) return BACKS[s.journal](ctx, canvas.width, canvas.height, { ...s, _W: canvas.width });
+    if (isPlannerType(type)) return drawPlannerPage(ctx, canvas.width, canvas.height, s, type);
     const sx = { ...s, _W: canvas.width, _type: type };
     // "All text on this page" applies across the whole page; each section scope inside it can override it.
     withRole(ctx, sx, null, () => (TEMPLATES[type] || TEMPLATES.dream)(ctx, canvas.width, canvas.height, sx));
@@ -5113,7 +5268,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   };
   const COVER_BINDINGS = { coil: 'Coil / spiral (no spine)', saddle: 'Saddle stitch (no spine)', paperback: 'Paperback (perfect bound)', hardcover: 'Hardcover (casewrap)' };
   function coverSpec(s) {
-    const c = COVER_SPECS[s.printer] || COVER_SPECS.standard, n = s.pageCount;
+    const c = COVER_SPECS[s.printer] || COVER_SPECS.standard, n = isPlanner(s) ? PLANNER.inside.length : s.pageCount;
     const hasSpine = s.coverBinding === 'paperback' || s.coverBinding === 'hardcover';
     const auto = hasSpine && s.coverBinding === 'paperback' && !!c.spine;
     const spine = !hasSpine ? 0 : auto ? c.spine(n, s.coverPaper) : Math.max(0, s.spineIn);
@@ -5439,7 +5594,9 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     if (bgPal && bgPal.name !== JOURNALS[state.journal]?.palette) quickBtn(state.journal === 'dream' ? 'This background’s palette' : 'Palette for this background', bgPal);
     const rec = recommendedPalettes(list, design), rest = list.filter((pl) => !rec.includes(pl));
     group('Recommended for this design', rec, DESIGN_NAMES[design] || '');
-    group(state.journal === 'dream' ? 'More palettes' : 'More for this journal', rest.filter((pl) => !FAMILY_PALETTES.includes(pl) && !customPals().includes(pl)));
+    const own = new Set(ownPalettes(state.journal).map((pl) => pl.name)), mineOrFamily = (pl) => FAMILY_PALETTES.includes(pl) || customPals().includes(pl);
+    group(state.journal === 'dream' ? 'More palettes' : 'More for this journal', rest.filter((pl) => own.has(pl.name) && !mineOrFamily(pl)));
+    group(state.journal === 'dream' ? 'From the other journals' : 'From the other journals and the Dream Journal', rest.filter((pl) => !own.has(pl.name) && !mineOrFamily(pl)));
     group('Color families', rest.filter((pl) => FAMILY_PALETTES.includes(pl)));
     group('Your palettes', rest.filter((pl) => customPals().includes(pl)));
     const cur = state.paletteVar && list.find((pl) => activeVariation(pl));
@@ -5619,18 +5776,23 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   // so a color change always shows. Picking the background's own recommended palette returns it to original colors.
   const ART_ROLES = { abstract: ['stone', 'highlight', 'accent', 'vein', 'paper'], floral: ['plate', 'highlight', 'stone', 'trim'], [CLOUD]: ['stone', 'accent'] };
   function artFollowsColor(key) {
-    if (state.journal !== 'dream') { if (PR_ART_ROLES[state.journal].includes(key)) state.prayerArt = 'palette'; return; }
+    // Prayer journals can wear the recolorable watercolor backgrounds too, so the background rule runs for every journal.
+    if (state.journal !== 'dream' && PR_ART_ROLES[state.journal].includes(key)) state.prayerArt = 'palette';
     if (!ART_ROLES[state.marble]?.includes(key)) return;
-    if (state.marble === 'abstract' || state.marble === CLOUD) state.bgArt = 'palette';
+    if ((state.marble === 'abstract' || state.marble === CLOUD) && state.bgArt !== 'soft') state.bgArt = 'palette';
+    if (state.journal !== 'dream') return;
     if (state.marble === 'floral') {
       for (const k of ['top', 'bottom']) if (state.decor[k].asset === 'decor-floral') state.decor[k].colorMode = 'palette';
       if (state.floralArt === 'original') state.floralArt = 'cover';
     }
   }
   function artFollowsPalette() {
-    if (state.journal !== 'dream') { state.prayerArt = state.palette.name === JOURNALS[state.journal].palette && !state.palette.v ? 'original' : 'palette'; return; }
+    if (state.journal !== 'dream') state.prayerArt = state.palette.name === JOURNALS[state.journal].palette && !state.palette.v ? 'original' : 'palette';
+    // A watercolor background (abstract, cloud) follows the palette in every journal; only its own recommended palette
+    // brings back its original colors. Before, prayer journals skipped this, so the cover kept burgundy under Navy + Gold.
     const rec = bgAssetFor(state.marble)?.recommendedPalette, original = rec && state.palette.name === rec && !state.palette.v;
-    if (state.marble === 'abstract' || state.marble === CLOUD) state.bgArt = original ? 'original' : 'palette';
+    if (state.marble === 'abstract' || state.marble === CLOUD) state.bgArt = original ? 'original' : state.bgArt === 'soft' ? 'soft' : 'palette';
+    if (state.journal !== 'dream') return;
     if (state.marble === 'floral') for (const k of ['top', 'bottom']) if (state.decor[k].asset === 'decor-floral') state.decor[k].colorMode = original ? 'original' : 'palette';
   }
   // Only the colors the current design actually uses, named for what they color.
@@ -5848,6 +6010,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     $('veinVal').textContent = state.veinStrength + '%';
     $('plateVal').textContent = state.plateOpacity + '%';
     for (const id of ['journal', 'headerStyle', 'headerSpacing', 'headerFill', 'lineSpacing', 'footer', 'pageCount', 'includeCover', 'includeBack', 'headerRule', 'lineStyle', 'floralArt']) $(id).value = state[id];
+    if (isPlanner(state)) { $('journal').value = 'mwg:planner2027'; $('pageCount').value = PLANNER.inside.length; }
+    $('pageCount').disabled = isPlanner(state);
     $('marginLine').checked = state.marginLine;
     $('coverFont').value = state.coverFont; $('coverFontScale').value = state.coverFontScale; $('coverFontScaleVal').textContent = state.coverFontScale + '%';
     $('coverFontColorAuto').checked = state.coverFontColorAuto; $('coverFontColor').value = shownCoverColor();
@@ -6055,7 +6219,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   const TYPO_COLORS = [['', 'Journal default'], ['palette:title', 'Palette · lettering'], ['palette:plate', 'Palette · plate'], ['palette:frame', 'Palette · frame'],
     ['palette:trim', 'Palette · gold / trim'], ['palette:stone', 'Palette · stone'], ['palette:highlight', 'Palette · highlight'], ['palette:paper', 'Palette · paper'], ['custom', 'Custom color']];
   let typoKeyShown = '';
-  const wideScreen = () => !window.matchMedia('(max-width: 700px)').matches;
+  const PHONE_MQ = '(max-width: 700px), (pointer: coarse) and (max-width: 920px), (pointer: coarse) and (max-width: 1180px) and (max-height: 600px)';
+  const wideScreen = () => !window.matchMedia(PHONE_MQ).matches;
   const typoPage = () => typoKey(currentType());
   const typoOf = (role) => state.typography?.[state.journal]?.[typoPage()]?.[role] || {};
   function setTypo(role, patch) {
@@ -6389,7 +6554,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   // ---------- Phones: rail + bottom sheet ----------
   // The page owns the screen. The rail (thumb zone) opens one group of settings in a bottom sheet; the page stays visible
   // above it and redraws with every change. Tapping the same rail item, or Done, closes it. Only the view changes.
-  const phoneMQ = window.matchMedia('(max-width: 700px)');
+  // Same rule as the CSS phone layout: narrow screens, and touch screens held sideways or a foldable's inner screen.
+  const phoneMQ = window.matchMedia(PHONE_MQ);
   const SHEET_TITLES = { page: 'Edit this page', design: 'Design', colors: 'Colors', type: 'Type', pages: 'Pages', book: 'Book & export' };
   let sheetTab = null;
   function openSheet(tab) {
@@ -6447,8 +6613,11 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     for (const f of [state.coverFont, state.headingFont, state.bodyFont]) ensureFont(f).then(() => scheduleRedraw());
   }
   $('journal').onchange = (e) => {
+    const [journal, edition = 'journal'] = e.target.value.split(':');
+    // The planner is an edition of Meetings with God: same look, so switching between the two keeps every color.
+    if (journal === state.journal) { state.edition = edition; state.page = 0; commit(true); return; }
     state.looks[state.journal] = structuredClone(Object.fromEntries(LOOK_KEYS.map((k) => [k, state[k]])));
-    state.journal = e.target.value; state.page = 0;
+    state.journal = journal; state.edition = edition; state.page = 0;
     applyLook(state.looks[state.journal] || journalDefaultLook(state.journal));
     // Title box fill is per journal: its own saved setting, or off (never carried over from the journal just left).
     state.titleFill = structuredClone(state.looks[state.journal]?.titleFill || DEFAULTS.titleFill);
@@ -6649,6 +6818,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   const dpi = () => state.quality === 'print' ? 300 : 150;
   const pxWidth = () => Math.round(PAGE_W / 72 * dpi());
 
+  // Let the browser show the "Preparing…" label before the heavy drawing starts (otherwise a phone looks frozen).
+  const letPaint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
   function setBusy(on, label) {
     busy = on;
     for (const id of ['exportPdf', 'exportCoverPdf', 'exportBookPdf', 'exportCover', 'exportLined', 'exportSpreadPdf']) $(id).disabled = on;
@@ -6656,16 +6827,18 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   }
 
   $('exportCover').onclick = async () => {
-    if (busy) return; setBusy(true, 'Preparing cover…');
+    if (busy) return; setBusy(true, 'Preparing cover…'); await letPaint();
     // Through renderPage, like the preview and the PDF: it picks the selected journal's own cover renderer.
     try { const c = document.createElement('canvas'); renderPage(c, Math.round(PAGE_W / 72 * 300), paperState(state), 'cover'); download(await toBlob(c, 'image/png'), `marble-journal-cover-${slug()}.png`); toast('Production-size cover downloaded'); }
     catch { toast('Cover export stopped. Please try again.'); } finally { setBusy(false); }
   };
   $('exportLined').onclick = async () => {
-    if (busy) return; setBusy(true, 'Preparing page…');
+    if (busy) return; setBusy(true, 'Preparing page…'); await letPaint();
     try {
       const c = document.createElement('canvas'), type = currentType();
+      await preparePage(type, pxWidth());
       renderPage(c, pxWidth(), paperState(state), type, bindingSide(insideNumber(state, state.page)));
+      if (loading.size) { await Promise.allSettled([...loading.values()]); renderPage(c, pxWidth(), paperState(state), type, bindingSide(insideNumber(state, state.page))); }
       download(await toBlob(c, 'image/png'), `journal-page-${state.page + 1}-${type}-${slug()}.png`); toast('Page downloaded');
     }
     catch { toast('Page export stopped. Please try again.'); } finally { setBusy(false); }
@@ -6684,7 +6857,11 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     for (let i = 0; i < pages.length; i++) {
       const [type, side] = pages[i], key = `${type}-${side}`;
       if (!cache.has(key)) {
+        try { await preparePage(type, pxWidth()); } catch { throw new Error(`The planner page ${type} did not load`); }
         renderPage(c, pxWidth(), ps, type, side);
+        await letPaint();
+        // Artwork still loading (a page drawn before its pictures arrived): wait for it, then draw the page again.
+        if (loading.size) { await Promise.allSettled([...loading.values()]); renderPage(c, pxWidth(), ps, type, side); }
         // Exact page width in points: the full bleed page, or 1/8 in narrower without bleed at the binding edge (KDP).
         const narrow = Math.abs(PAGE_H * c.width / c.height - (PAGE_W - BLEED_PT)) < 2;
         cache.set(key, { data: new Uint8Array(await (await toBlob(c, 'image/jpeg', q)).arrayBuffer()), w: narrow ? PAGE_W - BLEED_PT : PAGE_W });
@@ -6703,7 +6880,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     if (busy) return;
     if (!window.jspdf) { toast('PDF library did not load. Check your connection and refresh.'); return; }
     const pages = pageList(state).filter((t) => t !== 'cover' && t !== 'back').map((t, i) => [t, bindingSide(i + 1)]);
-    setBusy(true, 'Building…');
+    setBusy(true, 'Building…'); await letPaint();
     try { await buildPdf(pages, `${journalSlug()}-interior-${slug()}.pdf`, true); toast(`Interior downloaded (${pages.length} pages)`); }
     catch (e) { console.error(e); toast('Export stopped. Please try again.'); }
     finally { setBusy(false); }
@@ -6714,19 +6891,41 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     if (!window.jspdf) { toast('PDF library did not load. Check your connection and refresh.'); return; }
     const pages = [...(state.includeCover === 'yes' ? [['cover', null]] : []), ...(state.includeBack === 'yes' ? [['back', null]] : [])];
     if (!pages.length) { toast('Both covers are set to Leave out.'); return; }
-    setBusy(true, 'Preparing covers…');
+    setBusy(true, 'Preparing covers…'); await letPaint();
     try { await buildPdf(pages, `${journalSlug()}-cover-${slug()}.pdf`, false); toast('Cover PDF downloaded'); }
     catch (e) { console.error(e); toast('Cover export stopped. Please try again.'); }
     finally { setBusy(false); }
   };
   // Everything in one file, in book order: front cover (if included), the inside pages (same binding sides as the
   // interior PDF), then the back cover (if included).
+  $('agentFile').onclick = async () => {
+    try {
+      const copy = structuredClone(state), files = [];
+      const refs = new Set(Array.from(JSON.stringify(copy).matchAll(/"upload:([a-z0-9]+)"/gi), m => m[1]));
+      for (const id of refs) {
+        const rec = await uploadTx('readonly', st => st.get(id));
+        if (!rec) throw Error('Missing uploaded artwork');
+        const data = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(rec.blob);
+        });
+        files.push({id, name:rec.name, data});
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({...copy,name:journalSlug(),_agentFiles:files})], {type:'application/json'}));
+      a.download = journalSlug()+'-private.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href),60000);
+    } catch { toast('Could not save the project. Check the uploaded artwork.'); }
+  };
   $('exportBookPdf').onclick = async () => {
     if (busy) return;
     if (!window.jspdf) { toast('PDF library did not load. Check your connection and refresh.'); return; }
     let n = 0;
     const pages = pageList(state).map((t) => (t === 'cover' || t === 'back' ? [t, null] : [t, bindingSide(++n)]));
-    setBusy(true, 'Building…');
+    setBusy(true, 'Building…'); await letPaint();
     try { await buildPdf(pages, `${journalSlug()}-whole-${slug()}.pdf`, true); toast(`Whole journal downloaded (${pages.length} pages)`); }
     catch (e) { console.error(e); toast('Export stopped. Please try again.'); }
     finally { setBusy(false); }
@@ -6743,7 +6942,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   $('exportSpreadPdf').onclick = async () => {
     if (busy) return;
     if (!window.jspdf) { toast('PDF library did not load. Check your connection and refresh.'); return; }
-    setBusy(true, 'Preparing cover…');
+    setBusy(true, 'Preparing cover…'); await letPaint();
     try {
       const cs = coverSpec(state), c = document.createElement('canvas');
       renderCoverSpread(c, Math.round(cs.W * 300), paperState(state));
