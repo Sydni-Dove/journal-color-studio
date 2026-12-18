@@ -54,10 +54,15 @@ Sydni's brief: `docs/remember-reference/REFINEMENT-from-Sydni-2026-12-15.md` (do
   - `tests/remember-transcribe.test.ts` (4 tests);
   - browser `tests/browser/remember-transcribe.browser.ts` (2 tests: signed out sends nothing; signed in, own file plus a short-lived link, then a labeled, correctable transcript).
 - Live checks: requests with the anon key, with no authorization, and with a forged token all returned 401.
-- Not yet done: a signed-in live call. It needs a temporary test account, and creating one runs the database's new-user triggers, so it is waiting for Sydni's yes.
+- Signed-in live checks (2026-12-18, done with Sydni's approval using a temporary test account that has since been deleted):
+  - Hearing God path (`entry-attachments/<uid>/entries/…`, public link, as Hearing God sends it): 200, transcript correct.
+  - REMEMBER path (`product-studio-artwork/<uid>/<sha>`, 60-second signed link): 200, transcript correct.
+  - Another person's folder: 403. A path trick: 403. A non-recording bucket: 400. Another website: 400.
+  - Cleanup was verified: 0 rows left in auth.users, auth.identities, auth.sessions, profiles, user_roles and edge_usage_logs, and 0 files. A temporary delete policy, scoped to that one test account, was created for the cleanup and then dropped.
+- **Found: `GROQ_API_KEY` is not set on the function.** Every transcription, Hearing God's included, has been going to the Gemini backup. This was there before the change (deploys don't touch secrets). The earlier report was wrong to say both keys were configured.
 
 **Outstanding decisions for Sydni**
-- Allow a temporary test account to check a signed-in live transcription, then delete the account. The alternative is for her to press Transcribe once in Hearing God, after which the logs can be checked.
+- Groq key: add a Groq API key as the function secret `GROQ_API_KEY` (Groq has a free tier; about $0.04/hr beyond it) to make Groq the first choice again. Otherwise keep Gemini only, about $0.10–0.15/hr, and check which Gemini tier the key is on, because the free tier may use data.
 - Hearing God's `entry-attachments` bucket is public: anyone who has a recording's link can play it. Making it private would need Hearing God to use signed links. This is not changed.
 - Go-live of this branch (and `claude/remember-phase-1`).
 

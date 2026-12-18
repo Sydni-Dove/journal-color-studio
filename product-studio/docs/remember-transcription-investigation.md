@@ -68,6 +68,15 @@ Both keys are already configured, and these are the services Hearing God already
    This changes a live Edge Function, so it waits for your approval.
 3. **Keep the original audio always.** Show the transcript as an editable "machine transcript" source, never mixed into the person's typed words.
 
+**Live check (2026-12-18):** a temporary test account, since deleted, was used for the following calls:
+- A Hearing God path: transcribed correctly.
+- A REMEMBER path: transcribed correctly.
+- Another person's file: refused.
+- A non-recording bucket: refused.
+- Another site: refused.
+
+**`GROQ_API_KEY` is not set on the function**, so every call uses the Gemini backup. This correction replaces "Both keys are already configured" above.
+
 **Status (2026-12-17, with Sydni's approval):** version 14 of `transcribe-audio` is deployed. It is version 13 plus one rule: the recording must be the caller's own file.
 - The path must be `<bucket>/<their user id>/…`.
 - The bucket must be `entry-attachments` (Hearing God) or `product-studio-artwork` (REMEMBER).
