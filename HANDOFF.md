@@ -6,6 +6,25 @@ commit as any change to state, branches, rules or open decisions.
 _Last updated: 2026-12-12 — Even header band + Notes title + typed numbers live with Sydni's approval (Dec 12). 2026-12-11 — Editor simplified into three tabs (Pages, Design, Export), merged to `main` and live with Sydni's approval (Dec 12). 2026-12-11 — BSB translation + NIV permission denied, live with Sydni's approval (Dec 11). 2026-12-08 — Day label look + typed underscores fit, live with Sydni's approval (Dec 8). Date and day write-in line settings live with Sydni's approval (Dec 8). Cover font fix live (720b3e6); font menus in order and the Nov 30 playful bubble lettering + spacing fixes live with Sydni's approval (Dec 8). 2026-12-04 — The Feeler Journal (plum colors, pack kept out of the repo) on `claude/feeler-journal-plum`. 2026-11-27 — My Prompts merged to `main` and live with Sydni's approval (Nov 30). 2026-11-25 — Quick book from an idea merged to `main` and live with Sydni's approval (Nov 25).  Bubble Lettering and Fit Art to Page merged to `main` and live with Sydni's approval (Nov 25).  Devotional Spread merged to `main` (fea7fe4) and live, with Sydni's approval (Nov 25). 2026-11-17 — Online saving for Cover Studio and Coloring Book on `claude/online-cover-studio` (new Supabase table + bucket created, with approval; app code not merged). Toolbar feedback on `claude/toolbar-feedback-six` (not merged). Earlier: Coloring Book on `claude/coloring-book-studio`; Phase 8 merged to `main` (89f054b) and live._
 
 
+
+## Product Studio: Download PDF, time limits, real-PDF tests (2026-12-18, preview only)
+
+- **Download PDF** (Export dialog, next to Print / Save PDF): makes the PDF in the page itself, with no print window, which works for iPhone and automated browsers such as Muse. Each printed sheet is drawn to a JPEG (150 dpi Standard or 300 dpi Print shop, capped at iPhone's 16 MP canvas), and a built-in writer (`src/engines/print/directPdf.ts`, no library) assembles them at the exact sheet size. Text is part of the picture. The download starts automatically; a **Save PDF** button remains for phones.
+- **Why print can't serve bots:** in headless Chromium, real `window.print()` returns in about 2 ms, fires beforeprint/afterprint at once, and produces no file.
+- **Time limits and one retry** (`src/engines/print/guard.ts`):
+  - 45 s per artwork recolor, then a fresh retry, then a message naming the artwork;
+  - 20 s for reading uploaded artwork;
+  - 15 s for fonts;
+  - 30 s for the pages to finish drawing (unfinished art stops the export instead of printing a hole);
+  - 30 s per page drawn into the PDF.
+
+  Every failure resets both buttons. Tests can shorten the limits with `window.__psExportLimits`.
+- **Real tests** (`tests/browser/export-real-pdf.browser.ts`, fictional 92-page 2027 daily planner with full-page watercolor, nothing stubbed):
+  - Download PDF: 92 pages at 8.75×11.25 in, one picture per page, artwork colored. 19.4 MB in 13.6 s.
+  - Real print with Chromium's print engine: 92 pages, text found, 3 fonts embedded. 4.2 MB in 2.8 s.
+  - Artwork that never arrives fails in under 20 s with a clear message, and the retry succeeds.
+- **Open (needs Sydni's approval):** an authenticated export API for AI agents. This means a server running headless Chromium (vector PDF, embedded fonts) that reads the owner's online-saved product. It needs agent keys, an export-jobs table and a private PDF bucket with expiring links, which are database and storage changes.
+
 ## Product Studio export never stays on "Preparing…" (2026-12-18, branch `claude/product-studio-print-ready` from `main`; preview only, awaiting Sydni's approval)
 
 Sydni (Dec 18): "Fix the preparing in the product studio." Meta's Muse AI also tried to export and stalled.
