@@ -6,6 +6,19 @@ commit as any change to state, branches, rules or open decisions.
 _Last updated: 2026-12-18 — Meetings with God planner fixes from Sydni's iPhone (palette after a background change, deeper watercolor recolor, phone bar in every direction) on `claude/mwg-planner-color-studio` (preview). 2026-12-13 — Meetings with God Planner 2027 in Journal Color Studio on `claude/mwg-planner-color-studio` (preview). 2026-12-12 — Even header band + Notes title + typed numbers live with Sydni's approval (Dec 12). 2026-12-11 — Editor simplified into three tabs (Pages, Design, Export), merged to `main` and live with Sydni's approval (Dec 12). 2026-12-11 — BSB translation + NIV permission denied, live with Sydni's approval (Dec 11). 2026-12-08 — Day label look + typed underscores fit, live with Sydni's approval (Dec 8). Date and day write-in line settings live with Sydni's approval (Dec 8). Cover font fix live (720b3e6); font menus in order and the Nov 30 playful bubble lettering + spacing fixes live with Sydni's approval (Dec 8). 2026-12-04 — The Feeler Journal (plum colors, pack kept out of the repo) on `claude/feeler-journal-plum`. 2026-11-27 — My Prompts merged to `main` and live with Sydni's approval (Nov 30). 2026-11-25 — Quick book from an idea merged to `main` and live with Sydni's approval (Nov 25).  Bubble Lettering and Fit Art to Page merged to `main` and live with Sydni's approval (Nov 25).  Devotional Spread merged to `main` (fea7fe4) and live, with Sydni's approval (Nov 25). 2026-11-17 — Online saving for Cover Studio and Coloring Book on `claude/online-cover-studio` (new Supabase table + bucket created, with approval; app code not merged). Toolbar feedback on `claude/toolbar-feedback-six` (not merged). Earlier: Coloring Book on `claude/coloring-book-studio`; Phase 8 merged to `main` (89f054b) and live._
 
 
+
+## Journal Color Studio: one palette library for every journal (2026-12-18, preview only)
+
+- SHARED_TO and sharedPalettes are gone. `builtinPalettes()` is every built-in palette, each name once: the Dream Journal's, every journal's own (JOURNAL_PALETTES) and the color families. A palette added to any of those lists joins every journal automatically.
+- `palettesFor(j)` = the journal's own palettes first (Dream: PALETTES; others: the marble background's palette and then JOURNAL_PALETTES[j]), then every other built-in palette, then **every** saved custom palette, whichever journal it was saved in.
+- The panel groups them as follows: Recommended; More for this journal (its own); From the other journals; Color families; Your palettes.
+- Verified in a real browser for Dream, Prayer, Prayer Warrior, Warring Woman, Meetings with God, the MWG Planner 2027 and Jesus Girl:
+  - each lists 66 built-in palettes plus the custom one, with no duplicates;
+  - a custom palette saved in Dream appears in all of them;
+  - a palette from a different journal recolors each cover, keeping artwork and gold, and repeat clicks step through arrangements (x/4);
+  - cover PDFs (2 pages) and 102-page interior PDFs export at 8.75×11.25 in.
+- Not yet verified: the planner's interior PDF, because its source PDF waits for the repo to be private. Arrangements were checked on the palettes tried, not on all 66 in every journal.
+
 ## Planner fixes from Sydni's iPhone (2026-12-18, branch `claude/mwg-planner-color-studio`; preview only, awaiting Sydni's approval)
 
 Sydni (Dec 18): "1. When I changed the cover, then changed the palette the colors didn't change . 2. I still don't like the color grading for this cover. The coloring is not deep or vibrant. It's reflective. Also app needs to be congruent with the iPhone Duo which I just bought. The sticky bar isn't sticking when I change to a particular direction".

@@ -1281,13 +1281,16 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   const allPalettes = () => [...PALETTES, ...Object.values(JOURNAL_PALETTES).flat(), ...FAMILY_PALETTES, ...customPals()];
   // Prayer journals also list the As-designed palette of a marble chosen as their background (see marbleOwnPalette).
   const bgMarblePalette = (j) => { try { const n = j !== 'dream' && j === state.journal && bgReplaced(state) && marbleOwnPalette(); return n ? PALETTES.filter((pl) => pl.name === n) : []; } catch { return []; } };
-  // Meetings with God (journal and planner) also offers every palette the other journals have (Sydni, Dec 18): its own
-  // first, then the Dream Journal's and the other prayer journals', each name once. Its clouds recolor with the deep
-  // engine, so any palette's colors land at the painting's own depth.
-  const SHARED_TO = { mwg: ['dream', 'prayer', 'warrior', 'warring', 'jg'] };
-  const sharedPalettes = (j) => (SHARED_TO[j] || []).flatMap((o) => (o === 'dream' ? PALETTES : JOURNAL_PALETTES[o] || []));
+  // ONE palette library for every journal and planner (Sydni, Dec 18: "ALL built-in palettes available to EVERY journal
+  // and planner"). Every built-in palette, each name once: the Dream Journal's, every journal's own, the color families.
+  // A palette added to PALETTES, JOURNAL_PALETTES or PRESET_FAMILIES joins it automatically, for every journal.
   const uniqueByName = (list) => { const seen = new Set(); return list.filter((pl) => !seen.has(pl.name) && seen.add(pl.name)); };
-  const palettesFor = (j) => uniqueByName([...(j === 'dream' ? PALETTES : [...bgMarblePalette(j), ...JOURNAL_PALETTES[j]]), ...sharedPalettes(j), ...FAMILY_PALETTES, ...customPals().filter((pl) => (pl.journal || 'dream') === j || !pl.journal)]);
+  const builtinPalettes = () => uniqueByName([...PALETTES, ...Object.values(JOURNAL_PALETTES).flat(), ...FAMILY_PALETTES]);
+  // A journal's own palettes (listed first): the Dream Journal's set, or a journal's own set (after the As-designed
+  // palette of a marble chosen as its background).
+  const ownPalettes = (j) => (j === 'dream' ? PALETTES : [...bgMarblePalette(j), ...(JOURNAL_PALETTES[j] || [])]);
+  // Offered in journal j: its own first, then every other built-in palette, then every palette you saved (in any journal).
+  const palettesFor = (j) => uniqueByName([...ownPalettes(j), ...builtinPalettes(), ...customPals()]);
   const paletteByName = (name) => allPalettes().find((pl) => pl.name === name);
 
   // ---------- Palette variations (repeat-click) ----------
@@ -5588,7 +5591,9 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     if (bgPal && bgPal.name !== JOURNALS[state.journal]?.palette) quickBtn(state.journal === 'dream' ? 'This background’s palette' : 'Palette for this background', bgPal);
     const rec = recommendedPalettes(list, design), rest = list.filter((pl) => !rec.includes(pl));
     group('Recommended for this design', rec, DESIGN_NAMES[design] || '');
-    group(state.journal === 'dream' ? 'More palettes' : 'More for this journal', rest.filter((pl) => !FAMILY_PALETTES.includes(pl) && !customPals().includes(pl)));
+    const own = new Set(ownPalettes(state.journal).map((pl) => pl.name)), mineOrFamily = (pl) => FAMILY_PALETTES.includes(pl) || customPals().includes(pl);
+    group(state.journal === 'dream' ? 'More palettes' : 'More for this journal', rest.filter((pl) => own.has(pl.name) && !mineOrFamily(pl)));
+    group(state.journal === 'dream' ? 'From the other journals' : 'From the other journals and the Dream Journal', rest.filter((pl) => !own.has(pl.name) && !mineOrFamily(pl)));
     group('Color families', rest.filter((pl) => FAMILY_PALETTES.includes(pl)));
     group('Your palettes', rest.filter((pl) => customPals().includes(pl)));
     const cur = state.paletteVar && list.find((pl) => activeVariation(pl));
