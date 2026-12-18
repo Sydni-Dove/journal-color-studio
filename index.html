@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Journal Color Studio — Dove Expressions</title>
 <meta name="description" content="Swap the colors and design elements of complete Dove Expressions journals and export print-ready PDFs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -200,7 +200,7 @@ body:not(.prayer-mode) .prayer-only { display: none !important; }
 }
 @media (max-width: 400px) { header > div:nth-child(2) { display: none; } }
 /* ---------- Phones: the page owns the screen; one rail in the thumb zone; settings in a bottom sheet ---------- */
-@media (max-width: 700px) {
+@media (max-width: 700px), (pointer: coarse) and (max-width: 920px), (pointer: coarse) and (max-width: 1180px) and (max-height: 600px) {
   .text-pop { left: 8px !important; right: 8px; top: auto !important; bottom: calc(var(--rail) + 8px); width: auto; max-width: none; }
   body.focus .text-pop { bottom: calc(76px + env(safe-area-inset-bottom)); }
   :root { --hdr: 56px; --rail: calc(62px + env(safe-area-inset-bottom)); --sheet: 0px; }
@@ -276,6 +276,24 @@ body:not(.prayer-mode) .prayer-only { display: none !important; }
   .toast { bottom: calc(var(--rail) + var(--sheet) + 12px); }
 }
 
+/* Phone app layout on any touch screen that is small in either direction: a phone held sideways, or a foldable's
+   wide inner screen, keeps the fixed header and the bottom rail instead of falling back to the scrolling desktop page
+   (where the bar scrolled away). Sideways, the settings open as a panel on the right so the page stays visible. */
+@media (orientation: landscape) and (pointer: coarse) and (max-width: 1180px) and (max-height: 600px), (orientation: landscape) and (min-width: 560px) and (max-width: 700px) {
+  :root { --hdr: 48px; --rail: calc(52px + env(safe-area-inset-bottom)); --side: min(400px, 46vw); }
+  body.sheet-open, body.sheet-open.sheet-full { --sheet: 0px; }
+  header { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .rail { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  .rail button { min-height: 48px; flex-direction: row; gap: 6px; font-size: 12px; }
+  .workspace { left: env(safe-area-inset-left); }
+  body.sheet-open .workspace { right: var(--side); }
+  aside { top: var(--hdr); bottom: var(--rail); left: auto; right: 0; width: var(--side); height: auto; border-radius: 0;
+    box-shadow: -10px 0 30px rgba(0,0,0,.14); border-left: 1px solid var(--line); padding-right: max(12px, env(safe-area-inset-right)); transition: none; }
+  .sheet-grab { visibility: hidden; }
+  .preview canvas { max-height: calc(100dvh - var(--hdr) - var(--rail) - 60px); }
+  .text-pop { right: calc(var(--side) + 8px); }
+}
+
 /* ================= Studio shell (UI only: the preview, its page bar and thumbnails keep their own styles) =================
    Light, calm design-tool look: warm white + soft cream surfaces, pale neutral lines, charcoal text, Dove burgundy for
    selection and the primary action, gold only as a small accent. Desktop settings are six workflow stages (accordion);
@@ -308,7 +326,7 @@ aside .field { color: var(--text); }
 aside .field > span:first-child, aside .slider span, .group-label { color: var(--text); font-weight: 600; }
 .group-label { font-size: 11px; color: var(--text-soft); letter-spacing: .1em; }
 aside .field input, aside .field select, aside .text-slot input, aside .text-slot textarea { background: var(--field); border-color: var(--line-strong); border-radius: 9px; color: var(--text); }
-@media (min-width: 701px) { aside .field select, aside .field input:not([type=color]):not([type=checkbox]) { min-height: 40px; } }
+@media (min-width: 701px) and (pointer: fine), (min-width: 701px) and (pointer: none), (min-width: 921px) and (min-height: 601px), (min-width: 1181px) { aside .field select, aside .field input:not([type=color]):not([type=checkbox]) { min-height: 40px; } }
 aside .role { border-bottom-color: var(--line-soft); }
 aside .btn { border-color: var(--line-strong); background: var(--surface); color: var(--text); border-radius: 10px; }
 aside .btn:hover:not(:disabled) { background: var(--cream); }
@@ -349,7 +367,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
 .text-slot { border-bottom-color: var(--line-soft); }
 
 /* ---------- Desktop / tablet: six workflow stages ---------- */
-@media (min-width: 701px) {
+@media (min-width: 701px) and (pointer: fine), (min-width: 701px) and (pointer: none), (min-width: 921px) and (min-height: 601px), (min-width: 1181px) {
   aside { gap: 10px; }
   aside .intro { background: transparent; border: 0; box-shadow: none; padding: 2px 4px 6px; }
   .stage { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 14px; box-shadow: 0 1px 2px rgba(40,25,20,.04), 0 6px 18px rgba(40,25,20,.05); overflow: hidden; position: relative; }
@@ -374,7 +392,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
 @media (prefers-reduced-motion: reduce) { .stage-chev, .stage-num, aside .seg button, .palettes button { transition: none; } }
 
 /* ---------- Phones: stages flatten; the rail + bottom sheet keep grouping the same cards as before ---------- */
-@media (max-width: 700px) {
+@media (max-width: 700px), (pointer: coarse) and (max-width: 920px), (pointer: coarse) and (max-width: 1180px) and (max-height: 600px) {
   .stage, .stage-body { display: contents; }
   .stage-toggle { display: none; }
   header { height: var(--hdr); padding: 6px 8px; gap: 6px; }
@@ -452,7 +470,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
             <div class="seg" id="marbleSeg"></div>
             <button class="btn hidden" id="recommendColors" type="button">Use recommended colors</button>
             <label class="field hidden" id="bgArtRow"><span>Background artwork colors</span>
-              <select id="bgArt"><option value="original">Original watercolor colors</option><option value="palette">Recolor to palette (keeps texture)</option></select></label>
+              <select id="bgArt"><option value="original">Original watercolor colors</option><option value="palette">Recolor to palette, deep + vibrant (keeps texture)</option><option value="soft">Recolor to palette, soft (exact palette colors)</option></select></label>
             <span class="hint hidden" id="floralNote"></span>
             <label class="field hidden" id="uploadBgRow"><span>Your background's colors</span>
               <select id="uploadBgColors"><option value="original">Keep its own colors</option><option value="palette">Recolor to palette (keeps texture)</option></select></label>
@@ -1664,6 +1682,32 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
     return c;
   }
 
+  // Deep recolor for the watercolor backgrounds: the new color's hue at the painting's own depth. A pale palette color
+  // (Navy + Gold's #DDE4EE) placed where the painting has deep burgundy otherwise comes out washed out; here it keeps
+  // the burgundy's darkness and richness in navy. Never lighter than the painted color (plus a little room for golds),
+  // never less vivid than most of the painted color. Neutral picks (white, grey, black) stay neutral.
+  // bgArt 'soft' keeps the palette's exact colors instead.
+  const bgRecolors = (s) => s.bgArt === 'palette' || s.bgArt === 'soft';
+  function deepTarget(hex, refHex, s) {
+    if (s.bgArt === 'soft' || !hex || !refHex) return hex;
+    const [L, a, b] = hexLab(hex), [Lr, ar, br] = hexLab(refHex), C = Math.hypot(a, b), Cr = Math.hypot(ar, br);
+    if (C < 4) return hex;
+    // Hue + richness come from the palette's own colors of the same family (Navy + Gold's pale blue borrows its navy),
+    // so the deeper version reads as that palette, not as a brighter, different blue.
+    let h = Math.atan2(b, a), cap = C;
+    for (const k of ['vein', 'title', 'plate', 'stone', 'highlight', 'accent', 'trim']) {
+      const v = s.palette?.[k]; if (!v) continue;
+      const [, pa, pb] = hexLab(v), pc = Math.hypot(pa, pb), ph = Math.atan2(pb, pa);
+      let dh = Math.abs(ph - Math.atan2(b, a)); if (dh > Math.PI) dh = 2 * Math.PI - dh;
+      if (pc >= 10 && dh < .6 && pc > cap) { cap = pc; h = ph; }
+    }
+    const nL = Math.min(L, Lr + 8), nC = Math.max(C, Math.min(Cr * .9, cap * 1.35));
+    const [R, G, B] = lab2rgb(nL, nC * Math.cos(h), nC * Math.sin(h));
+    return '#' + [R, G, B].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+  const ABSTRACT_REF = { stone: '#63101A', vein: '#D7A04D', highlight: '#E89F97', accent: '#B8471C', paper: '#F4EDE6' };
+  const CLOUD_REF = { violet: '#8466C2', peach: '#E3A085' };
+
   // Page 64 abstract watercolor, drawn layer by layer at its Canva positions (uniform scale, like the floral cover).
   function paintAbstract(ctx, x, y, w, h, s) {
     const { k, ox, oy } = canvaToPage(w, h), p = s.palette;
@@ -1676,7 +1720,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
       const img = ASSETS[`abs:${i}`];
       if (!img) { ensureAsset(`abs:${i}`).catch(() => {}); return; }
       const [a, b, c, d, e, f] = l.m, pw = l.w * a * k, ph = l.h * d * k;
-      const src = s.bgArt === 'palette' ? toneTransfer(img, Math.min(pw, img.naturalWidth), Math.min(ph, img.naturalHeight), 'all', { main: p[role] || p.trim }) : img;
+      const src = bgRecolors(s) ? toneTransfer(img, Math.min(pw, img.naturalWidth), Math.min(ph, img.naturalHeight), 'all', { main: role === 'paper' ? p.paper : deepTarget(p[role] || p.trim, ABSTRACT_REF[role], s) }) : img;
       ctx.drawImage(src, x + ox + e * k, y + oy + f * k, pw, ph);
     });
     ctx.restore();
@@ -1765,8 +1809,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
       else {
         const key = `canva:${s.marble.slice(4)}`, raw = ASSETS[key];
         // The cloud recolors like the abstract watercolor: violet paint → stone, peach paint → accent (unless its original colors are chosen).
-        const img = raw && s.marble === CLOUD && s.bgArt === 'palette'
-          ? toneTransfer(raw, Math.min(1200, raw.naturalWidth), Math.round(Math.min(1200, raw.naturalWidth) * raw.naturalHeight / raw.naturalWidth), 'cloud', { violet: s.palette.stone, peach: s.palette.accent || s.palette.vein })
+        const img = raw && s.marble === CLOUD && bgRecolors(s)
+          ? toneTransfer(raw, Math.min(1200, raw.naturalWidth), Math.round(Math.min(1200, raw.naturalWidth) * raw.naturalHeight / raw.naturalWidth), 'cloud', { violet: deepTarget(s.palette.stone, CLOUD_REF.violet, s), peach: deepTarget(s.palette.accent || s.palette.vein, CLOUD_REF.peach, s) })
           : raw;
         ctx.fillStyle = s.palette.paper; ctx.fillRect(x, y, w, h);
         // A thin bar on a page shows the fullest band of an airy artwork (a cloud that leaves the page edges blank),
@@ -5709,18 +5753,23 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   // so a color change always shows. Picking the background's own recommended palette returns it to original colors.
   const ART_ROLES = { abstract: ['stone', 'highlight', 'accent', 'vein', 'paper'], floral: ['plate', 'highlight', 'stone', 'trim'], [CLOUD]: ['stone', 'accent'] };
   function artFollowsColor(key) {
-    if (state.journal !== 'dream') { if (PR_ART_ROLES[state.journal].includes(key)) state.prayerArt = 'palette'; return; }
+    // Prayer journals can wear the recolorable watercolor backgrounds too, so the background rule runs for every journal.
+    if (state.journal !== 'dream' && PR_ART_ROLES[state.journal].includes(key)) state.prayerArt = 'palette';
     if (!ART_ROLES[state.marble]?.includes(key)) return;
-    if (state.marble === 'abstract' || state.marble === CLOUD) state.bgArt = 'palette';
+    if ((state.marble === 'abstract' || state.marble === CLOUD) && state.bgArt !== 'soft') state.bgArt = 'palette';
+    if (state.journal !== 'dream') return;
     if (state.marble === 'floral') {
       for (const k of ['top', 'bottom']) if (state.decor[k].asset === 'decor-floral') state.decor[k].colorMode = 'palette';
       if (state.floralArt === 'original') state.floralArt = 'cover';
     }
   }
   function artFollowsPalette() {
-    if (state.journal !== 'dream') { state.prayerArt = state.palette.name === JOURNALS[state.journal].palette && !state.palette.v ? 'original' : 'palette'; return; }
+    if (state.journal !== 'dream') state.prayerArt = state.palette.name === JOURNALS[state.journal].palette && !state.palette.v ? 'original' : 'palette';
+    // A watercolor background (abstract, cloud) follows the palette in every journal; only its own recommended palette
+    // brings back its original colors. Before, prayer journals skipped this, so the cover kept burgundy under Navy + Gold.
     const rec = bgAssetFor(state.marble)?.recommendedPalette, original = rec && state.palette.name === rec && !state.palette.v;
-    if (state.marble === 'abstract' || state.marble === CLOUD) state.bgArt = original ? 'original' : 'palette';
+    if (state.marble === 'abstract' || state.marble === CLOUD) state.bgArt = original ? 'original' : state.bgArt === 'soft' ? 'soft' : 'palette';
+    if (state.journal !== 'dream') return;
     if (state.marble === 'floral') for (const k of ['top', 'bottom']) if (state.decor[k].asset === 'decor-floral') state.decor[k].colorMode = original ? 'original' : 'palette';
   }
   // Only the colors the current design actually uses, named for what they color.
@@ -6147,7 +6196,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   const TYPO_COLORS = [['', 'Journal default'], ['palette:title', 'Palette · lettering'], ['palette:plate', 'Palette · plate'], ['palette:frame', 'Palette · frame'],
     ['palette:trim', 'Palette · gold / trim'], ['palette:stone', 'Palette · stone'], ['palette:highlight', 'Palette · highlight'], ['palette:paper', 'Palette · paper'], ['custom', 'Custom color']];
   let typoKeyShown = '';
-  const wideScreen = () => !window.matchMedia('(max-width: 700px)').matches;
+  const PHONE_MQ = '(max-width: 700px), (pointer: coarse) and (max-width: 920px), (pointer: coarse) and (max-width: 1180px) and (max-height: 600px)';
+  const wideScreen = () => !window.matchMedia(PHONE_MQ).matches;
   const typoPage = () => typoKey(currentType());
   const typoOf = (role) => state.typography?.[state.journal]?.[typoPage()]?.[role] || {};
   function setTypo(role, patch) {
@@ -6481,7 +6531,8 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   // ---------- Phones: rail + bottom sheet ----------
   // The page owns the screen. The rail (thumb zone) opens one group of settings in a bottom sheet; the page stays visible
   // above it and redraws with every change. Tapping the same rail item, or Done, closes it. Only the view changes.
-  const phoneMQ = window.matchMedia('(max-width: 700px)');
+  // Same rule as the CSS phone layout: narrow screens, and touch screens held sideways or a foldable's inner screen.
+  const phoneMQ = window.matchMedia(PHONE_MQ);
   const SHEET_TITLES = { page: 'Edit this page', design: 'Design', colors: 'Colors', type: 'Type', pages: 'Pages', book: 'Book & export' };
   let sheetTab = null;
   function openSheet(tab) {
