@@ -1281,7 +1281,13 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   const allPalettes = () => [...PALETTES, ...Object.values(JOURNAL_PALETTES).flat(), ...FAMILY_PALETTES, ...customPals()];
   // Prayer journals also list the As-designed palette of a marble chosen as their background (see marbleOwnPalette).
   const bgMarblePalette = (j) => { try { const n = j !== 'dream' && j === state.journal && bgReplaced(state) && marbleOwnPalette(); return n ? PALETTES.filter((pl) => pl.name === n) : []; } catch { return []; } };
-  const palettesFor = (j) => [...(j === 'dream' ? PALETTES : [...bgMarblePalette(j), ...JOURNAL_PALETTES[j]]), ...FAMILY_PALETTES, ...customPals().filter((pl) => (pl.journal || 'dream') === j || !pl.journal)];
+  // Meetings with God (journal and planner) also offers every palette the other journals have (Sydni, Dec 18): its own
+  // first, then the Dream Journal's and the other prayer journals', each name once. Its clouds recolor with the deep
+  // engine, so any palette's colors land at the painting's own depth.
+  const SHARED_TO = { mwg: ['dream', 'prayer', 'warrior', 'warring', 'jg'] };
+  const sharedPalettes = (j) => (SHARED_TO[j] || []).flatMap((o) => (o === 'dream' ? PALETTES : JOURNAL_PALETTES[o] || []));
+  const uniqueByName = (list) => { const seen = new Set(); return list.filter((pl) => !seen.has(pl.name) && seen.add(pl.name)); };
+  const palettesFor = (j) => uniqueByName([...(j === 'dream' ? PALETTES : [...bgMarblePalette(j), ...JOURNAL_PALETTES[j]]), ...sharedPalettes(j), ...FAMILY_PALETTES, ...customPals().filter((pl) => (pl.journal || 'dream') === j || !pl.journal)]);
   const paletteByName = (name) => allPalettes().find((pl) => pl.name === name);
 
   // ---------- Palette variations (repeat-click) ----------
@@ -4226,7 +4232,7 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
       else if ((pal || s.journal === 'warring') && kind === 'pwWash') { const c = s.journal === 'warring' && l > 0 ? p.vein : p.stone; src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, 'wash', { main: c, gold: c })); }
       // Deep: each cloud keeps the painting's own depth and richness in the new colors (a pale palette tint no longer
       // turns the deep paint chalky); the palette's own colors lend the hue family.
-      else if (pal && (/^mwg-cover-\d$/.test(kind) || kind === 'mwg-back-art')) src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, MWG_WASH, { deep: p.vein, warm: p.accent, blush: p.highlight }, false, { deep: { family: [p.vein, p.title, p.plate, p.stone, p.highlight, p.accent, p.trim], vibrance: 1.25 } }));
+      else if (pal && (/^mwg-cover-\d$/.test(kind) || kind === 'mwg-back-art')) src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, MWG_WASH, { deep: mwgDeep(p), warm: p.accent, blush: p.highlight }, false, { deep: { family: [mwgDeep(p), p.title, p.plate, p.stone, p.highlight, p.accent, p.trim], vibrance: 1.25 } }));
       else if (pal && (kind === 'jg-cover-wash-top' || kind === 'jg-cover-wash-bottom' || kind === 'jg-back-cloud')) src = prRecolor(img, dw, dh, (i, a, b) => toneTransfer(i, a, b, 'cloud', { violet: p.vein, peach: p.accent }));
       else if (pal && (kind === 'mwg-gold-rule' || kind === 'mwg-belongs-rule' || kind === 'jg-cover-divider')) src = prRecolor(img, dw, dh, (i, a, b) => paperCap(toneTransfer(i, a, b, 'all', { main: p.trim }), p.trim));
       else if (KIND_GROUP[kind] === 'sprigs') src = prRecolor(img, dw, dh, (i, a, b) => tintedMask(i, a, b, p.highlight));     // white line art: always the soft color
@@ -4654,6 +4660,10 @@ aside .accent-tiles button.active { border-color: var(--brand); background: var(
   // readable of it / white / near-black. A custom text color (Typography) always wins.
   const inkOnFill = (s, bg, pref) => (s.textColorAuto === false ? s.textColor : contrast(pref, bg) >= 2.5 ? pref : readableOn(bg, [pref, '#FFFFFF', '#23211F']));
   // Watercolor with deep (burgundy), warm (orange / gold) and soft (blush) paint, each following its own palette color.
+  // The darkest clouds never take a gold: gold at that depth turns brown (palette arrangements such as "Deep wash" put
+  // gold in the vein role). They take the arrangement's first non-gold color instead; gold stays in the gold clouds.
+  const isGoldish = (hex) => { if (!hex) return false; const [, a, b] = hexLab(hex), C = Math.hypot(a, b); let H = Math.atan2(b, a) * 180 / Math.PI; if (H < 0) H += 360; return C > 20 && H >= 70 && H <= 100; };
+  const mwgDeep = (p) => [p.vein, p.stone, p.plate, p.title, p.highlight].find((c) => c && !isGoldish(c) && Math.hypot(...hexLab(c).slice(1)) >= 6) || p.vein;
   const MWG_WASH = { id: 'mwgWash', comps: ['keep', 'deep', 'warm', 'blush'], weights: (L, a, b, C, H) => {
     const col = ramp01(C, 4, 10), warm = col * hueBand(H, 50, 105, 10), rest = col - warm, light = ramp01(L, 58, 72);
     return [1 - col, rest * (1 - light), warm, rest * light];
