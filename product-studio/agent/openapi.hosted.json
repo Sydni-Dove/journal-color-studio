@@ -102,61 +102,7 @@
             "type": "integer"
           },
           "spec": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "project"
-            ],
-            "properties": {
-              "project": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 160,
-                "description": "A granted project id or its exact name (from GET /projects)."
-              },
-              "journal": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "enum": [
-                  "dream",
-                  "prayer",
-                  "warrior",
-                  "warring",
-                  "mwg",
-                  "mwg:planner2027",
-                  "jg",
-                  null
-                ],
-                "description": "Color Studio projects only (required there): which journal design. dream = Dream Journal, prayer = Prayer Journal, warrior / warring = Prayer Warrior journals, mwg = Made With Grace journal, mwg:planner2027 = Made With Grace 2027 planner, jg = Journal of Gratitude. Omit for Product Studio projects."
-              },
-              "part": {
-                "type": "string",
-                "enum": [
-                  "whole",
-                  "cover",
-                  "interior"
-                ],
-                "default": "whole",
-                "description": "Color Studio only: whole book, covers only, or inside pages only. Product Studio always exports its saved print plan (whole)."
-              },
-              "palette": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "maxLength": 120,
-                "description": "Optional recolor. Color Studio: a palette name exactly as the studio shows it (e.g. \"Berry Pink\"); all 66 built-in palettes work in every journal. Product Studio: a palette id or label from Product Studio (e.g. \"dove-coral\"). Omit to keep the saved colors."
-              },
-              "arrangement": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 100,
-                "default": 1,
-                "description": "Which color arrangement of the palette, starting at 1. Needs a palette when not 1."
-              }
-            }
+            "$ref": "#/components/schemas/ExportItem"
           },
           "position": {
             "type": "integer",
