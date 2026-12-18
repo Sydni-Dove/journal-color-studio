@@ -36,6 +36,7 @@ import { useFontLoader } from "../../utils/useFontLoader";
 import { DESIGN_STYLES } from "../../engines/remember/styles";
 import { machineTranscriptSource, transcribeRecording, type TranscribeDeps } from "../../engines/remember/transcribe";
 import { cloudTranscriber } from "../../persistence/transcribeCloud";
+import { DateField } from "./DateField";
 import "./remember.css";
 
 // Every REMEMBER style's typefaces, loaded once so previews draw in the faces their pages are laid out for.
@@ -427,7 +428,7 @@ function TranscriptAdder({ onAdd }: { onAdd: (t: string) => void }) {
 
 type SpeechRec = { continuous: boolean; interimResults: boolean; lang: string; onresult: (e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void; onerror: () => void; start: () => void; stop: () => void };
 /** Records with the microphone (the original audio is kept) and, where the browser can, writes down the words as you speak. */
-function Recorder({ onDone }: { onDone: (blob: Blob, transcript: string) => void }) {
+function Recorder({ onDone, compact, label = "● Record", stopLabel = "■ Stop and keep the recording", testId = "recorder" }: { onDone: (blob: Blob, transcript: string) => void; compact?: boolean; label?: string; stopLabel?: string; testId?: string }) {
   const [state, setState] = useState<"idle" | "recording" | "unavailable">(() => (typeof MediaRecorder === "undefined" || !navigator.mediaDevices ? "unavailable" : "idle"));
   const [live, setLive] = useState("");
   const rec = useRef<{ mr: MediaRecorder; chunks: Blob[]; sr: SpeechRec | null; text: string } | null>(null);
@@ -472,10 +473,16 @@ function Recorder({ onDone }: { onDone: (blob: Blob, transcript: string) => void
     rec.current = null;
     setState("idle");
   };
-  if (state === "unavailable") return <p className="hint">Recording isn't available in this browser (or the microphone was blocked). Upload a recording instead.</p>;
+  if (state === "unavailable") return compact ? null : <p className="hint">Recording isn't available in this browser (or the microphone was blocked). Upload a recording instead.</p>;
+  if (compact) return (
+    <span className="remember-recorder remember-recorder--compact" data-testid={testId}>
+      {state === "idle" ? <button type="button" className="btn btn--ghost" onClick={() => void start()} title="Speak your answer instead of typing it">{label}</button> : <button type="button" className="btn btn--primary" onClick={stop}>{stopLabel}</button>}
+      {live && <span className="remember-live">{live}</span>}
+    </span>
+  );
   return (
-    <div className="remember-recorder" data-testid="recorder">
-      {state === "idle" ? <button className="btn" onClick={() => void start()}>● Record</button> : <button className="btn btn--primary" onClick={stop}>■ Stop and keep the recording</button>}
+    <div className="remember-recorder" data-testid={testId}>
+      {state === "idle" ? <button className="btn" onClick={() => void start()}>{label}</button> : <button className="btn btn--primary" onClick={stop}>{stopLabel}</button>}
       <span className="hint">{SR ? " Your words are written down as you speak (Chrome / Edge); the original recording is kept either way." : " This browser keeps the recording; add the transcript afterwards."}</span>
       {live && <p className="remember-live">{live}</p>}
     </div>
@@ -490,8 +497,57 @@ function copyAndOpen(prompt: string, say: (m: string) => void) {
   say(r === "launched" ? "ChatGPT opened with the prompt (also copied). Paste its whole answer back here." : "The prompt is copied: open ChatGPT, paste it, then paste the answer back here.");
 }
 
-function UnderstandStep({ entry, update, say }: { entry: MemorialEntry; update: Upd; say: (m: string) => void }) {
+/** Keeps a recording on this device (by content id) and returns its id. */
+async function keepRecording(blob: Blob): Promise<string> {
+  const aid = await sha256(blob);
+  await putArtworkFile(aid, blob);
+  return aid;
+}
+
+/** Words for a recording the browser couldn't write down: the transcription service, when signed in. */
+async function wordsFor(src: CaptureSource, transcriber: TranscribeDeps): Promise<{ text: string; provider: string } | null> {
+  try { return await transcribeRecording(src, transcriber); } catch { return null; }
+}
+
+const DATE_FIELDS = new Set(["eventDate", "recordingDate"]);
+const LONG_FIELDS = new Set(["whatHappened", "backstory", "prayingFor", "godSpoke", "obstacles", "responded", "obeyed", "changed", "accomplished", "learnedGod", "learnedSelf", "growth", "connections", "future", "unfinished"]);
+
+function UnderstandStep({ entry, update, say, transcriber = cloudTranscriber }: { entry: MemorialEntry; update: Upd; say: (m: string) => void; transcriber?: TranscribeDeps }) {
   const text = originalText(entry);
+  const [busy, setBusy] = useState<string | null>(null);
+  // Talk the whole thing out: kept as a recording (with its words) beside what was captured in step 1.
+  const talked = async (blob: Blob, spoken: string) => {
+    const aid = await keepRecording(blob);
+    const src: CaptureSource = { id: newId("src"), kind: "recording", name: `Talked it out ${new Date().toLocaleString()}`, text: spoken, audioId: aid, audioMime: blob.type || "audio/webm", addedAt: now() };
+    update((e) => ({ ...e, sources: [...e.sources, src] }));
+    if (spoken) return say("Recording kept, and your words added. Now press “Read my words” or “Ask ChatGPT to organize it”.");
+    setBusy("talk");
+    const r = await wordsFor(src, transcriber);
+    setBusy(null);
+    if (r) {
+      update((e) => ({ ...e, sources: [...e.sources, machineTranscriptSource(src, r.text, r.provider, newId("src"))] }));
+      say("Recording kept and transcribed. Check the machine transcript in step 1, then organize it.");
+    } else say("Recording kept. This browser couldn't write the words down: sign in to transcribe it, or add the words in step 1.");
+  };
+  // Speak one answer: the words go into that field (as your words); the recording is kept too.
+  const spoke = async (fieldId: string, label: string, blob: Blob, spoken: string) => {
+    const aid = await keepRecording(blob);
+    const src: CaptureSource = { id: newId("src"), kind: "recording", name: `Spoken answer: ${label}`, text: spoken, audioId: aid, audioMime: blob.type || "audio/webm", answerFor: fieldId, addedAt: now() };
+    update((e) => ({ ...e, sources: [...e.sources, src] }));
+    let words = spoken, service = false;
+    if (!words) {
+      setBusy(fieldId);
+      const r = await wordsFor(src, transcriber);
+      setBusy(null);
+      if (r) { words = r.text; service = true; update((e) => ({ ...e, sources: e.sources.map((x) => (x.id === src.id ? { ...x, text: r.text, provider: r.provider, machine: true } : x)) })); }
+    }
+    if (!words) return say("Recording kept. This browser couldn't write the words down: sign in to transcribe, or type the answer.");
+    update((e) => {
+      const old = e.fields[fieldId]?.value?.trim();
+      return { ...e, fields: { ...e.fields, [fieldId]: { value: old ? `${old} ${words}` : words, origin: "mine" } } };
+    });
+    say(service ? `“${label}” filled from your recording by the transcription service: please check the words.` : `“${label}” filled from what you said. Check it and change anything.`);
+  };
   const [answer, setAnswer] = useState("");
   const read = () => {
     const r = localReading(text);
@@ -511,6 +567,12 @@ function UnderstandStep({ entry, update, say }: { entry: MemorialEntry; update: 
       <h2>2. Understand and organize</h2>
       {!text && <p className="notice notice--warn">Capture something first (step 1).</p>}
       <p className="hint">Nothing is invented. Every value is marked as your words, a suggestion, or unclear, and every field can be changed, removed or left empty.</p>
+      <div className="remember-talk" data-testid="talk-it-out">
+        <strong>Talk it out</strong>
+        <p className="hint">Rather talk than type? Tell it out loud: what happened, what you'd been praying for, what you believed God said, how you obeyed, what changed, what you learned about Him and about yourself. Your recording is kept; then let “Read my words” or ChatGPT sort it into the questions below.</p>
+        <Recorder onDone={(b, t) => void talked(b, t)} label="● Talk it out" stopLabel="■ Done talking" testId="talk-recorder" />
+        {busy === "talk" && <p className="hint">Transcribing your recording…</p>}
+      </div>
       <div className="row">
         <button className="btn" disabled={!text} onClick={read} data-testid="read-words">Read my words (dates, scriptures)</button>
         <button className="btn" disabled={!text} onClick={() => copyAndOpen(organizePrompt(text), say)} data-testid="ask-chatgpt">Ask ChatGPT to organize it</button>
@@ -527,7 +589,12 @@ function UnderstandStep({ entry, update, say }: { entry: MemorialEntry; update: 
             <label key={f.id} className="field" data-field={f.id}>
               <span>{f.label}{v && <em className={`remember-origin remember-origin--${v.origin}`}> · {ORIGIN_LABEL[v.origin]}</em>}</span>
               <div className="row">
-                <input value={v?.value ?? ""} onChange={(e) => update((x) => ({ ...x, fields: { ...x.fields, [f.id]: { value: e.target.value, origin: v?.origin === "mine" || !v ? "mine" : v.origin } } }))} aria-label={f.label} />
+                {LONG_FIELDS.has(f.id)
+                  ? <textarea rows={Math.min(8, Math.max(2, Math.ceil((v?.value?.length ?? 0) / 38)))} value={v?.value ?? ""} onChange={(e) => update((x) => ({ ...x, fields: { ...x.fields, [f.id]: { value: e.target.value, origin: v?.origin === "mine" || !v ? "mine" : v.origin } } }))} aria-label={f.label} />
+                  : DATE_FIELDS.has(f.id)
+                    ? <DateField value={v?.value ?? ""} onChange={(value) => update((x) => ({ ...x, fields: { ...x.fields, [f.id]: { value, origin: v?.origin === "mine" || !v ? "mine" : v.origin } } }))} ariaLabel={f.label} testId={`date-${f.id}`} />
+                    : <input value={v?.value ?? ""} onChange={(e) => update((x) => ({ ...x, fields: { ...x.fields, [f.id]: { value: e.target.value, origin: v?.origin === "mine" || !v ? "mine" : v.origin } } }))} aria-label={f.label} />}
+                {LONG_FIELDS.has(f.id) && (busy === f.id ? <span className="hint">Transcribing…</span> : <Recorder compact onDone={(b, t) => void spoke(f.id, f.label, b, t)} label="🎙 Speak" stopLabel="■ Done" testId={`speak-${f.id}`} />)}
                 {v && v.origin !== "mine" && <button className="btn btn--ghost" onClick={() => update((x) => ({ ...x, fields: { ...x.fields, [f.id]: { ...v, origin: "mine" } } }))}>Keep</button>}
                 {v && <button className="btn btn--ghost" onClick={() => update((x) => { const fields = { ...x.fields }; delete fields[f.id]; return { ...x, fields }; })}>Remove</button>}
               </div>

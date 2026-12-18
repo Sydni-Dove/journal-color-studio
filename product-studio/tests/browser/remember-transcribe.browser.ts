@@ -13,7 +13,11 @@ let server: PreviewServer | undefined, browser: Browser;
 const SHOTS = process.env.SHOT_DIR;
 beforeAll(async () => {
   server = await preview({ preview: { port: 0, host: "127.0.0.1" }, logLevel: "silent" });
-  browser = await chromium.launch({ executablePath: (import.meta.env.CHROMIUM_PATH as string | undefined) || undefined });
+  browser = await chromium.launch({
+    executablePath: (import.meta.env.CHROMIUM_PATH as string | undefined) || undefined,
+    // A fake microphone, so talking it out records for real.
+    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
+  });
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 }, 60_000);
 afterAll(async () => {
@@ -26,7 +30,7 @@ const UID = "00000000-0000-4000-8000-000000000001";
 const CLIP = { name: "voice memo.webm", mimeType: "audio/webm", buffer: Buffer.from("fictional audio") };
 
 async function open(signedIn: boolean) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, permissions: ["microphone"] });
   const seen: string[] = [];
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
   await ctx.route("**/rest/v1/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
@@ -100,6 +104,49 @@ describe("REMEMBER: Transcribe this recording", () => {
     await expect.poll(() => m.textContent()).toContain("You've checked it");
     await expect.poll(() => rec(page).getByTestId("transcribe").textContent()).toBe("Transcribe again");
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/transcribe-recording.png`, fullPage: true });
+    await ctx.close();
+  });
+
+  it("step 2: talk it out, speak one answer, and pick dates from a calendar", async () => {
+    const { ctx, page, seen } = await open(true);
+    // Headless Chromium can't write speech down, so the recordings go to the (stood-in) service, as on Safari.
+    await page.evaluate(() => { delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition; delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition; });
+    await page.getByTestId("next-step").click();
+    await page.getByTestId("understand-step").waitFor();
+
+    // Talk it out: the recording is kept and its words join what was captured.
+    const talk = page.getByTestId("talk-recorder");
+    await talk.getByRole("button", { name: "● Talk it out" }).click();
+    await page.waitForTimeout(1200);
+    await talk.getByRole("button", { name: "■ Done talking" }).click();
+    await expect.poll(() => seen.filter((x) => x.startsWith("invoke")).length, { timeout: 10_000 }).toBe(1);
+
+    // Speak one answer: it fills that question, marked as my words.
+    const field = page.locator('[data-field="learnedGod"]');
+    await field.getByRole("button", { name: "🎙 Speak" }).click();
+    await page.waitForTimeout(1200);
+    await field.getByRole("button", { name: "■ Done" }).click();
+    await expect.poll(() => field.locator("textarea").inputValue(), { timeout: 10_000 }).toBe("The first payment arrived nine days later.");
+    await expect.poll(() => field.locator(".remember-origin").textContent()).toContain("My words");
+
+    // Dates: the calendar fills a plain date; a season can still be typed.
+    const cal = page.getByTestId("date-eventDate-calendar");
+    expect(await cal.getAttribute("type")).toBe("date");
+    await cal.fill("2024-03-03");
+    await expect.poll(() => page.getByLabel("Event date", { exact: true }).inputValue()).toBe("March 3, 2024");
+    expect(await cal.inputValue()).toBe("2024-03-03");
+    await page.getByLabel("Recording date", { exact: true }).fill("Summer 2024");
+    await expect.poll(() => page.getByLabel("Recording date", { exact: true }).inputValue()).toBe("Summer 2024");
+    // Clicking a date question opens the calendar (the browser's own picker).
+    const opened = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="date-eventDate-calendar"]') as HTMLInputElement & { __opened?: boolean };
+      el.showPicker = () => { el.__opened = true; };
+      (document.querySelector('[data-testid="date-eventDate"] input') as HTMLInputElement).click();
+      return !!el.__opened;
+    });
+    expect(opened).toBe(true);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/talk-it-out.png`, fullPage: true });
+
     await ctx.close();
   });
 });

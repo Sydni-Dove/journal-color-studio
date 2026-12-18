@@ -61,6 +61,15 @@ Sydni's brief: `docs/remember-reference/REFINEMENT-from-Sydni-2026-12-15.md` (do
   - Cleanup was verified: 0 rows left in auth.users, auth.identities, auth.sessions, profiles, user_roles and edge_usage_logs, and 0 files. A temporary delete policy, scoped to that one test account, was created for the cleanup and then dropped.
 - **Found: `GROQ_API_KEY` is not set on the function.** Every transcription, Hearing God's included, has been going to the Gemini backup. This was there before the change (deploys don't touch secrets). The earlier report was wrong to say both keys were configured.
 
+**Talk instead of type, and calendars (2026-12-18, Sydni's request)**
+- Step 2 (Understand) has a "Talk it out" recorder: speak the whole reflection. The recording is kept as a captured source; its words feed "Read my words" and "Ask ChatGPT to organize it". When the browser can't write the words down (Safari, Firefox), it is sent to the transcription service if signed in.
+- Each long question in step 2 has a 🎙 Speak button. The spoken words fill that answer (marked "My words"). The recording is kept, tagged `answerFor`, and isn't counted twice in the original text.
+- Date questions use `DateField` (`src/components/remember/DateField.tsx`):
+  - Clicking the box, or 📅, opens the calendar. A picked day is written as "March 3, 2024".
+  - Typing an approximate date ("Summer 2024") still works.
+  - Used for the event and recording dates, the Prophetic Milestone dates, and the dated updates. The Year view already used calendars.
+- Tests: `tests/remember-datefield.test.ts`, plus a step-2 browser test in `tests/browser/remember-transcribe.browser.ts` (fake microphone; speech service stood in for).
+
 **Outstanding decisions for Sydni**
 - Groq key: add a Groq API key as the function secret `GROQ_API_KEY` (Groq has a free tier; about $0.04/hr beyond it) to make Groq the first choice again. Otherwise keep Gemini only, about $0.10–0.15/hr, and check which Gemini tier the key is on, because the free tier may use data.
 - Hearing God's `entry-attachments` bucket is public: anyone who has a recording's link can play it. Making it private would need Hearing God to use signed links. This is not changed.

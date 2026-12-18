@@ -69,3 +69,17 @@
 .remember-update-list { padding-left: 1.2rem; }
 .remember-update-list textarea, .remember-related { width: 100%; }
 @media (max-width: 640px) { .remember-item-editor { padding-left: 0; } }
+
+/* Date questions: the calendar opens on click; typing still works for "Summer 2024". */
+.remember-date { position: relative; display: inline-flex; align-items: center; gap: 4px; flex: 1 1 14em; min-width: 12em; }
+.remember-date > input:first-child { flex: 1; min-width: 0; }
+.remember-date__picker { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+.remember-date__fallback { width: auto; }
+.remember-date__btn { padding: 4px 8px; }
+/* Talk it out */
+.remember-talk { border: 1px solid var(--line, #e5ddd5); border-radius: 10px; padding: 12px 14px; margin: 12px 0; background: var(--surface-2, #fbf8f5); }
+.remember-recorder--compact { display: inline-flex; align-items: center; gap: 6px; }
+.remember-recorder--compact .remember-live { font-size: 0.85em; color: var(--muted, #6b6b6b); max-width: 22em; }
+.remember-fields textarea { flex: 1; min-width: 0; }
+.remember-fields [data-field] > .row { flex-wrap: wrap; }
+.remember-fields [data-field] > .row > textarea { flex: 1 1 100%; }

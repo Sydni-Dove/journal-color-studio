@@ -48,6 +48,8 @@ export type CaptureSource = {
   provider?: string;
   /** The person has read and corrected the machine transcript. */
   checked?: boolean;
+  /** A spoken answer to one question in step 2 (a field id): its words live in that field, so they aren't counted again. */
+  answerFor?: string;
   addedAt: string;
 };
 
@@ -398,7 +400,7 @@ export const originalText = (e: MemorialEntry) => {
   const latest = new Map<string, string>();
   for (const s of e.sources) if (s.machine && s.fromSourceId) latest.set(s.fromSourceId, s.id);
   return e.sources
-    .filter((s) => !transcribed.has(s.id) && !(s.machine && s.fromSourceId && latest.get(s.fromSourceId) !== s.id))
+    .filter((s) => !s.answerFor && !transcribed.has(s.id) && !(s.machine && s.fromSourceId && latest.get(s.fromSourceId) !== s.id))
     .map((s) => s.text.trim()).filter(Boolean).join("\n\n");
 };
 

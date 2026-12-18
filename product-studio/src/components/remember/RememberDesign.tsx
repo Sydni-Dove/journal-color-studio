@@ -18,6 +18,7 @@ import {
 } from "../../engines/remember/model";
 import { DESIGN_STYLES, LAYOUT_VARIANTS, variantOf } from "../../engines/remember/styles";
 import { printedMedia } from "../../engines/remember/assemble";
+import { DateField } from "./DateField";
 
 type Upd = (patch: Partial<MemorialEntry> | ((e: MemorialEntry) => MemorialEntry)) => void;
 const now = () => new Date().toISOString();
@@ -243,7 +244,7 @@ export function PropheticPanel({ entry, update }: { entry: MemorialEntry; update
           {PROPHETIC_FIELDS.filter((f) => f.part === part.id).map((f) => (
             <label key={f.id} className="field">
               <span>{f.label}</span>
-              {/date/i.test(f.id) ? <input value={p.fields[f.id] ?? ""} onChange={(e) => setField(f.id, e.target.value)} aria-label={f.label} /> : <textarea rows={f.id === "originalWord" ? 4 : 2} value={p.fields[f.id] ?? ""} onChange={(e) => setField(f.id, e.target.value)} aria-label={f.label} />}
+              {/date/i.test(f.id) ? <DateField value={p.fields[f.id] ?? ""} onChange={(v) => setField(f.id, v)} ariaLabel={f.label} /> : <textarea rows={f.id === "originalWord" ? 4 : 2} value={p.fields[f.id] ?? ""} onChange={(e) => setField(f.id, e.target.value)} aria-label={f.label} />}
             </label>
           ))}
         </fieldset>
@@ -289,7 +290,7 @@ export function UpdatesPanel({ entry, update, all, onEntry }: { entry: MemorialE
         {(entry.updates ?? []).map((u) => (
           <li key={u.id}>
             <div className="row">
-              <input value={u.date} onChange={(e) => update((x) => ({ ...x, updates: (x.updates ?? []).map((y) => (y.id === u.id ? { ...y, date: e.target.value } : y)) }))} aria-label="Update date" style={{ width: "10em" }} />
+              <DateField value={u.date} onChange={(v) => update((x) => ({ ...x, updates: (x.updates ?? []).map((y) => (y.id === u.id ? { ...y, date: v } : y)) }))} ariaLabel="Update date" placeholder="Date" />
               <button className="btn btn--ghost" onClick={() => update((x) => ({ ...x, updates: (x.updates ?? []).filter((y) => y.id !== u.id) }))}>Remove</button>
             </div>
             <textarea rows={3} value={u.text} onChange={(e) => update((x) => ({ ...x, updates: (x.updates ?? []).map((y) => (y.id === u.id ? { ...y, text: e.target.value } : y)) }))} aria-label="Update text" />
@@ -297,7 +298,7 @@ export function UpdatesPanel({ entry, update, all, onEntry }: { entry: MemorialE
         ))}
       </ol>
       <div className="row">
-        <input value={date} onChange={(e) => setDate(e.target.value)} placeholder="Date, e.g. March 2026" aria-label="New update date" style={{ width: "12em" }} />
+        <DateField value={date} onChange={setDate} placeholder="Date, e.g. March 2026" ariaLabel="New update date" testId="new-update-date" />
         <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="What you understand now, or what happened next" aria-label="New update" style={{ flex: 1 }} data-testid="new-update" />
         <button className="btn" disabled={!text.trim()} onClick={() => { update((x) => ({ ...x, updates: [...(x.updates ?? []), { id: newId("upd"), date: date.trim(), text: text.trim(), addedAt: now() }], status: x.status === "memorialized" ? "still-unfolding" : x.status })); setDate(""); setText(""); }} data-testid="add-update">Add update</button>
       </div>

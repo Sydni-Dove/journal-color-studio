@@ -90,7 +90,7 @@ describe("REMEMBER: from a captured story to an exported book", () => {
     // 2. Understand: my words read (date + scripture as mine), then a pasted ChatGPT answer (suggestions).
     await page.getByTestId("next-step").click();
     await page.getByTestId("read-words").click();
-    await expect.poll(() => page.locator('[data-field="eventDate"] input').inputValue()).toContain("2024");
+    await expect.poll(() => page.getByLabel("Event date", { exact: true }).inputValue()).toContain("2024");
     await page.getByTestId("organize-answer").fill("Possible memorial name [suggested]: The Day I Registered\nWhat I learned about God [unclear]: He provides\nScripture [suggested]: Psalm 77:11 — remembering His works\nCategories [suggested]: Provision, Business");
     await page.getByTestId("use-answer").click();
     await expect.poll(() => page.locator('[data-field="memorialName"] .remember-origin').textContent()).toContain("Suggestion");
