@@ -28,7 +28,9 @@ def collect(client, headers, batch, output):
             response.raise_for_status()
             result = response.json()
             if result["status"] == "ready":
-                data = client.get(result["download"])
+                data = client.get(result["download"], follow_redirects=False)
+                if data.is_redirect:  # the private file: fetch without this site's headers
+                    data = httpx.get(data.headers["location"], timeout=300)
                 if (
                     data.status_code != 200
                     or hashlib.sha256(data.content).hexdigest() != result["sha256"]
@@ -63,8 +65,15 @@ if __name__ == "__main__":
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     token = os.getenv("DOVE_AGENT_KEY") or getpass.getpass("Agent key: ")
+    # DOVE_AGENT_URL: the hosted preview API (…/api/agent) or the local service (default).
+    # DOVE_BYPASS: the preview's Vercel automation bypass secret, if the preview is protected.
+    base = os.getenv("DOVE_AGENT_URL", "http://127.0.0.1:8765")
+    bypass = os.getenv("DOVE_BYPASS")
     with httpx.Client(
-        base_url="http://127.0.0.1:8765", trust_env=False, timeout=120
+        base_url=base,
+        trust_env=not base.startswith("http://127.0.0.1"),
+        timeout=120,
+        headers={"x-vercel-protection-bypass": bypass} if bypass else {},
     ) as client:
         failures = collect(
             client,

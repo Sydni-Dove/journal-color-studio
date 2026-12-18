@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>AI agent access</title>
+<style>
+  :root { --ink:#2b1a1f; --muted:#6b5a5f; --line:#e6dcdf; --accent:#7a1f3d; --bg:#fbf8f8; --ok:#2f6b3a; --bad:#a3262a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 28px 0 8px; }
+  p.lead, .muted { color: var(--muted); }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin-top:16px; }
+  label { display:block; font-weight:600; margin:10px 0 4px; }
+  input, select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; margin-top:10px; }
+  button.secondary { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  table { width:100%; border-collapse:collapse; font-size:14px; } td, th { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; } .row > * { flex:1 1 200px; }
+  .msg { margin-top:10px; padding:8px 10px; border-radius:6px; display:none; } .msg.ok { display:block; background:#eaf4ec; color:var(--ok); } .msg.bad { display:block; background:#f8e9e9; color:var(--bad); }
+  .secret { font-family: ui-monospace, Menlo, monospace; word-break: break-all; background:#fff7e0; border:1px dashed #c9a227; padding:10px; border-radius:6px; }
+  .checks label { font-weight:400; display:flex; gap:8px; align-items:center; margin:4px 0; } .checks input { width:auto; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#f3eaec; --muted:#b9a9ae; --line:#3a2d31; --bg:#1b1416; } section, input, select, button.secondary { background:#241b1e; color:var(--ink); } .secret { background:#3a3220; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>AI agent access</h1>
+  <p class="lead">Preview only. Give an AI agent (ChatGPT, Claude, Muse) its own key to export chosen projects as print-ready PDFs. Keys are stored only as fingerprints, can be revoked at any time, and download links expire after one hour.</p>
+  <p class="muted" id="health">Checking the service…</p>
+
+  <section id="signin" hidden>
+    <h2>Sign in</h2>
+    <p class="muted">Use your Product Studio account.</p>
+    <form id="signinForm">
+      <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Sign in</button>
+    </form>
+    <div class="msg" id="signinMsg" role="alert"></div>
+  </section>
+
+  <div id="app" hidden>
+    <section>
+      <h2>1. Projects an agent can export</h2>
+      <p class="muted">Each project is a snapshot: later edits need a new snapshot. Uploaded artwork lives only on the device it was added on, so use <strong>Save private project file</strong> (Product Studio: Export → Print / Save PDF…; Color Studio: Export) and add that file here.</p>
+      <table><thead><tr><th>Id</th><th>Name</th><th>Studio</th><th>Source</th><th></th></tr></thead><tbody id="snaps"></tbody></table>
+      <div class="row">
+        <div><label for="snapId">New id (letters, digits, - or _)</label><input id="snapId" placeholder="spring-planner-2027" pattern="[A-Za-z0-9_-]{1,80}"></div>
+        <div><label for="snapFile">Private project file (.json)</label><input id="snapFile" type="file" accept="application/json,.json"></div>
+      </div>
+      <button id="addFile">Add file</button>
+      <div class="row">
+        <div><label for="online">…or a Product Studio project saved online</label><select id="online"><option value="">Loading…</option></select></div>
+      </div>
+      <button class="secondary" id="addOnline">Add online project</button>
+      <div class="msg" id="snapMsg" role="status"></div>
+    </section>
+
+    <section>
+      <h2>2. Agent keys</h2>
+      <p class="muted">Use one key per agent so you can revoke one without the others.</p>
+      <table><thead><tr><th>Label</th><th>Projects</th><th>Last used</th><th>Status</th><th></th></tr></thead><tbody id="keys"></tbody></table>
+      <label for="label">Label</label><input id="label" placeholder="chatgpt" pattern="[A-Za-z0-9_-]{1,80}">
+      <div class="checks" id="keyProjects"></div>
+      <button id="grant">Create key</button>
+      <div class="msg" id="keyMsg" role="status"></div>
+      <div id="newKey" hidden>
+        <p><strong>Copy this key now — it is shown only once.</strong> Paste it into the agent's secret or API-key settings, never into a chat message.</p>
+        <div class="secret" id="newKeyValue"></div>
+        <button class="secondary" id="copyKey">Copy key</button>
+        <p class="muted">The agent's API address: <span class="secret" id="apiBase"></span> · Instructions: <a id="openapiLink" target="_blank" rel="noopener">openapi.json</a></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Activity</h2>
+      <table><thead><tr><th>When</th><th>What</th><th>Key</th><th>Job</th></tr></thead><tbody id="activity"></tbody></table>
+      <button class="secondary" id="refresh">Refresh</button> <button class="secondary" id="signout">Sign out</button>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const SUPABASE_URL = "https://jnlvvlkwskidloripvtp.supabase.co";
+  const PUBLISHABLE = "sb_publishable_lopqr1HC3kjSio_vVFN_tg_VdBoTi4R"; // browser key; rows are protected by row level security
+  const API = location.origin + "/api/agent";
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let token = null;
+
+  function existingSession() {
+    try { const s = JSON.parse(localStorage.getItem("dove-product-studio:auth") || "null"); if (s && s.access_token && s.expires_at * 1000 > Date.now() + 60000) return s.access_token; } catch {}
+    try { return sessionStorage.getItem("agent-access-token"); } catch { return null; }
+  }
+  const say = (id, text, ok) => { const m = $(id); m.textContent = text; m.className = "msg " + (ok ? "ok" : "bad"); };
+  async function api(method, path, body) {
+    const r = await fetch(API + path, { method, headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) { signOut(); throw new Error("Please sign in again."); }
+    if (!r.ok) throw new Error(data.detail || "Request failed (" + r.status + ")");
+    return data;
+  }
+
+  async function health() {
+    try {
+      const h = await (await fetch(API + "/health")).json();
+      $("health").textContent = h.configured ? "Service ready (" + h.env + ")." : "The service is installed but not configured yet: this preview has no export storage key.";
+    } catch { $("health").textContent = "The export service is not reachable on this site."; }
+  }
+
+  async function load() {
+    const [snaps, keys, events] = await Promise.all([api("GET", "/owner/snapshots"), api("GET", "/owner/keys"), api("GET", "/owner/activity")]);
+    $("snaps").innerHTML = snaps.map(s => `<tr><td>${esc(s.id)}</td><td>${esc(s.name)}</td><td>${esc(s.studio)}</td><td>${esc(s.source)}${s.artwork ? " · " + s.artwork + " artwork" : ""}</td><td><button class="secondary" data-del="${esc(s.id)}">Remove</button></td></tr>`).join("") || `<tr><td colspan="5" class="muted">None yet.</td></tr>`;
+    $("keyProjects").innerHTML = snaps.map(s => `<label><input type="checkbox" value="${esc(s.id)}"> ${esc(s.name)} <span class="muted">(${esc(s.id)})</span></label>`).join("") || `<p class="muted">Add a project first.</p>`;
+    $("keys").innerHTML = keys.map(k => `<tr><td>${esc(k.label)}</td><td>${esc(k.projects.join(", "))}</td><td>${k.last_used_at ? new Date(k.last_used_at).toLocaleString() : "—"}</td><td>${k.revoked ? "revoked" : "active"}</td><td>${k.revoked ? "" : `<button class="secondary" data-revoke="${esc(k.label)}">Revoke</button>`}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">No keys yet.</td></tr>`;
+    $("activity").innerHTML = events.slice(0, 60).map(e => `<tr><td>${new Date(e.at).toLocaleString()}</td><td>${esc(e.event)}</td><td>${esc(e.agent.slice(0, 8))}</td><td>${esc(e.job.slice(0, 8))}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Nothing yet.</td></tr>`;
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/product_studio_projects?select=id,name&deleted_at=is.null&order=updated_at.desc", { headers: { apikey: PUBLISHABLE, authorization: "Bearer " + token } });
+      const rows = r.ok ? await r.json() : [];
+      $("online").innerHTML = `<option value="">Choose a project…</option>` + rows.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+    } catch { $("online").innerHTML = `<option value="">Could not load online projects</option>`; }
+  }
+
+  function show() { $("signin").hidden = !!token; $("app").hidden = !token; if (token) load().catch(e => say("snapMsg", e.message)); }
+  function signOut() { token = null; try { sessionStorage.removeItem("agent-access-token"); } catch {} show(); }
+
+  $("signinForm").onsubmit = async ev => {
+    ev.preventDefault();
+    const r = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: PUBLISHABLE, "content-type": "application/json" }, body: JSON.stringify({ email: $("email").value.trim(), password: $("password").value }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.access_token) return say("signinMsg", "Sign-in failed. Check the email and password.");
+    $("password").value = "";
+    token = d.access_token;
+    try { sessionStorage.setItem("agent-access-token", token); } catch {}
+    show();
+  };
+
+  $("addFile").onclick = async () => {
+    const id = $("snapId").value.trim(), file = $("snapFile").files[0];
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return say("snapMsg", "Choose an id: letters, digits, - or _.");
+    if (!file) return say("snapMsg", "Choose the private project file.");
+    if (file.size > 100 * 1024 * 1024) return say("snapMsg", "The file is larger than 100 MB.");
+    try {
+      say("snapMsg", "Uploading…", true);
+      const up = await api("POST", "/owner/snapshots", { id });
+      const put = await fetch(up.upload, { method: "PUT", headers: { "content-type": "application/json", "x-upsert": "true" }, body: file });
+      if (!put.ok) throw new Error("Upload failed (" + put.status + ")");
+      const s = await api("POST", "/owner/snapshots/" + encodeURIComponent(id) + "/commit");
+      say("snapMsg", "Added " + s.name + " (" + s.studio + " studio).", true);
+      $("snapId").value = ""; $("snapFile").value = "";
+      await load();
+    } catch (e) { say("snapMsg", e.message); }
+  };
+  $("addOnline").onclick = async () => {
+    const project = $("online").value, id = $("snapId").value.trim();
+    if (!project) return say("snapMsg", "Choose an online project.");
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return say("snapMsg", "Choose an id for it first: letters, digits, - or _.");
+    try { const s = await api("POST", "/owner/snapshots/" + encodeURIComponent(id) + "/online", { project }); say("snapMsg", "Added " + s.name + "." + (s.warning ? " " + s.warning : ""), !s.warning); $("snapId").value = ""; await load(); }
+    catch (e) { say("snapMsg", e.message); }
+  };
+  $("snaps").onclick = async ev => {
+    const id = ev.target.dataset && ev.target.dataset.del; if (!id) return;
+    if (!confirm("Remove project " + id + "? Agents with keys for it can no longer export it.")) return;
+    try { await api("DELETE", "/owner/snapshots/" + encodeURIComponent(id)); await load(); } catch (e) { say("snapMsg", e.message); }
+  };
+  $("grant").onclick = async () => {
+    const label = $("label").value.trim(), projects = [...$("keyProjects").querySelectorAll("input:checked")].map(i => i.value);
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(label)) return say("keyMsg", "Choose a label: letters, digits, - or _.");
+    if (!projects.length) return say("keyMsg", "Tick at least one project.");
+    try {
+      const k = await api("POST", "/owner/keys", { label, projects });
+      $("newKeyValue").textContent = k.key; $("apiBase").textContent = API; $("openapiLink").href = API + "/openapi.json";
+      $("newKey").hidden = false; say("keyMsg", "Key created for " + label + ".", true); $("label").value = "";
+      await load();
+    } catch (e) { say("keyMsg", e.message); }
+  };
+  $("copyKey").onclick = async () => { try { await navigator.clipboard.writeText($("newKeyValue").textContent); $("copyKey").textContent = "Copied"; } catch { say("keyMsg", "Select the key and copy it."); } };
+  $("keys").onclick = async ev => {
+    const label = ev.target.dataset && ev.target.dataset.revoke; if (!label) return;
+    if (!confirm("Revoke every key labelled " + label + "? Its queued exports and live links stop at once.")) return;
+    try { const r = await api("POST", "/owner/keys/revoke", { label }); say("keyMsg", "Revoked " + r.revoked + " key(s).", true); $("newKey").hidden = true; await load(); } catch (e) { say("keyMsg", e.message); }
+  };
+  $("refresh").onclick = () => load().catch(e => say("snapMsg", e.message));
+  $("signout").onclick = signOut;
+
+  token = existingSession();
+  health();
+  show();
+})();
+</script>
+</body>
+</html>

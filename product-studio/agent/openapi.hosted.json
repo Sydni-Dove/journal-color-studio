@@ -1,0 +1,616 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Dove Expressions studio PDF export (preview)",
+    "version": "1.0-preview",
+    "description": "Export finished Product Studio and Journal Color Studio projects as print-ready PDFs.\n\nHow to use: 1) GET /projects to see what this key may export. 2) POST /exports with up to 66 items; you get one job id per item, in order. 3) Poll GET /exports/{id} every 5 seconds until status is ready or failed (a 92-page planner takes about 15-30 seconds; jobs run one at a time). 4) GET the download link within an hour, check the sha256, and save under filename. A failed job can be retried once within 24 hours with POST /exports/{id}/retry.\n\nPrint quality: Product Studio PDFs come from Chromium's PDF printer at the saved trim size with bleed and embedded fonts; Color Studio PDFs come from the studio's own print export. Every PDF is checked (page count, page images, embedded fonts) before it is offered.\n\nLimits: 66 items per request, 100 renders per day, 120 requests per minute per key, 240 seconds per render, 100 MB per file, links last one hour, history seven days."
+  },
+  "servers": [
+    {
+      "url": "/api/agent"
+    }
+  ],
+  "security": [
+    {
+      "agentKey": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "agentKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A key created for this agent on the AI agent access page (starts with dak_)."
+      }
+    },
+    "schemas": {
+      "ExportItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "A granted project id or its exact name (from GET /projects)."
+          },
+          "journal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "dream",
+              "prayer",
+              "warrior",
+              "warring",
+              "mwg",
+              "mwg:planner2027",
+              "jg",
+              null
+            ],
+            "description": "Color Studio projects only (required there): which journal design. dream = Dream Journal, prayer = Prayer Journal (Pink), warrior = Prayer Warrior Journal (Orange), warring = Warring Woman Journal, mwg = Meetings with God, mwg:planner2027 = Meetings with God Planner 2027 (its inside pages need the private planner file, which is not on the public site yet, so use part cover for now), jg = Jesus Girl Prophetic Journal. Omit for Product Studio projects."
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "whole",
+              "cover",
+              "interior"
+            ],
+            "default": "whole",
+            "description": "Color Studio only: whole book, covers only, or inside pages only. Product Studio always exports its saved print plan (whole)."
+          },
+          "palette": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Optional recolor. Color Studio: a palette name exactly as the studio shows it (e.g. \"Berry Pink\"); all 66 built-in palettes work in every journal. Product Studio: a palette id or label from Product Studio (e.g. \"dove-coral\"). Omit to keep the saved colors."
+          },
+          "arrangement": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 1,
+            "description": "Which color arrangement of the palette, starting at 1. Needs a palette when not 1."
+          }
+        }
+      },
+      "Job": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "loading",
+              "preparing",
+              "printing",
+              "validating",
+              "ready",
+              "failed",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "attempt": {
+            "type": "integer"
+          },
+          "spec": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "project"
+            ],
+            "properties": {
+              "project": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "description": "A granted project id or its exact name (from GET /projects)."
+              },
+              "journal": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "dream",
+                  "prayer",
+                  "warrior",
+                  "warring",
+                  "mwg",
+                  "mwg:planner2027",
+                  "jg",
+                  null
+                ],
+                "description": "Color Studio projects only (required there): which journal design. dream = Dream Journal, prayer = Prayer Journal, warrior / warring = Prayer Warrior journals, mwg = Made With Grace journal, mwg:planner2027 = Made With Grace 2027 planner, jg = Journal of Gratitude. Omit for Product Studio projects."
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "whole",
+                  "cover",
+                  "interior"
+                ],
+                "default": "whole",
+                "description": "Color Studio only: whole book, covers only, or inside pages only. Product Studio always exports its saved print plan (whole)."
+              },
+              "palette": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 120,
+                "description": "Optional recolor. Color Studio: a palette name exactly as the studio shows it (e.g. \"Berry Pink\"); all 66 built-in palettes work in every journal. Product Studio: a palette id or label from Product Studio (e.g. \"dove-coral\"). Omit to keep the saved colors."
+              },
+              "arrangement": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "default": 1,
+                "description": "Which color arrangement of the palette, starting at 1. Needs a palette when not 1."
+              }
+            }
+          },
+          "position": {
+            "type": "integer",
+            "description": "While queued: jobs waiting in total."
+          },
+          "pages": {
+            "type": "integer"
+          },
+          "widthPt": {
+            "type": "number",
+            "description": "First page width in points (72 per inch)."
+          },
+          "heightPt": {
+            "type": "number"
+          },
+          "fonts": {
+            "type": "integer",
+            "description": "Fonts in the PDF (all embedded)."
+          },
+          "images": {
+            "type": "integer"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Checksum of the PDF; verify after download."
+          },
+          "download": {
+            "type": "string",
+            "format": "uri",
+            "description": "Secret one-hour link to the PDF. Treat it like a password; no key needed. Redirects to the private file."
+          },
+          "expires": {
+            "type": "integer",
+            "description": "Unix time the download link stops working."
+          },
+          "filename": {
+            "type": "string",
+            "description": "Suggested file name (project-journal-palette-arrangement-part-id.pdf)."
+          },
+          "error": {
+            "type": "string",
+            "description": "When failed: why."
+          },
+          "phase": {
+            "type": "string",
+            "description": "When failed: the step it stopped at."
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/projects": {
+      "get": {
+        "operationId": "listProjects",
+        "summary": "Projects this key may export",
+        "responses": {
+          "200": {
+            "description": "Projects",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "studio": {
+                        "type": "string",
+                        "enum": [
+                          "product",
+                          "color"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong or revoked key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit (120 requests per minute per key) or daily render cap (100 per day)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exports": {
+      "post": {
+        "operationId": "createExports",
+        "summary": "Queue PDF exports (a batch of 1-66)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "items"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 66,
+                    "items": {
+                      "$ref": "#/components/schemas/ExportItem"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "items": [
+                  {
+                    "project": "planner"
+                  },
+                  {
+                    "project": "colors",
+                    "journal": "prayer",
+                    "palette": "Berry Pink",
+                    "arrangement": 1,
+                    "part": "cover"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "batch": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong or revoked key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (the message says which item and why)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit (120 requests per minute per key) or daily render cap (100 per day)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exports/{id}": {
+      "get": {
+        "operationId": "getExport",
+        "summary": "Progress, result or error of one export",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong or revoked key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit (120 requests per minute per key) or daily render cap (100 per day)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exports/{id}/retry": {
+      "post": {
+        "operationId": "retryExport",
+        "summary": "Retry a failed export (once, within 24 hours)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued again"
+          },
+          "409": {
+            "description": "Not failed, already retried, or too old",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong or revoked key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit (120 requests per minute per key) or daily render cap (100 per day)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files/{id}/{token}": {
+      "get": {
+        "operationId": "downloadExport",
+        "summary": "Download a finished PDF (the link from GET /exports/{id})",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the private PDF (valid two minutes)"
+          },
+          "404": {
+            "description": "Unknown, expired or revoked link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
