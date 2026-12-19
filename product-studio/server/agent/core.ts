@@ -6,8 +6,13 @@
  * Agents (Bearer agent key):  GET /projects · POST /exports · GET /exports/{id} · POST /exports/{id}/retry
  * Anyone with a live link:    GET /files/{id}/{token}   (one-hour capability link → private file)
  * Owner (owner key or Sydni's signed-in Product Studio session):
- *   GET/POST /owner/snapshots · POST /owner/snapshots/{id}/commit · POST /owner/snapshots/{id}/online
- *   DELETE /owner/snapshots/{id} · GET/POST /owner/keys · POST /owner/keys/revoke · GET /owner/activity
+ *   GET/POST /owner/snapshots · POST /owner/snapshots/{id}/commit · DELETE /owner/snapshots/{id}
+ *   GET/POST /owner/keys · POST /owner/keys/revoke · GET /owner/activity
+ *
+ * Least privilege: the Store is an ISOLATED export database (its own Supabase project). This server
+ * holds no key to the Hearing God / Product Studio project; it only asks that project's public auth
+ * endpoint "whose session is this?" for the owner page. Online Product Studio projects are read in
+ * Sydni's browser with her own session and uploaded like a file.
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -22,19 +27,23 @@ const catalog = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.u
 
 export const LIMITS = {
   itemsPerRequest: 66,
-  rendersPerDay: 100,
+  /** Shared free quotas (Supabase org storage/egress, Vercel Hobby compute) — keep these small. */
+  rendersPerDay: 20,
+  rendersPerMonth: 150,
   requestsPerMinute: 120,
   renderSeconds: 240,
   /** A render still "running" after this long is marked failed (the function itself stops at 300 s). */
   staleSeconds: 330,
   fileBytes: 100 * 1024 ** 2,
-  activeBytes: 1024 ** 3,
+  activeBytes: 300 * 1024 ** 2,
   snapshotBytes: 100 * 1024 ** 2,
   linkSeconds: 3600,
   retryWithinSeconds: 86400,
   historyDays: 7,
   /** After this long in one invocation, finish the current job but start no other (agents' polling starts the next). */
   claimWindowMs: 40_000,
+  /** Expired files are deleted on the next request at most this often (no background jobs). */
+  cleanupEveryMs: 10 * 60_000,
 };
 const JOURNALS = ["dream", "prayer", "warrior", "warring", "mwg", "mwg:planner2027", "jg"];
 const PARTS = ["whole", "cover", "interior"] as const;
@@ -73,14 +82,9 @@ export function filename(s: Spec, id: string) {
   return label.replace(/[^A-Za-z0-9]+/g, "-").slice(0, 145) + "-" + id.slice(0, 8) + ".pdf";
 }
 
-/** Per-instance request counter (serverless instances do not share it; the daily render cap is global). */
-const rates = new Map<string, { minute: number; n: number }>();
-function rate(hash: string) {
-  const minute = Math.floor(Date.now() / 60000);
-  const r = rates.get(hash);
-  const n = r && r.minute === minute ? r.n + 1 : 1;
-  rates.set(hash, { minute, n });
-  if (rates.size > 1000) rates.clear();
+/** Per-key request limit, counted in the database so every server instance shares it. */
+async function rate(store: Store, hash: string) {
+  const n = await store.hit(hash);
   if (n > LIMITS.requestsPerMinute) throw new Http(429, `Limit ${LIMITS.requestsPerMinute} requests per minute`);
 }
 
@@ -91,7 +95,7 @@ async function who(req: Request, store: Store, owner: boolean): Promise<Who> {
   const hash = await sha256(m[1]);
   const key = await store.key(hash);
   if (key && !key.revoked) {
-    rate(hash);
+    await rate(store, hash);
     if (owner && key.role !== "owner") throw new Http(403, "Owner access only");
     if (!owner && key.role !== "agent") throw new Http(403, "Use an agent key");
     void store.touch(hash).catch(() => {});
@@ -101,7 +105,7 @@ async function who(req: Request, store: Store, owner: boolean): Promise<Who> {
     // Sydni's own signed-in Product Studio session (Supabase), allowed only if listed as an owner.
     const account = await store.account(m[1]);
     const row = account ? await store.key("owner:" + account) : null;
-    if (row && !row.revoked && row.role === "owner") { rate(row.hash); return { kind: "owner", id: "owner:" + account }; }
+    if (row && !row.revoked && row.role === "owner") { await rate(store, row.hash); return { kind: "owner", id: "owner:" + account }; }
   }
   throw new Http(401, "Invalid or revoked key");
 }
@@ -128,7 +132,14 @@ function parseBatch(body: unknown): Spec[] {
 }
 
 async function quota(store: Store, n: number) {
-  if ((await store.rendersToday()) + n > LIMITS.rendersPerDay) throw new Http(429, `Preview limit of ${LIMITS.rendersPerDay} renders per day`);
+  if ((await store.rendersSince(864e5)) + n > LIMITS.rendersPerDay) throw new Http(429, `Preview limit of ${LIMITS.rendersPerDay} renders per day`);
+  if ((await store.rendersSince(30 * 864e5)) + n > LIMITS.rendersPerMonth) throw new Http(429, `Preview limit of ${LIMITS.rendersPerMonth} renders per 30 days`);
+}
+
+/** Suggested Google Drive location: Dove Expressions/Exports/<project>/<YYYY-MM-DD>/<filename>. */
+export function driveFolder(s: Spec, createdAt: string) {
+  const safe = (v: string) => v.replace(/[^A-Za-z0-9 ._-]+/g, "-").slice(0, 80);
+  return ["Dove Expressions", "Exports", safe(s.project), createdAt.slice(0, 10)];
 }
 
 async function granted(store: Store, key: Key) {
@@ -184,7 +195,7 @@ async function status(d: Deps, key: Key, id: string) {
   const out: Record<string, unknown> = { status: j.status, attempt: j.attempt, spec: j.spec, ...(j.result ?? {}) };
   if (j.status === "ready") {
     if (!j.expires_at || Date.parse(j.expires_at) <= Date.now()) return json({ status: "expired" });
-    Object.assign(out, { download: `${d.base}/files/${j.id}/${j.token}`, expires: Math.floor(Date.parse(j.expires_at) / 1000), filename: filename(j.spec, j.id) });
+    Object.assign(out, { download: `${d.base}/files/${j.id}/${j.token}`, expires: Math.floor(Date.parse(j.expires_at) / 1000), filename: filename(j.spec, j.id), folder: driveFolder(j.spec, j.created_at) });
   }
   if (j.status === "queued") out.position = await d.store.queued();
   return json(out);
@@ -214,6 +225,11 @@ async function download(d: Deps, id: string, token: string) {
 }
 
 // ---------- owner endpoints ----------
+async function usesArtwork(store: Store, id: string) {
+  const data = await readSnapshot(store, id);
+  return ((data.artwork as { assets?: unknown[] } | undefined)?.assets ?? []).length > 0;
+}
+
 async function readSnapshot(store: Store, id: string) {
   const bytes = await store.get(`snapshots/${id}.json`);
   if (!bytes) throw new Http(404, "Snapshot file missing");
@@ -244,32 +260,20 @@ async function owner(d: Deps, me: string, method: string, parts: string[], body:
     }
     if (!id || !ID.test(id)) throw new Http(404, "Not found");
     if (method === "POST" && action === "commit") {
+      // source "online": the owner page read one of Sydni's online Product Studio projects with her own session.
+      const b = (await body()) as { source?: string };
+      const source: Snapshot["source"] = b?.source === "online" ? "online" : "file";
       if ((await s.snapshots([id])).length) throw new Http(409, "Already added");
       const size = await s.size(`snapshots/${id}.json`);
       if (size == null) throw new Http(404, "Upload the file first");
       if (size > LIMITS.snapshotBytes) { await s.remove([`snapshots/${id}.json`]); throw new Http(413, "Snapshot larger than 100 MiB"); }
       let snap: Snapshot;
-      try { snap = describe(await readSnapshot(s, id), size, "file", id); } catch (e) { await s.remove([`snapshots/${id}.json`]); throw e instanceof Http ? e : new Http(422, "Not a project file"); }
+      try { snap = describe(await readSnapshot(s, id), size, source, id); } catch (e) { await s.remove([`snapshots/${id}.json`]); throw e instanceof Http ? e : new Http(422, "Not a project file"); }
       await s.addSnapshot(snap);
       await s.log("snapshot " + id, me);
-      return json(snap, 201);
-    }
-    if (method === "POST" && action === "online") {
-      // A Product Studio project saved online (only the owner's own). Device-only artwork is not included.
-      if (!me.startsWith("owner:")) throw new Http(403, "Sign in to Product Studio to add an online project");
-      const b = (await body()) as { project?: string };
-      if (!b?.project || typeof b.project !== "string") throw new Http(422, "project: the online project id");
-      if ((await s.snapshots([id])).length) throw new Http(409, "That id is taken");
-      const row = await s.onlineProject(b.project, me.slice("owner:".length));
-      if (!row) throw new Http(404, "No such online project of yours");
-      const data = { ...row.data, name: row.name };
-      const bytes = new TextEncoder().encode(JSON.stringify(data));
-      const snap = describe(data, bytes.byteLength, "online", id);
-      await s.put(`snapshots/${id}.json`, bytes, "application/json");
-      await s.addSnapshot(snap);
-      await s.log("snapshot " + id, me);
-      const art = ((row.data.artwork as { assets?: unknown[] } | undefined)?.assets ?? []).length;
-      return json({ ...snap, warning: art ? `This project uses ${art} uploaded artwork file(s) that live only on the device; use Save private project file instead.` : undefined }, 201);
+      const warning = source === "online" && snap.studio === "product" && snap.artwork === 0 && await usesArtwork(s, id)
+        ? "This online copy has no uploaded artwork (it lives only on the device). Use Save private project file for projects with uploaded art." : undefined;
+      return json({ ...snap, warning }, 201);
     }
     if (method === "DELETE" && !action) {
       await s.removeSnapshot(id);
@@ -308,6 +312,14 @@ async function owner(d: Deps, me: string, method: string, parts: string[], body:
 
 // ---------- worker ----------
 let running: Promise<void> | null = null;
+let lastCleanup = 0;
+/** Delete expired files on ordinary requests too, so they never outlive their link for long even when no export runs. */
+function maybeCleanup(d: Deps) {
+  if (running || Date.now() - lastCleanup < LIMITS.cleanupEveryMs) return;
+  lastCleanup = Date.now();
+  d.background(cleanup(d.store).catch(e => console.error("agent cleanup", (e as Error)?.message)));
+}
+export const resetCleanupTimer = () => { lastCleanup = 0; };
 /** Start the worker after this response if nothing is running in this instance (the database lock keeps it to one render overall). */
 export function kick(d: Deps) {
   if (running) return;
@@ -318,6 +330,7 @@ export function kick(d: Deps) {
 export async function work(d: Deps) {
   const s = d.store;
   const started = Date.now();
+  lastCleanup = Date.now();
   await cleanup(s);
   while (Date.now() - started < LIMITS.claimWindowMs) {
     const job = await s.claim(LIMITS.staleSeconds);
@@ -391,10 +404,12 @@ export async function handle(req: Request, path: string, d: Deps): Promise<Respo
     if (method === "GET" && parts[0] === "files" && parts.length === 3) return await download(d, parts[1], parts[2]);
     if (parts[0] === "owner") {
       const me = await who(req, d.store, true);
+      maybeCleanup(d);
       return await owner(d, (me as { id: string }).id, method, parts, body);
     }
     const me = await who(req, d.store, false);
     const key = (me as { key: Key }).key;
+    maybeCleanup(d);
     if (method === "GET" && path === "/projects") return json(await granted(d.store, key));
     if (method === "POST" && path === "/exports") return await submit(d, key, await body());
     if (parts[0] === "exports" && parts.length === 2 && method === "GET") return await status(d, key, parts[1]);

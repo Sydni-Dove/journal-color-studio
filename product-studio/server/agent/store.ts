@@ -1,10 +1,11 @@
 /**
- * Where the export service keeps its state. Two preview-only tables and one private bucket in
- * Supabase ("Dove Expressions App 2"):
+ * Where the export service keeps its state: an ISOLATED Supabase project used only for exports
+ * (never the Hearing God / Product Studio project), holding two tables and one private bucket:
  *   agent_export_keys_preview  — hashed keys (agent keys, owner keys, owner account ids)
  *   agent_export_jobs_preview  — kind 'job' (exports), 'snapshot' (granted projects), 'event' (activity log)
  *   agent-exports-preview      — snapshots/<id>.json and exports/<job>.pdf, never public
- * Nothing here touches any other table except one read of product_studio_projects, checked by owner.
+ * The server's key for that project can reach nothing else. Owner sign-in is checked against the main
+ * project's PUBLIC auth endpoint (publishable key + Sydni's own session token) — no privileged key.
  * The memory store is the same contract for tests.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -27,6 +28,8 @@ export interface Store {
   addKey(k: Omit<Key, "created_at" | "revoked">): Promise<void>;
   revoke(label: string): Promise<number>;
   touch(hash: string): Promise<void>;
+  /** Count one request for this key in the current minute (shared by all server instances); returns the count. */
+  hit(hash: string): Promise<number>;
 
   snapshots(ids?: string[]): Promise<Snapshot[]>;
   addSnapshot(s: Snapshot): Promise<void>;
@@ -37,8 +40,8 @@ export interface Store {
   update(id: string, patch: Partial<Job>): Promise<void>;
   /** Atomically fail stalled renders and claim the oldest queued job of a live key; null when busy or empty. */
   claim(staleSeconds: number): Promise<Job | null>;
-  /** Render attempts started in the last 24 hours, all keys (the daily cost cap). */
-  rendersToday(): Promise<number>;
+  /** Render attempts in the last `ms` milliseconds, all keys (the daily and monthly cost caps). */
+  rendersSince(ms: number): Promise<number>;
   readyBytes(): Promise<number>;
   expiredReady(): Promise<Job[]>;
   cancelQueued(agentHashes: string[]): Promise<void>;
@@ -57,19 +60,27 @@ export interface Store {
   signedUpload(path: string): Promise<{ url: string; token: string }>;
   size(path: string): Promise<number | null>;
 
-  /** A Product Studio project saved online, only if `owner` owns it. */
-  onlineProject(id: string, owner: string): Promise<{ name: string; data: Record<string, unknown> } | null>;
-  /** The Supabase account behind a session token (owner sign-in), or null. */
+  /** The main-project Supabase account behind a session token (owner sign-in), or null. */
   account(token: string): Promise<string | null>;
 }
 
-export const KEYS = "agent_export_keys_preview";
-export const JOBS = "agent_export_jobs_preview";
-export const BUCKET = "agent-exports-preview";
+export const KEYS = "agent_export_keys";
+export const JOBS = "agent_export_jobs";
+export const BUCKET = "agent-exports";
 const iso = (t = Date.now()) => new Date(t).toISOString();
 const DONE = ["ready", "expired", "failed", "cancelled"];
 
-export function supabaseStore(url: string, secret: string): Store {
+/** The main project's public sign-in check: who does this session token belong to? (publishable key only) */
+export function ownerAuth(mainUrl: string, publishableKey: string) {
+  return async (token: string): Promise<string | null> => {
+    const r = await fetch(new URL("/auth/v1/user", mainUrl), { headers: { apikey: publishableKey, authorization: "Bearer " + token }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+    if (!r?.ok) return null;
+    const u = (await r.json().catch(() => null)) as { id?: string } | null;
+    return typeof u?.id === "string" ? u.id : null;
+  };
+}
+
+export function supabaseStore(url: string, secret: string, account: (token: string) => Promise<string | null>): Store {
   const sb: SupabaseClient = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
   const ok = <T>(r: { data: T; error: unknown }) => { if (r.error) throw r.error; return r.data; };
   const bucket = () => sb.storage.from(BUCKET);
@@ -81,6 +92,7 @@ export function supabaseStore(url: string, secret: string): Store {
     async addKey(k) { ok(await sb.from(KEYS).insert(k)); },
     async revoke(label) { return (ok(await sb.from(KEYS).update({ revoked: true }).eq("label", label).eq("revoked", false).select("hash")) as unknown[]).length; },
     async touch(hash) { ok(await sb.from(KEYS).update({ last_used_at: iso() }).eq("hash", hash)); },
+    async hit(hash) { return Number(ok(await sb.rpc("agent_export_hit", { key_hash: hash }))); },
 
     async snapshots(ids) {
       let q = sb.from(JOBS).select("id,spec,created_at").eq("kind", "snapshot");
@@ -96,9 +108,9 @@ export function supabaseStore(url: string, secret: string): Store {
     async addJobs(jobs) { ok(await sb.from(JOBS).insert(jobs.map(({ created_at: _c, ...j }) => j))); },
     async job(id) { return ok(await sb.from(JOBS).select("*").eq("id", id).eq("kind", "job").maybeSingle()) as Job | null; },
     async update(id, patch) { ok(await sb.from(JOBS).update({ ...patch, updated_at: iso() }).eq("id", id)); },
-    async claim(stale) { const rows = ok(await sb.rpc("agent_export_claim_preview", { stale_seconds: stale })) as Job[]; return rows?.[0] ?? null; },
-    async rendersToday() {
-      const rows = ok(await sb.from(JOBS).select("attempt").eq("kind", "job").gt("created_at", iso(Date.now() - 864e5)).neq("status", "cancelled")) as { attempt: number }[];
+    async claim(stale) { const rows = ok(await sb.rpc("agent_export_claim", { stale_seconds: stale })) as Job[]; return rows?.[0] ?? null; },
+    async rendersSince(ms) {
+      const rows = ok(await sb.from(JOBS).select("attempt").eq("kind", "job").gt("created_at", iso(Date.now() - ms)).neq("status", "cancelled")) as { attempt: number }[];
       return rows.reduce((n, r) => n + r.attempt, 0);
     },
     async readyBytes() {
@@ -134,25 +146,19 @@ export function supabaseStore(url: string, secret: string): Store {
       return f ? Number((f.metadata as { size?: number } | null)?.size ?? 0) : null;
     },
 
-    async onlineProject(id, owner) {
-      const r = ok(await sb.from("product_studio_projects").select("name,data").eq("id", id).eq("owner", owner).is("deleted_at", null).maybeSingle()) as { name: string; data: Record<string, unknown> } | null;
-      return r;
-    },
-    async account(token) {
-      const { data, error } = await sb.auth.getUser(token);
-      return error || !data.user ? null : data.user.id;
-    },
+    account,
   };
 }
 
 /** Same behaviour, in memory (tests and local runs). */
-export function memoryStore(online: Record<string, { owner: string; name: string; data: Record<string, unknown> }> = {}, accounts: Record<string, string> = {}): Store & { files: Map<string, Uint8Array> } {
+export function memoryStore(accounts: Record<string, string> = {}): Store & { files: Map<string, Uint8Array> } {
   const keys = new Map<string, Key>();
   const jobs = new Map<string, Job>();
   const snaps = new Map<string, Snapshot>();
   const events: Event[] = [];
   const files = new Map<string, Uint8Array>();
   let claiming = false;
+  const hits = new Map<string, { minute: number; n: number }>();
   const live = ["loading", "preparing", "printing", "validating"];
   return {
     files,
@@ -161,6 +167,7 @@ export function memoryStore(online: Record<string, { owner: string; name: string
     async addKey(k) { if (keys.has(k.hash)) throw new Error("duplicate key"); keys.set(k.hash, { ...k, revoked: false, created_at: iso() }); },
     async revoke(label) { let n = 0; for (const k of keys.values()) if (k.label === label && !k.revoked) { k.revoked = true; n++; } return n; },
     async touch(h) { const k = keys.get(h); if (k) k.last_used_at = iso(); },
+    async hit(h) { const minute = Math.floor(Date.now() / 60000), r = hits.get(h); const n = r && r.minute === minute ? r.n + 1 : 1; hits.set(h, { minute, n }); return n; },
     async snapshots(ids) { return [...snaps.values()].filter(s => !ids || ids.includes(s.id)); },
     async addSnapshot(s) { if (snaps.has(s.id)) throw new Error("duplicate snapshot"); snaps.set(s.id, s); },
     async removeSnapshot(id) { snaps.delete(id); },
@@ -179,7 +186,7 @@ export function memoryStore(online: Record<string, { owner: string; name: string
         return structuredClone(next);
       } finally { claiming = false; }
     },
-    async rendersToday() { return [...jobs.values()].filter(j => j.status !== "cancelled" && Date.parse(j.created_at) > Date.now() - 864e5).reduce((n, j) => n + j.attempt, 0); },
+    async rendersSince(ms) { return [...jobs.values()].filter(j => j.status !== "cancelled" && Date.parse(j.created_at) > Date.now() - ms).reduce((n, j) => n + j.attempt, 0); },
     async readyBytes() { return [...jobs.values()].filter(j => j.status === "ready").reduce((n, j) => n + Number(j.result?.bytes ?? 0), 0); },
     async expiredReady() { return [...jobs.values()].filter(j => j.status === "ready" && j.expires_at && Date.parse(j.expires_at) < Date.now()).map(j => structuredClone(j)); },
     async cancelQueued(hs) { for (const j of jobs.values()) if (j.status === "queued" && hs.includes(j.agent)) j.status = "cancelled"; },
@@ -193,7 +200,6 @@ export function memoryStore(online: Record<string, { owner: string; name: string
     async signedDownload(p, s, f) { return `memory://${p}?expires=${s}&download=${encodeURIComponent(f)}`; },
     async signedUpload(p) { return { url: `memory://upload/${p}`, token: "t" }; },
     async size(p) { return files.get(p)?.byteLength ?? null; },
-    async onlineProject(id, owner) { const r = online[id]; return r && r.owner === owner ? { name: r.name, data: r.data } : null; },
     async account(token) { return accounts[token] ?? null; },
   };
 }

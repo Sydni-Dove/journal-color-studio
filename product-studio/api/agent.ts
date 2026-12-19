@@ -1,19 +1,25 @@
 /**
  * Vercel function: the AI agent PDF export API, PREVIEW deployments only.
- * Every /api/agent/* request is rewritten here (vercel.json). It refuses to run on production and
- * says "not configured" until the preview has its own Supabase secret key (SUPABASE_SECRET_KEY,
- * Preview environment only). Nothing here is reachable from the studio's browser code.
+ * Every /api/agent/* request is rewritten here (vercel.json). Runs only when
+ *   - it is not production (VERCEL_ENV), and
+ *   - AGENT_EXPORT_SUPABASE_URL + AGENT_EXPORT_SUPABASE_SECRET_KEY name the ISOLATED export project
+ *     (set as branch-scoped, Sensitive Preview variables in the dedicated export Vercel project only).
+ * It refuses outright if pointed at the main Hearing God / Product Studio project. Otherwise "not configured".
  */
 import { waitUntil } from "@vercel/functions";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handle, type Deps } from "../server/agent/core.js";
-import { supabaseStore, type Store } from "../server/agent/store.js";
+import { ownerAuth, supabaseStore, type Store } from "../server/agent/store.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const openapi = JSON.parse(readFileSync(join(HERE, "..", "agent", "openapi.hosted.json"), "utf8")) as Record<string, unknown>;
 
-const SUPABASE_URL = process.env.SUPABASE_URL || "https://jnlvvlkwskidloripvtp.supabase.co";
+/** The main project (Hearing God, Product Studio). Only its PUBLIC sign-in check is used, for the owner page. */
+const MAIN_URL = "https://jnlvvlkwskidloripvtp.supabase.co";
+const MAIN_PUBLISHABLE = "sb_publishable_lopqr1HC3kjSio_vVFN_tg_VdBoTi4R"; // public browser key, already in the app
+const EXPORT_URL = process.env.AGENT_EXPORT_SUPABASE_URL ?? "";
+const EXPORT_SECRET = process.env.AGENT_EXPORT_SUPABASE_SECRET_KEY ?? "";
 const COLOR_ORIGIN = process.env.AGENT_COLOR_ORIGIN || "https://journal-color-studio.vercel.app";
 
 let store: Store | null = null;
@@ -31,10 +37,11 @@ async function serve(req: Request): Promise<Response> {
   const none = (status: number, detail: string) => Response.json({ detail }, { status, headers: { "cache-control": "no-store" } });
   if (process.env.VERCEL_ENV === "production") return none(404, "Not found");
   if (path === "/openapi.json" && req.method === "GET") return Response.json({ ...openapi, servers: [{ url: `${url.origin}/api/agent` }] });
-  if (path === "/health" && req.method === "GET") return Response.json({ ok: true, configured: !!process.env.SUPABASE_SECRET_KEY, env: process.env.VERCEL_ENV ?? "local" });
-  const secret = process.env.SUPABASE_SECRET_KEY;
-  if (!secret) return none(503, "Not configured: this preview has no export storage key yet");
-  store ??= supabaseStore(SUPABASE_URL, secret);
+  const isolated = !!EXPORT_URL && !!EXPORT_SECRET && new URL(EXPORT_URL).host !== new URL(MAIN_URL).host;
+  if (path === "/health" && req.method === "GET") return Response.json({ ok: true, configured: isolated, env: process.env.VERCEL_ENV ?? "local" });
+  if (EXPORT_URL && new URL(EXPORT_URL).host === new URL(MAIN_URL).host) return none(503, "Refusing to run against the main project; use the isolated export project");
+  if (!isolated) return none(503, "Not configured: this preview has no isolated export storage yet");
+  store ??= supabaseStore(EXPORT_URL, EXPORT_SECRET, ownerAuth(MAIN_URL, MAIN_PUBLISHABLE));
   const deps: Deps = {
     store,
     background: p => waitUntil(p),

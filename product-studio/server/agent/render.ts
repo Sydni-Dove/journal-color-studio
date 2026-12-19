@@ -153,7 +153,15 @@ export async function render(snapshot: Record<string, unknown>, spec: Spec, o: R
       if (!count) throw new RenderError("Nothing to export for that part");
       await o.stage("printing");
       const button = { whole: "exportBookPdf", cover: "exportCoverPdf", interior: "exportPdf" }[spec.part];
-      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 180_000 }), page.evaluate(b => document.getElementById(b)!.click(), button)]);
+      // With the interior-preview repair (PR #24) a planner page that cannot load shows #pageError
+      // instead of hanging: stop at once with its message rather than waiting out the timeout.
+      const pageError = page.waitForSelector("#pageError:not([hidden])", { state: "visible", timeout: 180_000 })
+        .then(async el => { throw new RenderError("Color Studio: " + ((await el?.innerText().catch(() => "")) || "a page could not load").replace(/\s+/g, " ").slice(0, 200)); });
+      pageError.catch(() => {});
+      const [download] = await Promise.race([
+        Promise.all([page.waitForEvent("download", { timeout: 180_000 }), page.evaluate(b => document.getElementById(b)!.click(), button)]),
+        pageError,
+      ]);
       const path = await download.path();
       pdf = new Uint8Array(await readFile(path));
     }

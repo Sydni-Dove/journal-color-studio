@@ -3,7 +3,7 @@
   "info": {
     "title": "Dove Expressions studio PDF export (preview)",
     "version": "1.0-preview",
-    "description": "Export finished Product Studio and Journal Color Studio projects as print-ready PDFs.\n\nHow to use: 1) GET /projects to see what this key may export. 2) POST /exports with up to 66 items; you get one job id per item, in order. 3) Poll GET /exports/{id} every 5 seconds until status is ready or failed (a 92-page planner takes about 15-30 seconds; jobs run one at a time). 4) GET the download link within an hour, check the sha256, and save under filename. A failed job can be retried once within 24 hours with POST /exports/{id}/retry.\n\nPrint quality: Product Studio PDFs come from Chromium's PDF printer at the saved trim size with bleed and embedded fonts; Color Studio PDFs come from the studio's own print export. Every PDF is checked (page count, page images, embedded fonts) before it is offered.\n\nLimits: 66 items per request, 100 renders per day, 120 requests per minute per key, 240 seconds per render, 100 MB per file, links last one hour, history seven days."
+    "description": "Export finished Product Studio and Journal Color Studio projects as print-ready PDFs.\n\nHow to use: 1) GET /projects to see what this key may export. 2) POST /exports with up to 66 items; you get one job id per item, in order. 3) Poll GET /exports/{id} every 5 seconds until status is ready or failed (a 92-page planner takes about 15-30 seconds; jobs run one at a time). 4) GET the download link within an hour, check the sha256, and save under filename (in Google Drive, inside the suggested folder path). A failed job can be retried once within 24 hours with POST /exports/{id}/retry.\n\nPrint quality: Product Studio PDFs come from Chromium's PDF printer at the saved trim size with bleed and embedded fonts; Color Studio PDFs come from the studio's own print export. Every PDF is checked (page count, page images, embedded fonts) before it is offered.\n\nLimits: 66 items per request, 20 renders per day and 150 per 30 days across all keys, 300 MB of finished PDFs kept at once, 120 requests per minute per key, 240 seconds per render, 100 MB per file, links last one hour, history seven days."
   },
   "servers": [
     {
@@ -152,6 +152,13 @@
           "phase": {
             "type": "string",
             "description": "When failed: the step it stopped at."
+          },
+          "folder": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Suggested Google Drive folder path, e.g. [\"Dove Expressions\",\"Exports\",\"Planner 2027\",\"2026-12-19\"]. Create it with your own Drive access (drive.file scope is enough) and upload the PDF there."
           }
         }
       },
@@ -215,7 +222,7 @@
             }
           },
           "429": {
-            "description": "Rate limit (120 requests per minute per key) or daily render cap (100 per day)",
+            "description": "Rate limit (120 requests per minute per key) or render cap (20 per day, 150 per 30 days)",
             "content": {
               "application/json": {
                 "schema": {
@@ -342,7 +349,7 @@
             }
           },
           "429": {
-            "description": "Rate limit (120 requests per minute per key) or daily render cap (100 per day)",
+            "description": "Rate limit (120 requests per minute per key) or render cap (20 per day, 150 per 30 days)",
             "content": {
               "application/json": {
                 "schema": {
@@ -415,7 +422,7 @@
             }
           },
           "429": {
-            "description": "Rate limit (120 requests per minute per key) or daily render cap (100 per day)",
+            "description": "Rate limit (120 requests per minute per key) or render cap (20 per day, 150 per 30 days)",
             "content": {
               "application/json": {
                 "schema": {
@@ -496,7 +503,7 @@
             }
           },
           "429": {
-            "description": "Rate limit (120 requests per minute per key) or daily render cap (100 per day)",
+            "description": "Rate limit (120 requests per minute per key) or render cap (20 per day, 150 per 30 days)",
             "content": {
               "application/json": {
                 "schema": {

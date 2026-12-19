@@ -1,18 +1,19 @@
 # AI agent PDF export — hosted preview
 
 Codex's export service (agent/api.py, agent/render.py) running as one Vercel function on the
-**Product Studio preview** only. Same request format, rules and limits; the SQLite file and
-private folder are replaced by two preview tables and one private bucket in Supabase.
+preview only. Same request format and rules; the SQLite file and private folder are replaced by two
+tables and one private bucket in a **separate, export-only Supabase project** (free), so the server's
+key can never reach Hearing God data.
 
 | Piece | Where |
 | --- | --- |
 | API (agent + owner endpoints, worker) | `server/agent/core.ts`, entry `api/agent.ts`, route `/api/agent/*` |
 | Renderer (real headless Chromium) | `server/agent/render.ts` (port of render.py) |
 | PDF checks (page count, page images, embedded fonts) | `server/agent/validate.ts` (PyMuPDF → pdf-lib) |
-| Storage | `server/agent/store.ts` → `agent_export_keys_preview`, `agent_export_jobs_preview`, bucket `agent-exports-preview` |
+| Storage | `server/agent/store.ts` → `agent_export_keys`, `agent_export_jobs`, bucket `agent-exports` in the export-only project |
 | Owner page | `/agent-access.html` on the preview |
 | Agent instructions | `/api/agent/openapi.json` (source `agent/openapi.hosted.json`) |
-| Migration | `supabase/migrations/20261218170000_agent_export_preview.sql` (repo root) |
+| Export project schema | `agent/supabase/export-project.sql` (run once in the export-only project) |
 | Tests | `tests/agent/api.test.ts` (rules), `tests/agent/e2e.test.ts` (real Chromium, both studios) |
 
 ## How an agent uses it
@@ -26,7 +27,7 @@ private folder are replaced by two preview tables and one private bucket in Supa
 4. Failed jobs say `error` and `phase`; `POST /exports/{id}/retry` once within 24 h.
 
 While the preview is behind Vercel login, an agent also sends `x-vercel-protection-bypass: <secret>`
-(Vercel → Project → Settings → Deployment Protection → Protection Bypass for Automation).
+(set on the dedicated **dove-agent-export** Vercel project only, so it opens nothing else).
 
 ## Both studios
 
@@ -41,7 +42,7 @@ While the preview is behind Vercel login, an agent also sends `x-vercel-protecti
 
 | Data | Where it lives | How an agent gets it |
 | --- | --- | --- |
-| Product Studio project settings | Online (`product_studio_projects`, owner-only) | Owner page → "Add online project" (server checks the row is Sydni's) |
+| Product Studio project settings | Online (`product_studio_projects`, owner-only) | Owner page → "Add online project": read in Sydni's browser with her own sign-in, then uploaded as a snapshot. The server never reads this table. |
 | Product Studio uploaded artwork | **This device only** (IndexedDB) | "Save private project file" on that device → owner page → "Add file" |
 | Color Studio designs, custom palettes, uploads | **This device only** (localStorage + IndexedDB) | "Save private project file" (Color Studio → Export) → "Add file" |
 | Cover Studio items | Online (`product-studio-artwork` bucket) | Not used by this API |
@@ -49,41 +50,45 @@ While the preview is behind Vercel login, an agent also sends `x-vercel-protecti
 A snapshot never changes; edits need a new file and a new id. If an online project uses uploaded
 artwork, the owner page warns that the online copy has no artwork and asks for the file instead.
 
-## Google Drive, folders and file naming (designed, not built)
+## Google Drive (prepared, no Drive access granted)
 
-No Drive connection exists yet (it would need Sydni's approval of a Google sign-in). The API is
-ready for it: every job returns a stable `filename` and `sha256`, and a batch id groups one request.
-The planned shape: an owner setting "Save finished PDFs to Google Drive", folder
-`Dove Expressions/Exports/<project>/<YYYY-MM-DD>/`, file `<filename>`; the worker would upload after
-validation and record the Drive file id in the job result. Until then an agent saves the file
-itself under `filename` (agent/client.py does this, never overwriting).
+Every ready job returns `filename`, `sha256` and `folder`
+(`["Dove Expressions","Exports","<project>","<YYYY-MM-DD>"]`). Step 1, no new access: the agent
+downloads the PDF and uploads it with **its own** Drive connection into that folder. Step 2, only if
+Sydni approves later: a Google sign-in with the `drive.file` scope, which Google classes as
+non-sensitive and which reaches only files this app creates, never the rest of her Drive. No
+`drive` or `drive.readonly` scope, no paid Google service.
 
 ## Cost control (no paid services)
 
 - 1 render at a time overall (database lock), 240 s per render, function stops at 300 s.
-- 100 renders per rolling day across all keys; 66 items per request; 120 requests per minute per key
-  (per server instance).
-- Files over 100 MB are rejected; new renders stop above ~1 GB of live files.
-- Links expire after 1 h; expired files are deleted on the next run; job history and activity
-  are deleted after 7 days. Snapshots stay until removed on the owner page.
-- No cron and no background polling: work only starts when an agent submits or checks a job.
-- Uses only the existing Supabase project (free tier) and the Vercel preview function.
+- 20 renders per day and 150 per 30 days across all keys; 66 items per request; 120 requests per
+  minute per key, counted in the database (holds across server instances).
+- Files over 100 MB are rejected; new renders stop above 300 MB of kept PDFs (the free plan's
+  1 GB storage and 5 GB transfer are shared by every project in the organization).
+- Links expire after 1 h. Expired PDFs are deleted on the next request of any kind (checked at most
+  every 10 minutes); job history and activity are deleted after 7 days.
+- No cron and no polling of the database: work only starts when an agent submits or checks a job.
+- A second free Supabase project costs $0 (the free plan allows two active projects; paused ones do
+  not count). It pauses after 7 quiet days; resuming in the dashboard is free.
 
 ## Isolation and security
 
-- The function answers 404 on production (`VERCEL_ENV=production`) and 503 until the preview has
-  `SUPABASE_SECRET_KEY` (Preview environment only). No key is in code, Git or the browser.
-- Tables have row level security on and no policies: browsers (publishable key) cannot read them.
-  Only the server's secret key can. Nothing existing was changed.
-- Agent keys: random 256-bit, stored as SHA-256, scoped to listed projects, revocable by label
-  (revoking cancels queued jobs and kills live links). Owner endpoints accept only Sydni's signed-in
-  session (listed as an owner) or an owner key.
-- Every job is checked against the key that made it; download links are 256-bit random, compared in
-  constant time, expire in an hour and redirect to two-minute signed storage links.
-- Rendering: each page request is answered from an allowlist (built Product Studio files, Journal
-  Color Studio page files, Google Fonts); everything else is blocked.
-- Activity log: queued, stages, ready/failed, downloads, grants, revokes, snapshots (owner page).
+| Threat | Control |
+| --- | --- |
+| Server key reads Hearing God or Product Studio data | The only secret key the function holds belongs to the export-only project, which contains no app data. The function refuses to start if pointed at the main project. Owner sign-in is checked with the main project's public key (`/auth/v1/user`), the same check any browser can make. |
+| A leaked bypass opens other previews | The bypass is set on a dedicated Vercel project that deploys only this branch's export API, not on dove-product-studio. |
+| Key in code or Git | Two Sensitive environment variables, Preview + branch `claude/agent-export-hosted` only, in the dedicated project. Production answers 404. |
+| Browser reads export tables | RLS on, no policies, grants revoked from anon/authenticated; RPCs executable only by service_role. |
+| Agent key theft | Keys are random 256-bit `dak_…`, stored only as SHA-256, scoped to listed projects, revocable (revoking cancels queued jobs and stops live links), 120 requests/minute. |
+| One agent fetching another's PDF | Every job lookup, retry and download checks the job's owning key; link tokens are per job, 256-bit, constant-time compared, one hour, then a two-minute signed URL. Tested. |
+| Renderer reaching the internet | Page requests answered from an allowlist (built Product Studio, Journal Color Studio files, Google Fonts); everything else blocked. |
+
+Audit note (Dec 19, read-only): in the main project several `dp_` tables are readable by any
+signed-in user, and `dp_lesson_progress` allows any signed-in user to write rows for any lesson.
+That is why a "signed-in service user" in the main project was rejected as not least-privilege.
+Not changed; flagged for Sydni.
 
 ## Removing it
 
-Delete the function (`api/agent.ts`, `server/agent`) and run the down section of the migration.
+Delete the dedicated Vercel project, pause or delete the export-only Supabase project (or run the REMOVE section of `agent/supabase/export-project.sql`). The two `_preview` tables and bucket added to the main project on Dec 18 are no longer used; their removal SQL is in `supabase/migrations/20261218170328_agent_export_preview.sql` and waits for Sydni's approval.
