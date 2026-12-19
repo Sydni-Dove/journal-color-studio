@@ -38,7 +38,7 @@ async function serve(req: Request): Promise<Response> {
   if (process.env.VERCEL_ENV === "production") return none(404, "Not found");
   if (path === "/openapi.json" && req.method === "GET") return Response.json({ ...openapi, servers: [{ url: `${url.origin}/api/agent` }] });
   const isolated = !!EXPORT_URL && !!EXPORT_SECRET && new URL(EXPORT_URL).host !== new URL(MAIN_URL).host;
-  if (path === "/health" && req.method === "GET") return Response.json({ ok: true, configured: isolated, env: process.env.VERCEL_ENV ?? "local", store: isolated ? new URL(EXPORT_URL!).hostname.split(".")[0] : null });
+  if (path === "/health" && req.method === "GET") return Response.json({ ok: true, configured: isolated, env: process.env.VERCEL_ENV ?? "local", store: isolated ? new URL(EXPORT_URL!).hostname.split(".")[0] : null, sees: { url: !!EXPORT_URL, secret: !!EXPORT_SECRET }, branch: process.env.VERCEL_GIT_COMMIT_REF ?? null });
   if (EXPORT_URL && new URL(EXPORT_URL).host === new URL(MAIN_URL).host) return none(503, "Refusing to run against the main project; use the isolated export project");
   if (!isolated) return none(503, "Not configured: this preview has no isolated export storage yet");
   store ??= supabaseStore(EXPORT_URL, EXPORT_SECRET, ownerAuth(MAIN_URL, MAIN_PUBLISHABLE));
