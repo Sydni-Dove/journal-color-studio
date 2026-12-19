@@ -98,10 +98,23 @@ for (const id of sub.body.jobs) {
 }
 ok("B cannot use A's link token on its own job id", (await call("GET", links[0]?.replace(/\/files\/[^/]+\//, "/files/" + "0".repeat(32) + "/") ?? "/files/x/y")).status === 404);
 
+// Signed storage URL issued BEFORE revocation: does revoking the key stop it, or only new ones?
+const pre = await call("GET", links[0]);
+const issuedAt = Date.now();
+const preUrl = pre.location;
 const rv = await call("POST", "/owner/keys/revoke", OWNER, { label: "live-agent-a-" + stamp });
+const afterRevoke = (await fetch(preUrl)).status;
+console.log(`INFO signed URL issued before revoke, fetched ${Date.now() - issuedAt} ms after issue (right after revoke): HTTP ${afterRevoke}`);
+results.push({ name: "signed URL right after revoke (observed)", pass: true, detail: "HTTP " + afterRevoke });
 ok("owner revokes agent A", rv.status === 200, JSON.stringify(rv.body));
 ok("revoked key is refused", (await call("GET", "/projects", A)).status === 401);
 ok("revoked key's download links stop", links.length > 0 && (await Promise.all(links.map(l => call("GET", l)))).every(r => r.status !== 302));
+
+const wait = issuedAt + 125_000 - Date.now();
+if (wait > 0) await new Promise(r => setTimeout(r, wait));
+const afterExpiry = await fetch(preUrl);
+console.log(`INFO same signed URL ${Math.round((Date.now() - issuedAt) / 1000)} s after issue (link life 120 s): HTTP ${afterExpiry.status} ${(await afterExpiry.text()).slice(0, 120)}`);
+ok("signed URL stops after its 120 s life", afterExpiry.status >= 400, "HTTP " + afterExpiry.status);
 
 await call("POST", "/owner/keys/revoke", OWNER, { label: "live-agent-b-" + stamp });
 for (const id of [...ids, otherId]) await call("DELETE", "/owner/snapshots/" + id, OWNER);
