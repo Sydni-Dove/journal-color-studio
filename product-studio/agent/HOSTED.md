@@ -15,6 +15,7 @@ key can never reach Hearing God data.
 | Agent instructions | `/api/agent/openapi.json` (source `agent/openapi.hosted.json`) |
 | Export project schema | `agent/supabase/export-project.sql` (run once in the export-only project) |
 | Tests | `tests/agent/api.test.ts` (rules), `tests/agent/e2e.test.ts` (real Chromium, both studios) |
+| Live check | `agent/live-check.mjs` (against a deployed preview, fictional content, cleans up after itself) |
 
 ## How an agent uses it
 
