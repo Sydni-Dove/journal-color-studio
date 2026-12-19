@@ -17,9 +17,12 @@ _Last updated: 2026-12-19 — AI agent PDF export redesigned for least privilege
   - Limits tightened: 20 renders a day, 150 per 30 days, 300 MB kept. The rate limit is counted in the database. Expired PDFs are deleted on any request (at most every 10 minutes). Each job returns a `folder` for Google Drive (agent-side upload; a later `drive.file` sign-in only with approval).
   - Tests (10) also prove: hashed keys, project scope, no cross-agent reads, retries or downloads, a DB-counted rate limit, recovery from a crashed render, the 30-day cap, and cleanup.
   - Audit (read-only): several `dp_` tables are readable by any signed-in user, and `dp_lesson_progress` is writable by any signed-in user. Flagged to Sydni; not changed.
+- **Created Dec 19 with Sydni's approval:**
+  - Supabase project `dove-agent-export` (`byxdbhbxliwpjhlaxlyb`, us-west-2, Free plan). Schema applied, with her owner row. Checked: anon/authenticated have no table or function access; RLS on; bucket `agent-exports` private; only the 2 export tables exist.
+  - Vercel project `dove-agent-export` (`prj_sWGdcjWO0sOpjDFn1GeAtS6B8v2o`): same repo, root `product-studio`, Node 24, Vercel login on all deployments, builds only branch `claude/agent-export-hosted` (ignored-build-step command).
 - **Waiting on Sydni:**
-  1. create the export-only Supabase project and run the SQL;
-  2. create the dedicated Vercel project;
+  1. (done) export-only Supabase project + SQL;
+  2. (done) dedicated Vercel project;
   3. add the 2 branch-scoped Sensitive variables;
   4. approve the bypass on that project only;
   5. later, approve removing the Dec 18 `_preview` tables and bucket from the main project.
