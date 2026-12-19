@@ -85,6 +85,16 @@ non-sensitive and which reaches only files this app creates, never the rest of h
 | One agent fetching another's PDF | Every job lookup, retry and download checks the job's owning key; link tokens are per job, 256-bit, constant-time compared, one hour, then a two-minute signed URL. Tested. |
 | Renderer reaching the internet | Page requests answered from an allowlist (built Product Studio, Journal Color Studio files, Google Fonts); everything else blocked. |
 
+Revocation, as actually measured on the live preview (Dec 19):
+- Revoking a key immediately refuses that key (401) and immediately stops its `/files/...` download
+  links (404). No new storage URL can be issued for its jobs.
+- A signed storage URL **already issued** before the revoke keeps working until it expires: fetched
+  2.6 s after issue, right after revoking, it returned the PDF (HTTP 200). At 125 s it returned
+  HTTP 400 `InvalidJWT: "exp" claim timestamp check failed`. Supabase signs these URLs itself, so
+  the export server cannot recall one; the exposure is capped at 120 seconds, and only for a URL
+  that was already handed out. Possible hardening: delete the revoked agent's PDFs at revoke time,
+  which would make even those URLs fail at once.
+
 Audit note (Dec 19, read-only): in the main project several `dp_` tables are readable by any
 signed-in user, and `dp_lesson_progress` allows any signed-in user to write rows for any lesson.
 That is why a "signed-in service user" in the main project was rejected as not least-privilege.

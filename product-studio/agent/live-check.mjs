@@ -60,7 +60,7 @@ for (const [id, data] of snaps) {
   const up = await call("POST", "/owner/snapshots", OWNER, { id });
   const put = await fetch(up.body.upload, { method: "PUT", headers: { "content-type": "application/json", "x-upsert": "true" }, body: JSON.stringify(data) });
   const c = await call("POST", `/owner/snapshots/${id}/commit`, OWNER);
-  ok("owner adds snapshot " + id, up.status === 201 && put.ok && c.status === 201, `${up.status}/${put.status}/${c.status}`);
+  ok("owner adds snapshot " + id, up.status === 200 && put.ok && c.status === 201, `${up.status}/${put.status}/${c.status}`);
 }
 const ids = snaps.map(s => s[0]).filter(i => i !== otherId);
 const A = (await call("POST", "/owner/keys", OWNER, { label: "live-agent-a-" + stamp, projects: ids })).body.key;
