@@ -26,6 +26,7 @@ _Last updated: 2026-12-19 — AI agent PDF export redesigned for least privilege
   3. add the 2 branch-scoped Sensitive variables;
   4. approve the bypass on that project only;
   5. later, approve removing the Dec 18 `_preview` tables and bucket from the main project.
+- Dec 19: Sydni set both variables (Preview only, Sensitive) in dove-agent-export; live check in progress. `agent/live-check.mjs` = live test; `agent/CLEANUP-dec18.md` = removal plan for the Dec 18 objects (waits for her approval).
 - Coordination: the Journal Color Studio interior preview fix (`claude/jcs-interior-preview-fix`) changes only `index.html`; this branch never touches `index.html`. The renderer also stops with a clear error if that fix's page-error overlay appears.
 - Verified locally with real Chromium (fictional data): an agent key exported a 92-page planner (coral arrangement 2, 4 embedded fonts, 4.4 MB) and a 2-page Berry Pink Prayer Journal cover, downloaded and checked both (page count, checksum).
 - Not yet done: the live end-to-end request (needs the steps above); the MWG Planner 2027 inside pages (private source PDF not on the public site).
