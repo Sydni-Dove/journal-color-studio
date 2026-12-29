@@ -7,6 +7,12 @@ _Last updated: 2026-12-18 — Meetings with God planner fixes from Sydni's iPhon
 
 
 
+## All page titles one size + no trailing blank page, rebuilt on current main (2026-12-29, branch `claude/planner-title-fix-iphone-export`; preview only, NOT merged or live)
+
+Sydni asked for a fresh preview: the Dec 12 fix from `claude/title-sizes-backcover` (306ffd4) on current `main` (9f3c63e), so it also has main's iPhone export fixes (export never stays on "Preparing", Download PDF without the print window). One cherry-pick, no conflicts, no other changes; the old branch's HANDOFF commit was not copied (this note replaces it).
+- Checks: 1,945 unit tests and the build pass; all 37 browser test files pass (two need `CHROMIUM_PATH` set off a Mac: ai-document, cover-studio), including `whole-book-pdf` and `print-now`.
+- Her saved planner was only read, never changed. A private, signed-out copy (online saving blocked) with "All page titles" at 22 pt exported on the Vercel preview: 74 pages, 630 × 810 pt (8.5 × 11 with bleed), end cover last, nothing after it, covers at full resolution, same layout as her Dec 12 export. To get the same in the app she sets Design → Colors and fonts → Typography → All page titles (22 pt matches her notes and month titles).
+
 ## Journal Color Studio: one palette library for every journal (2026-12-18, preview only)
 
 - SHARED_TO and sharedPalettes are gone. `builtinPalettes()` is every built-in palette, each name once: the Dream Journal's, every journal's own (JOURNAL_PALETTES) and the color families. A palette added to any of those lists joins every journal automatically.
