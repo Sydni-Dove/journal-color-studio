@@ -13,10 +13,10 @@
  * Output is identical for preview and print because both read the same
  * cache entry (print waits for prepareRasters before opening the dialog).
  */
-import { findAsset, type MarbleAsset, type WatercolorAsset } from "../design-library/library";
+import { findAsset, type MarbleAsset, type PatternAsset, type WatercolorAsset } from "../design-library/library";
 import { ExportStepError, exportLimits, seconds, withRetry, withTimeout } from "../engines/print/guard";
 import { jcsPaletteRoles } from "../design-library/palettes";
-import { floralSoftFill, marbleLUTs, marbleStats, paintMarblePixels, paintPatternPixels, toneTransferPixels, veinCoverage, type MarbleStats } from "./recolorMath";
+import { cheetahRim, floralSoftFill, marbleLUTs, marbleStats, paintMarblePixels, paintPatternPixels, paintTonePixels, toneTransferPixels, veinCoverage, type MarbleStats } from "./recolorMath";
 
 export type RasterRequest = {
   assetId: string;
@@ -151,10 +151,11 @@ async function renderMarble(asset: MarbleAsset, img: HTMLImageElement, r: Raster
   return out.canvas;
 }
 
-function renderPattern(img: HTMLImageElement, r: RasterRequest, w: number, h: number) {
+function renderPattern(asset: PatternAsset, img: HTMLImageElement, r: RasterRequest, w: number, h: number) {
   // Always cover-fitted: stripes keep their proportions in every band shape (never stretched).
   const out = pixels(img, w, h, "cover", r.zoom);
-  paintPatternPixels(out.data.data, r.roles.base, r.roles.vein);
+  if (asset.tones === 3) paintTonePixels(out.data.data, r.roles.base, cheetahRim(r.roles.base, r.roles.vein, r.roles.deep), r.roles.vein);
+  else paintPatternPixels(out.data.data, r.roles.base, r.roles.vein);
   out.ctx.putImageData(out.data, 0, 0);
   return out.canvas;
 }
@@ -224,7 +225,7 @@ export function ensureRaster(r: RasterRequest): Promise<string> {
     p = (src ? loadImage(src) : Promise.resolve(null)).then(async (img) => {
       const t0 = performance.now();
       const c =
-        asset.type === "watercolor" ? await renderWatercolor(asset, r, w, h) : asset.type === "marble" ? await renderMarble(asset, img!, r, w, h) : asset.type === "pattern" ? renderPattern(img!, r, w, h) : renderFloral(img!, r, w, h);
+        asset.type === "watercolor" ? await renderWatercolor(asset, r, w, h) : asset.type === "marble" ? await renderMarble(asset, img!, r, w, h) : asset.type === "pattern" ? renderPattern(asset, img!, r, w, h) : renderFloral(img!, r, w, h);
       const url = await toUrl(c, asset.type === "floral");
       done.set(key, url);
       if (done.size > MAX_DONE) {

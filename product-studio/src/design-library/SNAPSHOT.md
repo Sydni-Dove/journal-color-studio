@@ -184,6 +184,17 @@ and left of x = 650 px, where Canva's edge mirror begins — a 644 px square cen
 print's own median ground colour outside its soft edge. No mirroring, no redrawing, colours as designed. It replaces
 the procedurally drawn spots Product Studio used before (those were never Sydni's artwork).
 
+## Cheetah print sheet (2026-12-30)
+
+| Asset | Source | File | SHA-1 |
+|---|---|---|---|
+| dove-pattern-cheetah (three-tone ink map, 1856 × 2560, seamless) | `assets/leopard-plan-with-purpose.jpg` (above), via `tools/build_cheetah_pattern.py` | `assets/pattern-cheetah.jpg` | 01fe7ee2fae7dfe73bd84548d26725c6d7b60d9b |
+| Picker thumbnail | the sheet's top square at 160 px | `assets/thumbs/pattern-cheetah.jpg` | b9648eca65cafcb12069cf89fa0d01eb95bafa8b |
+
+Every spot is lifted from Sydni's print (only spots wholly inside its own circle), turned or flipped, and scattered on a
+sheet that wraps, so it repeats without a seam or a mirror line. Grey levels: 0 = ground, about 128 = rosette rim and
+centre, 255 = spot. Recolored onto the design's ground and spot roles, with rims in the palette's title color.
+
 ## Palettes added 2026-11-13 (Cover Studio)
 
 From the repository's `palettes/studio-palettes.json`, values copied unchanged: **Violet + Peach Cloud** (Dream Journal) joins the snapshotted palettes (`PALETTES` 46 → 47). The 18 Prayer Journal / Prayer Warrior / Warring Woman palettes are cover-only (see the table above). JCS's own "Dove Signature" is not added (Product Studio's own is canonical); a collection from the standalone generator that used it opens with Product Studio's. No artwork or other palette changed.

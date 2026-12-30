@@ -282,6 +282,27 @@ export function veinCoverage(overlay: Uint8ClampedArray, map: Uint8ClampedArray,
  * rebuilt between the ground and ink colors, so only the colors change —
  * never a flat tint over the artwork. Reads the map's R channel in place.
  */
+/**
+ * Three-tone pattern (cheetah): 0 → ground, 128 → rim, 255 → spot, blending between. When the rim color is too
+ * close to the spot color to read (the palette's title color is also its pattern ink), it is drawn between spot
+ * and ground instead, so the rosettes keep their rims.
+ */
+export function cheetahRim(ground: string, ink: string, title: string): string {
+  const G = hexRgb(ground), P = hexRgb(ink), T = hexRgb(title);
+  const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const rim: Rgb = dist(T, P) < 60 || dist(T, G) < 60 ? (P.map((v, k) => Math.round(v + (G[k] - v) * 0.42)) as Rgb) : T;
+  return "#" + rim.map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+export function paintTonePixels(d: Uint8ClampedArray, ground: string, rim: string, ink: string): void {
+  const G = hexRgb(ground), R = hexRgb(rim), P = hexRgb(ink);
+  for (let i = 0; i < d.length; i += 4) {
+    const v = d[i] / 255;
+    const [a, b, t] = v < 0.5 ? [G, R, v / 0.5] : [R, P, (v - 0.5) / 0.5];
+    for (let k = 0; k < 3; k++) d[i + k] = a[k] + (b[k] - a[k]) * t;
+    d[i + 3] = 255;
+  }
+}
+
 export function paintPatternPixels(d: Uint8ClampedArray, ground: string, ink: string): void {
   const B = hexRgb(ground), P = hexRgb(ink);
   for (let i = 0; i < d.length; i += 4) {

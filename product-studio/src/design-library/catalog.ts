@@ -2,7 +2,7 @@
  * CURATED DESIGN LIBRARY — what the editor offers, grouped the way a designer
  * thinks about it. The raw snapshot (library.ts) is never listed file by file.
  *
- *   BACKGROUND / SURFACE   Marble · Watercolor (Abstract) · Stripes · Solid
+ *   BACKGROUND / SURFACE   Marble · Watercolor (Abstract) · Stripes · Animal print · Solid
  *   DECORATIVE ELEMENTS    Floral · Line art
  *
  * A background is a surface the page is printed on (full background, header /
@@ -43,6 +43,7 @@ export const BACKGROUND_GROUPS: CatalogGroup[] = [
     label: "Stripes",
     designs: [asset("jcs-pattern-cabana", "Wide two-tone stripes", "Cabana"), asset("jcs-pattern-pinstripe", "Woven fabric stripes"), asset("jcs-pattern-bias", "Diagonal fabric stripes")],
   },
+  { id: "animal", label: "Animal print", designs: [asset("dove-pattern-cheetah", "Your cheetah print, in your palette", "Cheetah")] },
   { id: "solid", label: "Solid", designs: [{ value: "solid", label: "Solid color", hint: "One palette color", style: "solid" }] },
 ];
 

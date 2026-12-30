@@ -97,6 +97,8 @@ export function CoverDividerControls({ step, set, applyPreset, pickLuxe, titleFo
     {luxe && <>
       <button className="btn" onClick={applyPreset}>Use matching palette & script title again</button>
       <p className="hint">Brings back the Cheetah Luxe palette and script title for the whole book if you changed them.</p>
+      <Segmented label="Cheetah print colors" value={o.cheetahColors === "palette" ? "palette" : "own"} options={[{ value: "own", label: "As designed" }, { value: "palette", label: "My palette" }]} onChange={(v) => change({ cheetahColors: v === "palette" ? "palette" : undefined })} />
+      <p className="hint">{o.cheetahColors === "palette" ? "The cheetah circles take your palette: background, rims and spots. For cheetah on the inside pages, choose Background → Animal print → Cheetah." : "Your cheetah print in its own tan and black. For cheetah on the inside pages, choose Background → Animal print → Cheetah."}</p>
     </>}
     {surface && <>
       <Segmented label="Artwork colors" value={o.surfaceColors === "palette" ? "palette" : "own"} options={[{ value: "own", label: ownPaletteId(o.surfaceId) ? "Its own colors" : "As designed" }, { value: "palette", label: "My palette" }]} onChange={(v) => change({ surfaceColors: v })} />

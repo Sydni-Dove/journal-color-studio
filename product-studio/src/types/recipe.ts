@@ -263,6 +263,8 @@ export type CoverDividerSettings = {
   surfaceId?: string;
   /** The art in its own Journal Color Studio colors (default) or in this product's palette. */
   surfaceColors?: "own" | "palette";
+  /** Neutral Cheetah Luxe's cheetah circles (and cheetah tab): Sydni's print as designed (default) or in this product's palette. */
+  cheetahColors?: "palette";
   /** A panel behind the wording, so it reads on busy art (design-library covers). */
   textPanel?: boolean;
   /** The panel's look (Journal Color Studio's title plate): shape, fill, opacity, outline, inner trim line. */

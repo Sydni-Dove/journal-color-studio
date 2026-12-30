@@ -70,6 +70,7 @@ export const DECORATION_CAPABILITIES: Record<string, DecorationCapability[]> = {
   "jcs-pattern-cabana": SURFACE,
   "jcs-pattern-pinstripe": SURFACE,
   "jcs-pattern-bias": SURFACE,
+  "dove-pattern-cheetah": SURFACE,
   "jcs-floral-bouquet": ["title-rule-right", "title-rule-left", "title-rule-center", "table-corner", "footer-flourish", "top-bottom"],
   "jcs-floral-corner": ["corner-contained", "corner-bleed", "table-corner"],
   "jcs-floral-sprig": ["title-rule-right", "title-rule-left", "title-rule-center", "title-left", "title-right", "table-corner"],

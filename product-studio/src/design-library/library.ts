@@ -36,6 +36,7 @@ import marblePeachVeins from "./assets/marble-peach-gold.png?url";
 import patternCabana from "./assets/pattern-cabana.png?url";
 import patternPinstripe from "./assets/pattern-pinstripe.png?url";
 import patternBias from "./assets/pattern-bias.png?url";
+import patternCheetah from "./assets/pattern-cheetah.jpg?url";
 import abstractLayers from "./assets/abstract64/layers.json?url";
 import type { DecorationCapability, DecorativePlacement } from "../types/theme";
 import { DECORATION_CAPABILITIES, placementsForCapabilities } from "./placement";
@@ -116,7 +117,16 @@ export type MarbleAsset = Base & {
  * 255 = full ink). Rebuilt between two palette roles: ground + ink.
  * `original` = the design's own Canva colors (JCS PATTERNS `original`).
  */
-export type PatternAsset = Base & { type: "pattern"; original: { ground: string; ink: string }; thumb?: string };
+export type PatternAsset = Base & {
+  type: "pattern";
+  original: { ground: string; ink: string };
+  thumb?: string;
+  /**
+   * Three tones (the cheetah print): 0 = ground, ~128 = rosette rim and centre, 255 = spot. The rim is painted
+   * in the palette's title color (it follows the arrangement); ground and spots are the design's two roles.
+   */
+  tones?: 3;
+};
 /** Full-color floral artwork, recolored by hue family onto five roles. */
 export type FloralAsset = Base & { type: "floral"; usage: "bouquet" | "corner" | "sprig"; thumb?: string };
 /** Single-color line art (white alpha mask), tinted with one role. */
@@ -212,6 +222,9 @@ const RAW_ASSETS: Raw<DesignAsset>[] = [
   { ...snap3("8ed5ace"), type: "pattern", id: "jcs-pattern-cabana", label: "Cabana stripe", sourceFile: "pattern-cabana.png", sha1: "02c8f892db89c6af4c86b6e856c8546a8cf909d8", url: patternCabana, size: { w: 1700, h: 1688 }, original: { ground: "#FCF7F1", ink: "#8D9DB6" } },
   { ...snap3("8ed5ace"), type: "pattern", id: "jcs-pattern-pinstripe", label: "Pinstripe", sourceFile: "pattern-pinstripe.png", sha1: "37574a25225c4ff89e8036449194ac21ac268c66", url: patternPinstripe, size: { w: 1656, h: 1120 }, original: { ground: "#EDF1FA", ink: "#07080D" } },
   { ...snap3("8ed5ace"), type: "pattern", id: "jcs-pattern-bias", label: "Bias stripe", sourceFile: "pattern-bias.png", sha1: "52df1d2e476c0e6e9d0ffbfe8cab25fc469375ba", url: patternBias, size: { w: 1692, h: 1120 }, original: { ground: "#F1F2F6", ink: "#040306" } },
+  // Cheetah print: Sydni's own leopard print (leopard-plan-with-purpose.jpg), its spots scattered on a seamless
+  // sheet by tools/build_cheetah_pattern.py so it can repeat across bands and backgrounds in her palette.
+  { ...snap3("c4846fc"), snapshotted: "2026-12-30", type: "pattern", tones: 3, id: "dove-pattern-cheetah", label: "Cheetah print", sourceFile: "pattern-cheetah.jpg", sha1: "01fe7ee2fae7dfe73bd84548d26725c6d7b60d9b", url: patternCheetah, size: { w: 1856, h: 2560 }, original: { ground: "#E3B98F", ink: "#120A07" } },
   // Watercolor (JCS bg-abstract, "Your Canva page 64 art"): rebuilt from its original layers so each color group recolors.
   { ...snap3("46fd8ab"), type: "watercolor", id: "jcs-watercolor-abstract", label: "Abstract watercolor", sourceFile: "abstract64/layers.json", sha1: "c2406b25ef45f5abec83e6eb1a124c3fa276ee0f", url: abstractLayers, size: { w: 612, h: 792 },
     layers: abstractLayersOf(), asDesigned: "Abstract Watercolor", layerNames: { stone: "Deep shapes", highlight: "Pink washes", accent: "Orange + peach shapes", vein: "Gold lines + splatter" } },

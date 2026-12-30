@@ -7,6 +7,13 @@ _Last updated: 2026-12-18 — Meetings with God planner fixes from Sydni's iPhon
 
 
 
+## Cheetah print in the palette: inside-page design + cover circles (2026-12-30, branch claude/palette-recolors-pages; preview only, NOT merged or live)
+
+Sydni: "Recolor the print" / "and add insides".
+- Inside pages: new background design **Animal print → Cheetah** (`dove-pattern-cheetah`, a `pattern` asset with `tones: 3`). `assets/pattern-cheetah.jpg` (1856 × 2560, seamless) is built from her leopard print by `product-studio/tools/build_cheetah_pattern.py` (seeded; rebuilds byte-identical): her own spots, lifted from inside the print's circle, turned/flipped and scattered on a wrapping sheet. Grey 0 = ground, ~128 = rims, 255 = spots. `paintTonePixels` paints ground (colorA, default patternGround) → rim (palette title color via `cheetahRim`, which falls back to a spot/ground mix when the title color equals the spot color) → spot (colorB, default patternInk). Works as header band, full background, etc. like the stripes. Provenance + SHA-1s in SNAPSHOT.md.
+- Cover/divider cheetah circles (and cheetah tab): new `cover.cheetahColors?: "palette"`, switch "Cheetah print colors: As designed / My palette" in the Cheetah Luxe cover controls. Default As designed = byte-for-byte the old drawing (no flag on old projects). My palette draws her ORIGINAL circle art through two luminance masks (rim-or-darker, spot) over ground/rim/spot fills from `cheetahTones(colors)` (StructureLayer now receives `colors`).
+- Tests: tests/cheetah-palette.test.tsx; design-library.browser.ts group list now includes "Animal print".
+
 ## Choosing the Neutral Cheetah Luxe cover brings its palette to the whole book (2026-12-30, branch claude/palette-recolors-pages; preview only, NOT merged or live)
 
 Sydni: "there's a pallet for cheetah delux cover so it should follow it every where". Before, picking the Cheetah Luxe cover design changed that page only; its palette reached the inside pages only if "Use matching palette & script title" was pressed.
