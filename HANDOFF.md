@@ -7,6 +7,36 @@ _Last updated: 2026-12-18 — Meetings with God planner fixes from Sydni's iPhon
 
 
 
+## Cheetah print in the palette: inside-page design + cover circles (2026-12-30, branch claude/palette-recolors-pages; preview only, NOT merged or live)
+
+Sydni: "Recolor the print" / "and add insides".
+- Inside pages: new background design **Animal print → Cheetah** (`dove-pattern-cheetah`, a `pattern` asset with `tones: 3`). `assets/pattern-cheetah.jpg` (1856 × 2560, seamless) is built from her leopard print by `product-studio/tools/build_cheetah_pattern.py` (seeded; rebuilds byte-identical): her own spots, lifted from inside the print's circle, turned/flipped and scattered on a wrapping sheet. Grey 0 = ground, ~128 = rims, 255 = spots. `paintTonePixels` paints ground (colorA, default patternGround) → rim (palette title color via `cheetahRim`, which falls back to a spot/ground mix when the title color equals the spot color) → spot (colorB, default patternInk). Works as header band, full background, etc. like the stripes. Provenance + SHA-1s in SNAPSHOT.md.
+- Cover/divider cheetah circles (and cheetah tab): new `cover.cheetahColors?: "palette"`, switch "Cheetah print colors: As designed / My palette" in the Cheetah Luxe cover controls. Default As designed = byte-for-byte the old drawing (no flag on old projects). My palette draws her ORIGINAL circle art through two luminance masks (rim-or-darker, spot) over ground/rim/spot fills from `cheetahTones(colors)` (StructureLayer now receives `colors`).
+- Tests: tests/cheetah-palette.test.tsx; design-library.browser.ts group list now includes "Animal print".
+
+## Choosing the Neutral Cheetah Luxe cover brings its palette to the whole book (2026-12-30, branch claude/palette-recolors-pages; preview only, NOT merged or live)
+
+Sydni: "there's a pallet for cheetah delux cover so it should follow it every where". Before, picking the Cheetah Luxe cover design changed that page only; its palette reached the inside pages only if "Use matching palette & script title" was pressed.
+- Picking the Cheetah Luxe card in Cover design now applies the Cheetah Luxe palette (with `decor: "follow"`) and its script title to the whole book, in ONE edit with the cover change (two separate `update` calls from the same snapshot overwrote each other; see `withLuxe` / `pickLuxe` in BookPanels.tsx).
+- Inside-page banners, watercolor/marble/stripes and titles then follow its arrangements: burgundy #5b0610, terracotta #c5674a, slate #718496. Grid lines stay the palette's near-black #121212 (its own border color, by design). White paper is kept if chosen.
+- Only when switching TO Cheetah Luxe from another cover design; reopening a book or re-clicking the selected card changes nothing. Existing projects are untouched.
+- The cheetah PRINT itself (Sydni's artwork in the cover circles) still keeps its own colors and appears only on covers/dividers: open question to Sydni.
+- Test: tests/browser/cover-divider.browser.ts "choosing the Neutral Cheetah Luxe cover brings its palette to the whole book". The 8.5x11…filofax parity tests in that file fail here on the known font-download issue (same without this change).
+
+## Palette now recolors the inside pages: banners, watercolor, boxes and grids (2026-12-30, branch `claude/palette-recolors-pages`; preview only, NOT merged or live)
+
+Sydni: picking a palette changed only fonts and covers, and a watercolor design should follow the chosen palette too. Cause: banners, watercolor, marble, stripes and boxes and grids use the palette's decoration color (`decorBase`, `patternInk`, `border`). In the Dove palettes that color is burgundy, and the color arrangements never moved it, so it stayed burgundy.
+- New `colors.decor: "follow"` (ColorLook): when a palette's decoration color is its title color (Dove palettes, Sage, Purple, Blue), those colors move with the arrangement's title color. A palette with its own decoration color (Journal Color Studio palettes) keeps it. Hand-set colors still win.
+- It is set when a palette, arrangement or paper is picked (`pickPalette`/`pickArrangement`/`pickPaper`, saved looks too) and on new products. Projects saved before it have no flag and render exactly as before. Checked: her saved Jan 2027 planner's page 10 is pixel-identical to the Etsy PDF.
+- Each palette's first arrangement (as designed) looks the same as before. Signature, Blush and Warmth start burgundy; their other arrangements now give charcoal, coral or gold banners, matching the titles.
+- Tests: 1,951 unit tests pass (new `tests/palette-decor-follow.test.ts`). Browser suite 36 of 37 files pass. `cover-divider.browser.ts` fails on "fonts Lato / The Nautigal did not load", the same failure without this change (network fonts in this environment).
+
+## All page titles one size + no trailing blank page, rebuilt on current main (2026-12-29, branch `claude/planner-title-fix-iphone-export`; preview only, NOT merged or live)
+
+Sydni asked for a fresh preview: the Dec 12 fix from `claude/title-sizes-backcover` (306ffd4) on current `main` (9f3c63e), so it also has main's iPhone export fixes (export never stays on "Preparing", Download PDF without the print window). One cherry-pick, no conflicts, no other changes; the old branch's HANDOFF commit was not copied (this note replaces it).
+- Checks: 1,945 unit tests and the build pass; all 37 browser test files pass (two need `CHROMIUM_PATH` set off a Mac: ai-document, cover-studio), including `whole-book-pdf` and `print-now`.
+- Her saved planner was only read, never changed. A private, signed-out copy (online saving blocked) with "All page titles" at 22 pt exported on the Vercel preview: 74 pages, 630 × 810 pt (8.5 × 11 with bleed), end cover last, nothing after it, covers at full resolution, same layout as her Dec 12 export. To get the same in the app she sets Design → Colors and fonts → Typography → All page titles (22 pt matches her notes and month titles).
+
 ## Journal Color Studio: one palette library for every journal (2026-12-18, preview only)
 
 - SHARED_TO and sharedPalettes are gone. `builtinPalettes()` is every built-in palette, each name once: the Dream Journal's, every journal's own (JOURNAL_PALETTES) and the color families. A palette added to any of those lists joins every journal automatically.
@@ -601,3 +631,14 @@ the proxy; routing font requests through Playwright (`route.fetch`) made all 162
 - Sydni's printer: Epson EcoTank ET-2980. Gold prints true with the paper gold (#AB9230 for the Dove gold #E6A742),
   confirmed 2026-10-15 — no further color adjustment needed. Print settings: Epson driver (not AirPrint), High
   quality, EPSON Color Controls.
+
+## Leopard rosettes + tinted cheetah (2026-12-30, preview branch `claude/palette-recolors-pages`)
+
+Sydni found her Canva cheetah print looked odd once recolored, so the palette option now uses an original leopard
+print drawn from scratch (`product-studio/tools/build_leopard_patterns.py`, seeded). She chose three variants (3, 4 and 5):
+Background → Animal print → **Leopard** (fewer little dots), **Leopard, large**, **Leopard, small**. Each one has a
+**Look** switch: Black + color (the default: black rings with the palette's title color inside), Black + white, or Tonal.
+Rings are deepened toward black (`leopardTones`). **Your cheetah print** (her Canva print) shows in its own colors by default,
+with a **Colors: As designed / Tinted** switch (`artColors: "palette"`, a soft tint of the title color, `tintedCheetah`), which
+she asked to keep. On the Neutral Cheetah Luxe cover, "Cheetah print colors: My palette" now draws the leopard
+(`leopardPaletteArt.ts`, the small sheet's top-left 640 px). As designed is unchanged. Preview only: not merged, not live.

@@ -81,7 +81,7 @@ describe("Background vs Decorative elements", () => {
     const bg = section(page, "Background"), el = section(page, "Decorations");
     await bg.locator(":scope > summary").click();
     await el.locator(":scope > summary").click();
-    await expect(bg.getByRole("tab").allTextContents()).resolves.toEqual(["None", "Marble", "Watercolor", "Stripes", "Solid"]);
+    await expect(bg.getByRole("tab").allTextContents()).resolves.toEqual(["None", "Marble", "Watercolor", "Stripes", "Animal print", "Solid"]);
     await expect(el.getByRole("tab").allTextContents()).resolves.toEqual(["None", "Floral", "Line art"]);
     await bg.getByRole("tab", { name: "Marble" }).click();
     await bg.locator('.design-card:has([data-thumb="jcs-marble-rose"])').click();

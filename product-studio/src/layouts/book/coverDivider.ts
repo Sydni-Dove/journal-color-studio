@@ -41,6 +41,8 @@ type LuxeCircle = { id: string; x: number; y: number; r: number; fill?: ColorTok
 const luxeGroup = (style: string): LuxeCircle[] => LUXE_DECORATION.filter((d) => d.style === style).map(({ id, x, y, r, fill }) => ({ id, x, y, r, ...(fill ? { fill } : {}) }));
 export const LUXE_CIRCLES: LuxeCircle[] = luxeGroup("fill");
 export const LUXE_CHEETAH: LuxeCircle[] = luxeGroup("leopard");
+/** The cheetah print in the palette's colors, when the maker chose it (default: as designed). */
+const cheetahPalette = (opt: CoverDividerSettings) => (opt.cheetahColors === "palette" ? { leopardPalette: true } : {});
 export const LUXE_RINGS: LuxeCircle[] = luxeGroup("outline");
 /**
  * Title, subtitle and gold rule anchors (fractions of the trim). Cover and
@@ -130,7 +132,7 @@ function solveReference(ctx: LayoutContext, divider: boolean): SolvedPage[] {
     nodes.push({ id: c.id, type: "circle", component: "Section", rect: { x: c.x * W - c.r * R, y: c.y * H - c.r * R, w: 2 * c.r * R, h: 2 * c.r * R }, functional: false, fill: c.fill ?? null, ...extra });
   if (opt.preset !== "plain") {
     if (opt.circles !== false) LUXE_CIRCLES.forEach((c) => circle(c, {}));
-    if (opt.leopard !== false) LUXE_CHEETAH.forEach((c) => circle(c, { leopard: true }));
+    if (opt.leopard !== false) LUXE_CHEETAH.forEach((c) => circle(c, { leopard: true, ...cheetahPalette(opt) }));
     if (opt.outlines !== false) LUXE_RINGS.forEach((c) => circle(c, { outline: true, stroke: "lineArt", strokePt: RING_PT }));
   }
   // Text anchors: the reference's, kept inside the live area (and clear of a tab).
@@ -187,7 +189,7 @@ function solveReference(ctx: LayoutContext, divider: boolean): SolvedPage[] {
   if (tab && opt.tab) {
     // A thin paper-colored edge keeps the tab distinct where it crosses the artwork.
     nodes.push(box("tab", tab, { stroke: "background", strokePt: 1.5, fill: opt.tab.color ?? "secondary", radiusIn: opt.tab.style === "rounded" ? 0.12 : 0 }));
-    if (opt.tab.leopard) nodes.push({ id: "tab-leopard", type: "circle", component: "Section", rect: tab, functional: false, fill: "secondary", leopard: true });
+    if (opt.tab.leopard) nodes.push({ id: "tab-leopard", type: "circle", component: "Section", rect: tab, functional: false, fill: "secondary", leopard: true, ...cheetahPalette(opt) });
     const dark = opt.tab.leopard || (["primary", "text", "accent", "decorativeAccent"] as (ColorToken | undefined)[]).includes(opt.tab.color);
     const label = text("tab-label", { x: tab.x + 0.04, y: tab.y + 0.03, w: tab.w - 0.08, h: tab.h - 0.06 }, opt.tab.label ?? title, "label", { wrap: true, align: "center", color: dark ? "background" : "text" });
     const fitted = fitHeading(label.text, "label", label.rect, ctx);
@@ -541,14 +543,14 @@ function solveResponsive(ctx: LayoutContext, divider: boolean): SolvedPage[] {
     const rect = { x: d.cx - d.r, y: d.cy - d.r, w: 2 * d.r, h: 2 * d.r };
     const it = d.item;
     nodes.push({ id: it.id, type: "circle", component: "Section", rect, functional: false,
-      ...(it.style === "outline" ? { fill: null, outline: true, stroke: "lineArt" as ColorToken, strokePt: RING_PT } : it.style === "leopard" ? { fill: null, leopard: true } : { fill: it.fill ?? null }) });
+      ...(it.style === "outline" ? { fill: null, outline: true, stroke: "lineArt" as ColorToken, strokePt: RING_PT } : it.style === "leopard" ? { fill: null, leopard: true, ...cheetahPalette(opt) } : { fill: it.fill ?? null }) });
     if (d.overlapsText) diagnostics.push({ severity: "warning", rule: "decor-collision", componentId: it.id, message: `The ${it.anchor} shape still touches the text at this size. Nudge the decoration or the title.` });
   }
   nodes.push(...text$);
 
   if (tab && opt.tab) {
     nodes.push(box("tab", tab, { stroke: "background", strokePt: 1.5, fill: opt.tab.color ?? "secondary", radiusIn: opt.tab.style === "rounded" ? 0.12 : 0 }));
-    if (opt.tab.leopard) nodes.push({ id: "tab-leopard", type: "circle", component: "Section", rect: tab, functional: false, fill: "secondary", leopard: true });
+    if (opt.tab.leopard) nodes.push({ id: "tab-leopard", type: "circle", component: "Section", rect: tab, functional: false, fill: "secondary", leopard: true, ...cheetahPalette(opt) });
     const dark = opt.tab.leopard || (["primary", "text", "accent", "decorativeAccent"] as (ColorToken | undefined)[]).includes(opt.tab.color);
     const label = text("tab-label", { x: tab.x + 0.04, y: tab.y + 0.03, w: tab.w - 0.08, h: tab.h - 0.06 }, opt.tab.label ?? title, "label", { wrap: true, align: "center", color: dark ? "background" : "text" });
     const fitted = fitHeading(label.text, "label", label.rect, ctx);
@@ -601,7 +603,7 @@ function solveBackReference(ctx: LayoutContext): SolvedPage[] {
     nodes.push({ id: `${c.id}-back`, type: "circle", component: "Section", rect: { x: (1 - c.x) * W - c.r * R, y: (1 - c.y) * H - c.r * R, w: 2 * c.r * R, h: 2 * c.r * R }, functional: false, fill: c.fill ?? null, ...extra });
   if (opt.preset !== "plain") {
     if (opt.circles !== false) LUXE_CIRCLES.forEach((c) => circle(c, {}));
-    if (opt.leopard !== false) LUXE_CHEETAH.forEach((c) => circle(c, { leopard: true }));
+    if (opt.leopard !== false) LUXE_CHEETAH.forEach((c) => circle(c, { leopard: true, ...cheetahPalette(opt) }));
     if (opt.outlines !== false) LUXE_RINGS.forEach((c) => circle(c, { outline: true, stroke: "lineArt", strokePt: RING_PT }));
   }
   const line = (opt.subtitle ?? "").trim();
@@ -662,7 +664,7 @@ function solveBackResponsive(ctx: LayoutContext): SolvedPage[] {
     if (d.hidden) continue;
     const it = d.item;
     nodes.push({ id: it.id, type: "circle", component: "Section", rect: { x: d.cx - d.r, y: d.cy - d.r, w: 2 * d.r, h: 2 * d.r }, functional: false,
-      ...(it.style === "outline" ? { fill: null, outline: true, stroke: "lineArt" as ColorToken, strokePt: RING_PT } : it.style === "leopard" ? { fill: null, leopard: true } : { fill: it.fill ?? null }) });
+      ...(it.style === "outline" ? { fill: null, outline: true, stroke: "lineArt" as ColorToken, strokePt: RING_PT } : it.style === "leopard" ? { fill: null, leopard: true, ...cheetahPalette(opt) } : { fill: it.fill ?? null }) });
   }
   nodes.push(...text$);
   return [{ nodes, diagnostics, metrics: [], regions: { mainContent: s }, ownArtwork: opt.preset !== "plain" }];

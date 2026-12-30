@@ -7,7 +7,9 @@ import { LEOPARD_ART } from "../design-library/leopardArt";
 import { fontStack } from "../presets/typography/typography";
 import { useId, memo, type CSSProperties } from "react";
 import type { BoxNode, CheckboxNode, DotsNode, LayoutNode, LinesNode, RuleNode, TextNode } from "../types/layout";
-import type { ColorToken, TypographySettings } from "../types/tokens";
+import type { ColorToken, ColorTokens, TypographySettings } from "../types/tokens";
+import { leopardTones } from "../themes/recolorMath";
+import { LEOPARD_PALETTE_ART } from "../design-library/leopardPaletteArt";
 import { ptToIn } from "../engines/units/units";
 
 export const colorVar = (t: ColorToken) => (t === "goldInk" ? "var(--c-goldInk, var(--c-lineArt))" : `var(--c-${t})`);
@@ -172,17 +174,57 @@ function CheetahPattern({ id, turned }: { id: string; turned?: boolean }) {
   );
 }
 
-/** Layer 4 — layout structure (boxes, cells, rules, checkboxes). */
-export const StructureLayer = memo(function StructureLayer({ nodes }: { nodes: LayoutNode[] }) {
-  const patternId = `leopard-${useId().replace(/:/g, "")}`;
-  const leopards = nodes.filter((n) => n.type === "circle" && n.leopard).map((n) => n.id);
+/*
+ * "My palette" cheetah circles: the leopard rosettes (design-library/leopardPaletteArt.ts) in the palette, painted
+ * like the leopard background: the sheet's grey levels become two masks (fill-or-ring, ring), over ground / fill /
+ * ring fills. Grey: 0 = ground, 0.5 = fill, 1 = rings and spots.
+ */
+const FILL_TABLE = "0 0 0.4 1 1 1 1 1 1 1 1";
+const RING_TABLE = "0 0 0 0 0 0 0 0.4 1 1 1";
+function CheetahPalettePattern({ id, turned, ground, fill, ring }: { id: string; turned?: boolean; ground: string; fill: string; ring: string }) {
+  const art = (table: string, f: string) => (
+    <>
+      <filter id={f} x={0} y={0} width={1} height={1} filterUnits="objectBoundingBox" colorInterpolationFilters="sRGB">
+        <feComponentTransfer><feFuncR type="table" tableValues={table} /><feFuncG type="table" tableValues={table} /><feFuncB type="table" tableValues={table} /></feComponentTransfer>
+      </filter>
+      <mask id={`${f}-m`} maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x={0} y={0} width={1} height={1}>
+        <image href={LEOPARD_PALETTE_ART} x={0} y={0} width={1} height={1} preserveAspectRatio="xMidYMid slice" filter={`url(#${f})`} transform={turned ? "rotate(180 0.5 0.5)" : undefined} />
+      </mask>
+    </>
+  );
   return (
     <>
-      {leopards.length > 0 && <defs><CheetahPattern id={patternId} /><CheetahPattern id={`${patternId}-t`} turned /></defs>}
+      {art(FILL_TABLE, `${id}-fill`)}
+      {art(RING_TABLE, `${id}-ring`)}
+      <pattern id={id} width={1} height={1} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox">
+        <rect x={0} y={0} width={1} height={1} fill={ground} />
+        <rect x={0} y={0} width={1} height={1} fill={fill} mask={`url(#${id}-fill-m)`} />
+        <rect x={0} y={0} width={1} height={1} fill={ring} mask={`url(#${id}-ring-m)`} />
+      </pattern>
+    </>
+  );
+}
+const HEX6 = /^#[0-9a-f]{6}$/i;
+/** The "My palette" leopard circle: a soft palette ground (the highlight, so the circle reads on the page), fill in the title color, near-black rings. */
+export function cheetahTones(colors: ColorTokens) {
+  const pick = (v: string | undefined, fb: string) => (v && HEX6.test(v) ? v : fb);
+  return leopardTones(pick(colors.decorHighlight, "#F2DFD8"), pick(colors.text, "#1B1717"), pick(colors.primary, "#630000"));
+}
+
+/** Layer 4 — layout structure (boxes, cells, rules, checkboxes). */
+export const StructureLayer = memo(function StructureLayer({ nodes, colors }: { nodes: LayoutNode[]; colors?: ColorTokens }) {
+  const patternId = `leopard-${useId().replace(/:/g, "")}`;
+  const leopards = nodes.filter((n) => n.type === "circle" && n.leopard).map((n) => n.id);
+  const palette = colors && nodes.some((n) => n.type === "circle" && n.leopard && n.leopardPalette) ? cheetahTones(colors) : null;
+  const fillOf = (n: LayoutNode) => `url(#${patternId}${n.type === "circle" && n.leopardPalette && palette ? "-p" : ""}${leopards.indexOf(n.id) % 2 ? "-t" : ""})`;
+  return (
+    <>
+      {leopards.length > 0 && <defs><CheetahPattern id={patternId} /><CheetahPattern id={`${patternId}-t`} turned />
+        {palette && <><CheetahPalettePattern id={`${patternId}-p`} {...palette} /><CheetahPalettePattern id={`${patternId}-p-t`} turned {...palette} /></>}</defs>}
       {nodes.map((n) => {
         switch (n.type) {
           case "circle":
-            return <ellipse key={n.id} cx={n.rect.x + n.rect.w / 2} cy={n.rect.y + n.rect.h / 2} rx={n.rect.w / 2} ry={n.rect.h / 2} style={{ fill: n.leopard ? `url(#${patternId}${leopards.indexOf(n.id) % 2 ? "-t" : ""})` : n.fill ? colorVar(n.fill) : "none", ...(n.fillOpacity !== undefined ? { fillOpacity: n.fillOpacity } : {}), stroke: n.outline ? colorVar(n.stroke ?? "text") : "none" }} strokeWidth={n.outline ? ptToIn(n.strokePt ?? 0.58) : 0} data-node={n.id} />;
+            return <ellipse key={n.id} cx={n.rect.x + n.rect.w / 2} cy={n.rect.y + n.rect.h / 2} rx={n.rect.w / 2} ry={n.rect.h / 2} style={{ fill: n.leopard ? fillOf(n) : n.fill ? colorVar(n.fill) : "none", ...(n.fillOpacity !== undefined ? { fillOpacity: n.fillOpacity } : {}), stroke: n.outline ? colorVar(n.stroke ?? "text") : "none" }} strokeWidth={n.outline ? ptToIn(n.strokePt ?? 0.58) : 0} data-node={n.id} />;
           case "box":
             return <Box key={n.id} node={n} />;
           case "checkbox":

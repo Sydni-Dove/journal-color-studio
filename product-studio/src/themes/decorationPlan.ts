@@ -214,6 +214,7 @@ function rasterFor(asset: DesignAsset, rect: Rect, theme: DecorativeTheme, color
     fit,
     zoom: asset.type === "marble" || asset.type === "pattern" ? Math.max(1, theme.scale) : 1,
     ...(asset.type === "floral" && theme.artColors === "original" ? { original: true } : {}),
+    ...(asset.type === "pattern" && asset.fixed && theme.artColors === "palette" ? { tint: true } : {}),
     roles: {
       base: hexOf(colors, theme.colorA, "#630000"),
       vein: hexOf(colors, theme.colorB, "#E6A742"),

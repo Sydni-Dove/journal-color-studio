@@ -184,6 +184,33 @@ and left of x = 650 px, where Canva's edge mirror begins — a 644 px square cen
 print's own median ground colour outside its soft edge. No mirroring, no redrawing, colours as designed. It replaces
 the procedurally drawn spots Product Studio used before (those were never Sydni's artwork).
 
+## Cheetah print sheet (2026-12-30)
+
+| Asset | Source | File | SHA-1 |
+|---|---|---|---|
+| dove-pattern-cheetah (three-tone ink map, 1856 × 2560, seamless) | `assets/leopard-plan-with-purpose.jpg` (above), via `tools/build_cheetah_pattern.py` | `assets/pattern-cheetah.jpg` | 01fe7ee2fae7dfe73bd84548d26725c6d7b60d9b |
+| Picker thumbnail | the sheet's top square at 160 px | `assets/thumbs/pattern-cheetah.jpg` | b9648eca65cafcb12069cf89fa0d01eb95bafa8b |
+
+Every spot is lifted from Sydni's print (only spots wholly inside its own circle), turned or flipped, and scattered on a
+sheet that wraps, so it repeats without a seam or a mirror line. Grey levels: 0 = ground, about 128 = rosette rim and
+centre, 255 = spot. Shown in its own colors (as designed), or "Tinted": a soft tint of the palette's title color behind deep rims and near-black spots.
+
+## Leopard rosette sheets (2026-12-30)
+
+Original rosette leopard prints drawn from scratch by `tools/build_leopard_patterns.py` (seeded; no source image),
+in the three variants Sydni chose: classic (fewer little dots), large, small. Seamless 1856 × 2560 grey maps:
+0 = ground, 128 = fill, 255 = rings and spots. `leopardPaletteArt.ts` embeds the small sheet's top-left 640 px square.
+
+| Asset | File | SHA-1 |
+|---|---|---|
+| dove-pattern-leopard-classic | `assets/pattern-leopard-classic.png` | 5ce08791668eb3f6ced7fb391e31bbffe73358d9 |
+| dove-pattern-leopard-large | `assets/pattern-leopard-large.png` | 8bc86406b062cc6cfdc06b3c3c4be75a3a1e12bf |
+| dove-pattern-leopard-small | `assets/pattern-leopard-small.png` | bc5fb07292896fcd95d7c79072b38fad801cbd8e |
+| thumbnail, classic | `assets/thumbs/pattern-leopard-classic.png` | c4c14f123f187a7bfbcede5e25e4261b0605f207 |
+| thumbnail, large | `assets/thumbs/pattern-leopard-large.png` | cd4be1e4d8d7c52e9483b289251229b23e6d6767 |
+| thumbnail, small | `assets/thumbs/pattern-leopard-small.png` | b3c26c8845626a626b01e4b180065d1eb20b75c5 |
+
+
 ## Palettes added 2026-11-13 (Cover Studio)
 
 From the repository's `palettes/studio-palettes.json`, values copied unchanged: **Violet + Peach Cloud** (Dream Journal) joins the snapshotted palettes (`PALETTES` 46 → 47). The 18 Prayer Journal / Prayer Warrior / Warring Woman palettes are cover-only (see the table above). JCS's own "Dove Signature" is not added (Product Studio's own is canonical); a collection from the standalone generator that used it opens with Product Studio's. No artwork or other palette changed.

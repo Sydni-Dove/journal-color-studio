@@ -116,7 +116,7 @@ export const PrintablePage = memo(function PrintablePage({ geometry: g, solved, 
       {/* 4 structure */}
       {own && (
         <SafeArea geometry={cg}>
-          <StructureLayer nodes={solved.nodes} />
+          <StructureLayer nodes={solved.nodes} colors={colors} />
         </SafeArea>
       )}
       {!rotated && over}

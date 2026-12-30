@@ -13,10 +13,10 @@
  * Output is identical for preview and print because both read the same
  * cache entry (print waits for prepareRasters before opening the dialog).
  */
-import { findAsset, type MarbleAsset, type WatercolorAsset } from "../design-library/library";
+import { findAsset, type MarbleAsset, type PatternAsset, type WatercolorAsset } from "../design-library/library";
 import { ExportStepError, exportLimits, seconds, withRetry, withTimeout } from "../engines/print/guard";
 import { jcsPaletteRoles } from "../design-library/palettes";
-import { floralSoftFill, marbleLUTs, marbleStats, paintMarblePixels, paintPatternPixels, toneTransferPixels, veinCoverage, type MarbleStats } from "./recolorMath";
+import { cheetahRim, leopardTones, tintedCheetah, floralSoftFill, marbleLUTs, marbleStats, paintMarblePixels, paintPatternPixels, paintTonePixels, toneTransferPixels, veinCoverage, type MarbleStats } from "./recolorMath";
 
 export type RasterRequest = {
   assetId: string;
@@ -32,6 +32,8 @@ export type RasterRequest = {
   thumb?: boolean;
   /** Keep the artwork's own colors (florals "As designed"): no recolor. */
   original?: boolean;
+  /** Sydni's cheetah print "Tinted": a soft tint of the title color (otherwise its own colors). */
+  tint?: boolean;
 };
 
 /** Marble stone texture / vein strength used by the approved designs (JCS defaults: texture 60, veins 100). */
@@ -40,7 +42,7 @@ const MARBLE_VEIN_STRENGTH = 1;
 /** Width of the sample JCS measures marble statistics on. */
 const MARBLE_STATS_PX = 240;
 
-export const rasterKey = (r: RasterRequest) => JSON.stringify([r.assetId, r.pxW, r.pxH, r.fit, +r.zoom.toFixed(3), r.roles, !!r.thumb, !!r.original]);
+export const rasterKey = (r: RasterRequest) => JSON.stringify([r.assetId, r.pxW, r.pxH, r.fit, +r.zoom.toFixed(3), r.roles, !!r.thumb, !!r.original, !!r.tint]);
 
 /** Recolored results kept (LRU). Each entry is a blob URL; old ones are revoked. */
 const MAX_DONE = 400;
@@ -151,10 +153,17 @@ async function renderMarble(asset: MarbleAsset, img: HTMLImageElement, r: Raster
   return out.canvas;
 }
 
-function renderPattern(img: HTMLImageElement, r: RasterRequest, w: number, h: number) {
+function renderPattern(asset: PatternAsset, img: HTMLImageElement, r: RasterRequest, w: number, h: number) {
   // Always cover-fitted: stripes keep their proportions in every band shape (never stretched).
   const out = pixels(img, w, h, "cover", r.zoom);
-  paintPatternPixels(out.data.data, r.roles.base, r.roles.vein);
+  if (asset.fixed) {
+    const t = r.tint ? tintedCheetah(r.roles.deep) : asset.fixed;
+    paintTonePixels(out.data.data, t.ground, t.mid, t.ink);
+  } else if (asset.leopard) {
+    const t = leopardTones(r.roles.base, r.roles.vein, r.roles.highlight);
+    paintTonePixels(out.data.data, t.ground, t.fill, t.ring);
+  } else if (asset.tones === 3) paintTonePixels(out.data.data, r.roles.base, cheetahRim(r.roles.base, r.roles.vein, r.roles.deep), r.roles.vein);
+  else paintPatternPixels(out.data.data, r.roles.base, r.roles.vein);
   out.ctx.putImageData(out.data, 0, 0);
   return out.canvas;
 }
@@ -224,7 +233,7 @@ export function ensureRaster(r: RasterRequest): Promise<string> {
     p = (src ? loadImage(src) : Promise.resolve(null)).then(async (img) => {
       const t0 = performance.now();
       const c =
-        asset.type === "watercolor" ? await renderWatercolor(asset, r, w, h) : asset.type === "marble" ? await renderMarble(asset, img!, r, w, h) : asset.type === "pattern" ? renderPattern(img!, r, w, h) : renderFloral(img!, r, w, h);
+        asset.type === "watercolor" ? await renderWatercolor(asset, r, w, h) : asset.type === "marble" ? await renderMarble(asset, img!, r, w, h) : asset.type === "pattern" ? renderPattern(asset, img!, r, w, h) : renderFloral(img!, r, w, h);
       const url = await toUrl(c, asset.type === "floral");
       done.set(key, url);
       if (done.size > MAX_DONE) {

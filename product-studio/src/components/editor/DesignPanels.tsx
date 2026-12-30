@@ -5,7 +5,7 @@
 import { ROLE_LABEL, rolesFor } from "../../design-library/placement";
 import { DAILY_SECTIONS, DATE_LINE, dailyDateLineOf, dailySectionsOf, type DailySection } from "../../layouts/planner/dailyConfigurable";
 import { fillerKindOf, monthlyArrangementOf, monthlySidebarOf, spreadModeOf, weeklyNotesOf, weeklyPlanNotesOf, weeklyPlanPrioritiesOf, weeklySidebarOf, type PlannerSection } from "../../layouts/planner/plannerOptions";
-import { findAsset } from "../../design-library/library";
+import { findAsset, isLeopard } from "../../design-library/library";
 import { applyVariant, resolveDocument, type ResolvedDocument } from "../../engines/document/resolve";
 import { activeLook, lookPalette, paletteColorsForLook, pickArrangement, pickPalette, pickPaper, resetLookColors, type PaletteTarget } from "../../engines/document/lookColors";
 import { PageThumb } from "../preview/PageThumb";
@@ -29,7 +29,7 @@ import { AppliesTo, Check, Field, NumberField, ScopeTag, Section, Segmented, Sel
 import { fontOptions } from "./PromptEditor";
 import { resolveTypography } from "../../presets/typography/typography";
 import { useEffect, useMemo, useState } from "react";
-import { BACKGROUND_GROUPS, ELEMENT_GROUPS, defaultRoles, designValue, groupOf, type CatalogDesign, type CatalogGroup } from "../../design-library/catalog";
+import { BACKGROUND_GROUPS, ELEMENT_GROUPS, LEOPARD_LOOKS, defaultRoles, designValue, groupOf, leopardLook, type CatalogDesign, type CatalogGroup } from "../../design-library/catalog";
 import { jcsPaletteId } from "../../design-library/palettes";
 import { isSurfaceStyle, NO_LAYER, splitLayers } from "../../themes/layers";
 import { DesignThumb } from "./DesignThumb";
@@ -603,6 +603,24 @@ export function SpacingPanel({ project, update }: PanelProps) {
   );
 }
 
+/**
+ * Every page title in the product at one size (Sydni, Dec 12, 2026: month titles were bigger than the week, day and
+ * page titles). Sets the month, week and page title sizes together, and the notes / lined page title follows them.
+ */
+export const PAGE_TITLE_ROLES = ["monthTitle", "weekTitle", "pageTitle"] as const;
+export function setAllPageTitles(p: ProductProject, sizePt: number): ProductProject {
+  const roleOverrides = { ...p.typography.roleOverrides };
+  for (const r of PAGE_TITLE_ROLES) roleOverrides[r] = { ...roleOverrides[r], sizePt };
+  const wt = p.layoutOptions.writingTitle;
+  return {
+    ...p,
+    typography: { ...p.typography, roleOverrides },
+    ...(wt?.sizePt !== undefined ? { layoutOptions: { ...p.layoutOptions, writingTitle: { ...wt, sizePt: undefined } } } : {}),
+  };
+}
+const titleSizeOf = (p: ProductProject, r: (typeof PAGE_TITLE_ROLES)[number]) => p.typography.roleOverrides[r]?.sizePt ?? DEFAULT_ROLES[r].sizePt;
+const titlesMatch = (p: ProductProject) => new Set(PAGE_TITLE_ROLES.map((r) => titleSizeOf(p, r))).size === 1;
+
 const GROUP_LABEL: Record<FontGroup, string> = { cover: "Cover font", headings: "Heading font", subheadings: "Label font", body: "Body font", accent: "Accent font" };
 
 export function TypographyPanel({ project, update, usage }: PanelProps) {
@@ -619,6 +637,11 @@ export function TypographyPanel({ project, update, usage }: PanelProps) {
           </select>
         </Field>
       ))}
+      <div className="field-label">Page titles</div>
+      <div className="row">
+        <NumberField label="All page titles" suffix="points" step={0.5} min={6} max={72} value={titleSizeOf(project, "pageTitle")} onChange={(v) => update((p) => setAllPageTitles(p, v))} />
+      </div>
+      <p className="hint">{titlesMatch(project) ? "Every page title (months, weeks, days, notes and the other pages) is this size." : `Your page titles are different sizes now (month ${titleSizeOf(project, "monthTitle")}, week and day ${titleSizeOf(project, "weekTitle")}, page ${titleSizeOf(project, "pageTitle")} pt). Set a size here to make them all match.`} Their font is the Heading font above.</p>
       <div className="field-label">Text sizes (points)</div>
       <div className="row">
         {usage.textRoles.map((r) => (
@@ -1000,7 +1023,9 @@ function DesignPicker({ label, groups, value, colors, roles, original, onPick }:
 /** Start a design from its strongest composition (first role-appropriate placement) and its own color roles. */
 function pickDesign(d: DecorativeTheme, c: CatalogDesign): DecorativeTheme {
   const placement = placementsFor({ style: c.style, assetId: c.assetId })[0] ?? d.placement;
-  const roles = c.style === d.style ? {} : defaultRoles(c.style);
+  // The leopards have their own roles (background, rings + spots, fill): reset them when moving to or from one.
+  const sameKind = c.style === d.style && isLeopard(c.assetId) === isLeopard(d.assetId);
+  const roles = sameKind ? {} : defaultRoles(c.style, c.assetId);
   return normalizeDecoration({ ...d, ...roles, style: c.style, assetId: c.assetId, placement, corners: undefined, edge: undefined, titlePosition: undefined, layout: undefined, artColors: undefined, scale: c.style === d.style ? d.scale : 1 });
 }
 
@@ -1020,7 +1045,9 @@ export function BackgroundPanel({ project, update, colors }: PanelProps & { colo
   const placements = placementsFor(d);
   const size = sizeControl(d);
   const painting = d.style === "watercolor" && a?.type === "watercolor" ? a : null;
-  const names: [string, string, string] = marble?.layers
+  const leopard = isLeopard(d.assetId);
+  const ownCheetah = a?.type === "pattern" && !!a.fixed;
+  const names: [string, string, string] = ownCheetah ? ["", "", ""] : leopard ? ["Background", "Rings + spots", "Fill"] : marble?.layers
     ? [marble.layers.stone[0], marble.layers.vein[0], marble.layers.highlight[0]]
     : painting
       ? [painting.layerNames.stone, painting.layerNames.vein, painting.layerNames.highlight]
@@ -1044,7 +1071,7 @@ export function BackgroundPanel({ project, update, colors }: PanelProps & { colo
               {usingOwn ? (
                 <p className="hint">Showing this {painting ? "watercolor" : "marble"} in its own colors (palette “{asDesigned}”).</p>
               ) : (
-                <button type="button" className="btn" onClick={() => update((p) => (activeLook(p) ? pickPalette(p, ownPalette, "look") : { ...p, colors: { paletteId: ownPalette, overrides: {} } }))}>
+                <button type="button" className="btn" onClick={() => update((p) => (activeLook(p) ? pickPalette(p, ownPalette, "look") : { ...p, colors: { paletteId: ownPalette, overrides: {}, decor: "follow" } }))}>
                   Use its own colors — palette “{asDesigned}”
                 </button>
               )}
@@ -1055,6 +1082,15 @@ export function BackgroundPanel({ project, update, colors }: PanelProps & { colo
             <NumberField label="Strength (0.05 faint – 1 full)" step={0.05} min={0.05} max={1} value={d.opacity} onChange={(opacity) => set({ opacity })} />
           </div>
           {d.placement === "full-page" && d.opacity > BEHIND_CONTENT_HINT && <p className="hint">Behind writing, keep the strength at {BEHIND_CONTENT_HINT} or lower so writing stays easy to read (Journal Color Studio pages use 0.16).</p>}
+          {leopard && (
+            <Segmented label="Look" value={leopardLook(d) ?? "custom"} options={[{ value: "color", label: "Black + color" }, { value: "mono", label: "Black + white" }, { value: "tonal", label: "Tonal" }, ...(leopardLook(d) ? [] : [{ value: "custom", label: "My colors" }])]} onChange={(v) => v !== "custom" && set({ ...LEOPARD_LOOKS[v as keyof typeof LEOPARD_LOOKS] })} />
+          )}
+          {ownCheetah && (
+            <>
+              <Segmented label="Colors" value={d.artColors === "palette" ? "palette" : "original"} options={[{ value: "original", label: "As designed" }, { value: "palette", label: "Tinted" }]} onChange={(v) => set({ artColors: v === "palette" ? "palette" : undefined })} />
+              <p className="hint">{d.artColors === "palette" ? "A soft tint of your palette's title color behind deep rims and near-black spots." : "Your cheetah print in its own tan and black."}</p>
+            </>
+          )}
           <div className="row">
             {names[0] && <Select label={names[0]} value={d.colorA} options={tokenOptions} onChange={(colorA) => set({ colorA })} />}
             {names[1] && <Select label={names[1]} value={d.colorB} options={tokenOptions} onChange={(colorB) => set({ colorB })} />}
@@ -1243,10 +1279,18 @@ export function WritingTitlePanel({ project, update }: PanelProps) {
       <Segmented label="Style" value={o.style ?? "label"} options={[{ value: "label", label: "Small label" }, { value: "sectionHeading", label: "Section heading" }, { value: "pageTitle", label: "Page title" }]} onChange={(style) => set({ style })} />
       <Select label="Font (notes and lined pages only)" value={o.font ?? ""} options={fontOptions("Same as Style")} onChange={(font) => set({ font: font || undefined })} />
       <p className="hint">To change the font of every page title in this product (calendars, weeks, days and these pages together), use Design → Colors and fonts → Heading font, and leave this on “Same as Style”.</p>
-      <div className="row">
-        <NumberField label="Size" suffix="points" step={1} min={6} max={72} value={o.sizePt ?? styleSize} onChange={(v) => set({ sizePt: Math.max(6, Math.min(72, Math.round(v * 2) / 2)) })} />
-        {o.sizePt !== undefined && <button type="button" className="btn btn--ghost" onClick={() => set({ sizePt: undefined })}>Use the style's size</button>}
-      </div>
+      {(o.style ?? "label") === "pageTitle" ? (
+        <>
+          {/* As a page title, its size is every page title's size: one setting for the whole product. */}
+          <NumberField label="Size (all page titles)" suffix="points" step={1} min={6} max={72} value={o.sizePt ?? styleSize} onChange={(v) => update((p) => setAllPageTitles(p, Math.max(6, Math.min(72, Math.round(v * 2) / 2))))} />
+          <p className="hint">This changes every page title in the product (months, weeks, days, notes and the other pages) to the same size.</p>
+        </>
+      ) : (
+        <div className="row">
+          <NumberField label="Size" suffix="points" step={1} min={6} max={72} value={o.sizePt ?? styleSize} onChange={(v) => set({ sizePt: Math.max(6, Math.min(72, Math.round(v * 2) / 2)) })} />
+          {o.sizePt !== undefined && <button type="button" className="btn btn--ghost" onClick={() => set({ sizePt: undefined })}>Use the style's size</button>}
+        </div>
+      )}
     </Section>
   );
 }
