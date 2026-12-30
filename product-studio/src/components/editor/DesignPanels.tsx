@@ -1067,7 +1067,7 @@ export function BackgroundPanel({ project, update, colors }: PanelProps & { colo
               {usingOwn ? (
                 <p className="hint">Showing this {painting ? "watercolor" : "marble"} in its own colors (palette “{asDesigned}”).</p>
               ) : (
-                <button type="button" className="btn" onClick={() => update((p) => (activeLook(p) ? pickPalette(p, ownPalette, "look") : { ...p, colors: { paletteId: ownPalette, overrides: {} } }))}>
+                <button type="button" className="btn" onClick={() => update((p) => (activeLook(p) ? pickPalette(p, ownPalette, "look") : { ...p, colors: { paletteId: ownPalette, overrides: {}, decor: "follow" } }))}>
                   Use its own colors — palette “{asDesigned}”
                 </button>
               )}

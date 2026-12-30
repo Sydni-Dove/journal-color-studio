@@ -7,6 +7,14 @@ _Last updated: 2026-12-18 — Meetings with God planner fixes from Sydni's iPhon
 
 
 
+## Palette now recolors the inside pages: banners, watercolor, boxes and grids (2026-12-30, branch `claude/palette-recolors-pages`; preview only, NOT merged or live)
+
+Sydni: picking a palette changed only fonts and covers, and a watercolor design should follow the chosen palette too. Cause: banners, watercolor, marble, stripes and boxes and grids use the palette's decoration color (`decorBase`, `patternInk`, `border`). In the Dove palettes that color is burgundy, and the color arrangements never moved it, so it stayed burgundy.
+- New `colors.decor: "follow"` (ColorLook): when a palette's decoration color is its title color (Dove palettes, Sage, Purple, Blue), those colors move with the arrangement's title color. A palette with its own decoration color (Journal Color Studio palettes) keeps it. Hand-set colors still win.
+- It is set when a palette, arrangement or paper is picked (`pickPalette`/`pickArrangement`/`pickPaper`, saved looks too) and on new products. Projects saved before it have no flag and render exactly as before. Checked: her saved Jan 2027 planner's page 10 is pixel-identical to the Etsy PDF.
+- Each palette's first arrangement (as designed) looks the same as before. Signature, Blush and Warmth start burgundy; their other arrangements now give charcoal, coral or gold banners, matching the titles.
+- Tests: 1,951 unit tests pass (new `tests/palette-decor-follow.test.ts`). Browser suite 36 of 37 files pass. `cover-divider.browser.ts` fails on "fonts Lato / The Nautigal did not load", the same failure without this change (network fonts in this environment).
+
 ## All page titles one size + no trailing blank page, rebuilt on current main (2026-12-29, branch `claude/planner-title-fix-iphone-export`; preview only, NOT merged or live)
 
 Sydni asked for a fresh preview: the Dec 12 fix from `claude/title-sizes-backcover` (306ffd4) on current `main` (9f3c63e), so it also has main's iPhone export fixes (export never stays on "Preparing", Download PDF without the print window). One cherry-pick, no conflicts, no other changes; the old branch's HANDOFF commit was not copied (this note replaces it).

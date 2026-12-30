@@ -120,8 +120,17 @@ export function findPalette(id: string): ColorPalette {
   return PALETTES.find((p) => p.id === id) ?? PALETTES[0];
 }
 
-/** How the palette's colors are used on the page: an arrangement and the paper. */
-export type ColorLook = { arrangement?: number; paper?: "palette" | "white" };
+/**
+ * How the palette's colors are used on the page: an arrangement, the paper, and whether the page
+ * decorations follow the palette.
+ *
+ * `decor: "follow"`: banners, watercolor, marble, patterns, boxes and rules use the colors of the
+ * chosen palette and arrangement. A palette whose decoration color is its title color (the Dove
+ * palettes, Sage, Purple, Blue) keeps them together, so a new arrangement recolors the banners too.
+ * Set whenever a palette, arrangement or paper is picked. Projects saved before it have no `decor`
+ * and keep their decorations exactly as they were.
+ */
+export type ColorLook = { arrangement?: number; paper?: "palette" | "white"; decor?: "follow" };
 
 export const WHITE_PAPER = "#FFFFFF";
 
@@ -166,12 +175,24 @@ export function arrangementsOf(base: ColorTokens, paper: string = base.backgroun
   return out;
 }
 
+/** The decoration colors that move with the title color, when the palette designed them together. */
+function followDecor(base: ColorTokens, arranged: ColorTokens): Partial<ColorTokens> {
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  if (!same(base.decorBase, base.primary)) return {};
+  const out: Partial<ColorTokens> = { decorBase: arranged.primary };
+  if (same(base.patternInk, base.decorBase)) out.patternInk = arranged.primary;
+  // Boxes, rules and grids drawn in the decoration color move with it.
+  if (same(base.border, base.decorBase)) out.border = arranged.primary;
+  return out;
+}
+
 export function resolveColors(paletteId: string, overrides: Partial<ColorTokens> = {}, look: ColorLook = {}): ColorTokens {
   const base = findPalette(paletteId).colors;
   const paper = look.paper === "white" ? WHITE_PAPER : base.background;
   const options = arrangementsOf(base, paper);
   const arranged = options[Math.abs(Math.round(look.arrangement ?? 0)) % options.length];
-  const out = { ...arranged, background: paper, ...overrides };
+  const decor = look.decor === "follow" ? followDecor(base, arranged) : {};
+  const out = { ...arranged, ...decor, background: paper, ...overrides };
   return { ...out, goldInk: overrides.goldInk ?? printGold(out.lineArt), goldPaper: overrides.goldPaper ?? paperGold(out.lineArt) };
 }
 

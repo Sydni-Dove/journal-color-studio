@@ -67,26 +67,26 @@ export type PaletteTarget = "look" | "original";
 export function pickPalette(p: ProductProject, paletteId: string, target: PaletteTarget = "look"): ProductProject {
   const look = activeLook(p);
   if (!look || target === "original") {
-    return { ...p, ...(look ? { activeVariantId: null } : {}), colors: { paletteId, overrides: {}, ...(p.colors.paper === "white" ? { paper: "white" as const } : {}) } };
+    return { ...p, ...(look ? { activeVariantId: null } : {}), colors: { paletteId, overrides: {}, decor: "follow", ...(p.colors.paper === "white" ? { paper: "white" as const } : {}) } };
   }
   const { paper } = lookPalette(p, look);
-  return setLookColors(p, paletteColorsForLook(paletteId, { paper }));
+  return setLookColors(p, paletteColorsForLook(paletteId, { paper, decor: "follow" }));
 }
 
 /** Choose an arrangement of the shown look's palette (the Original design's when no look is showing). */
 export function pickArrangement(p: ProductProject, arrangement: number): ProductProject {
   const look = activeLook(p);
-  if (!look) return { ...p, colors: { ...p.colors, overrides: {}, arrangement: arrangement || undefined } };
+  if (!look) return { ...p, colors: { ...p.colors, overrides: {}, arrangement: arrangement || undefined, decor: "follow" } };
   const { paletteId, paper } = lookPalette(p, look);
-  return setLookColors(p, paletteColorsForLook(paletteId, { paper, arrangement }));
+  return setLookColors(p, paletteColorsForLook(paletteId, { paper, arrangement, decor: "follow" }));
 }
 
 /** The paper: the palette's own paper color or white, for the shown look (or the Original design). */
 export function pickPaper(p: ProductProject, paper: "palette" | "white"): ProductProject {
   const look = activeLook(p);
-  if (!look) return { ...p, colors: { ...p.colors, paper: paper === "white" ? "white" : undefined, arrangement: undefined } };
+  if (!look) return { ...p, colors: { ...p.colors, paper: paper === "white" ? "white" : undefined, arrangement: undefined, decor: "follow" } };
   const { paletteId } = lookPalette(p, look);
-  return setLookColors(p, paletteColorsForLook(paletteId, { paper }));
+  return setLookColors(p, paletteColorsForLook(paletteId, { paper, decor: "follow" }));
 }
 
 /** Undo the shown look's color fine-tuning: back to its palette's colors (the Original design's overrides cleared when no look is showing). */

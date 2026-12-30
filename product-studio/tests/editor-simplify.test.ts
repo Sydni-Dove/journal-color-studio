@@ -96,7 +96,7 @@ describe("palette with a saved look showing", () => {
   it("with no look showing, a palette pick is exactly what it was", () => {
     const p = miniPlanner();
     const next = pickPalette(p, other(p).id);
-    expect(next.colors).toEqual({ paletteId: other(p).id, overrides: {} });
+    expect(next.colors).toEqual({ paletteId: other(p).id, overrides: {}, decor: "follow" });
     expect(next.variants).toEqual([]);
   });
 

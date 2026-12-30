@@ -178,7 +178,7 @@ export function NewProductWizard({ onCreate, onCancel, start }: { onCreate: (p: 
           recipe: r.build({ count: 1, sheets: 1 }),
           calendar: r.needsCalendar ? { startDate: `${year}-01-01`, endDate: `${year}-01-31`, weekStart, sixRowMonths: true } : undefined,
           spacing: { density, overrides: {} },
-          colors: { paletteId, overrides: {} },
+          colors: { paletteId, overrides: {}, decor: "follow" },
           layoutOptions: r.layoutOptions,
         }),
       );
@@ -211,7 +211,7 @@ export function NewProductWizard({ onCreate, onCancel, start }: { onCreate: (p: 
       recipe: recipe.build({ count: needsCount ? (recipe.id === "planner-monthly-weekly" ? 10 : count) : count, sheets, data }),
       calendar: recipe.needsCalendar ? { startDate: `${year}-01-01`, endDate: `${year}-12-31`, weekStart, sixRowMonths: true } : undefined,
       spacing: { density, overrides: {} },
-      colors: { paletteId, overrides: {} },
+      colors: { paletteId, overrides: {}, decor: "follow" },
       typography: { fonts: { ...DEFAULT_FONTS, headings: heading, accent: heading }, roleOverrides: {} },
       layoutOptions: recipe.layoutOptions,
     });

@@ -255,6 +255,8 @@ export type ProductProject = {
     arrangement?: number;
     /** The page's paper: the palette's own paper color (default) or plain white. */
     paper?: "palette" | "white";
+    /** "follow": banners, watercolor and other page decorations use the chosen palette's colors (see ColorLook). */
+    decor?: "follow";
   };
   spacing: { density: SpacingDensity; overrides: Partial<SpacingTokens> };
   functionalPattern: FunctionalPattern;
