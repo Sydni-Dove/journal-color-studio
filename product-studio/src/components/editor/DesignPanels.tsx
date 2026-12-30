@@ -5,7 +5,7 @@
 import { ROLE_LABEL, rolesFor } from "../../design-library/placement";
 import { DAILY_SECTIONS, DATE_LINE, dailyDateLineOf, dailySectionsOf, type DailySection } from "../../layouts/planner/dailyConfigurable";
 import { fillerKindOf, monthlyArrangementOf, monthlySidebarOf, spreadModeOf, weeklyNotesOf, weeklyPlanNotesOf, weeklyPlanPrioritiesOf, weeklySidebarOf, type PlannerSection } from "../../layouts/planner/plannerOptions";
-import { findAsset } from "../../design-library/library";
+import { findAsset, isLeopard } from "../../design-library/library";
 import { applyVariant, resolveDocument, type ResolvedDocument } from "../../engines/document/resolve";
 import { activeLook, lookPalette, paletteColorsForLook, pickArrangement, pickPalette, pickPaper, resetLookColors, type PaletteTarget } from "../../engines/document/lookColors";
 import { PageThumb } from "../preview/PageThumb";
@@ -29,7 +29,7 @@ import { AppliesTo, Check, Field, NumberField, ScopeTag, Section, Segmented, Sel
 import { fontOptions } from "./PromptEditor";
 import { resolveTypography } from "../../presets/typography/typography";
 import { useEffect, useMemo, useState } from "react";
-import { BACKGROUND_GROUPS, ELEMENT_GROUPS, defaultRoles, designValue, groupOf, type CatalogDesign, type CatalogGroup } from "../../design-library/catalog";
+import { BACKGROUND_GROUPS, ELEMENT_GROUPS, LEOPARD_LOOKS, defaultRoles, designValue, groupOf, leopardLook, type CatalogDesign, type CatalogGroup } from "../../design-library/catalog";
 import { jcsPaletteId } from "../../design-library/palettes";
 import { isSurfaceStyle, NO_LAYER, splitLayers } from "../../themes/layers";
 import { DesignThumb } from "./DesignThumb";
@@ -1023,7 +1023,9 @@ function DesignPicker({ label, groups, value, colors, roles, original, onPick }:
 /** Start a design from its strongest composition (first role-appropriate placement) and its own color roles. */
 function pickDesign(d: DecorativeTheme, c: CatalogDesign): DecorativeTheme {
   const placement = placementsFor({ style: c.style, assetId: c.assetId })[0] ?? d.placement;
-  const roles = c.style === d.style ? {} : defaultRoles(c.style);
+  // The leopards have their own roles (background, rings + spots, fill): reset them when moving to or from one.
+  const sameKind = c.style === d.style && isLeopard(c.assetId) === isLeopard(d.assetId);
+  const roles = sameKind ? {} : defaultRoles(c.style, c.assetId);
   return normalizeDecoration({ ...d, ...roles, style: c.style, assetId: c.assetId, placement, corners: undefined, edge: undefined, titlePosition: undefined, layout: undefined, artColors: undefined, scale: c.style === d.style ? d.scale : 1 });
 }
 
@@ -1043,7 +1045,9 @@ export function BackgroundPanel({ project, update, colors }: PanelProps & { colo
   const placements = placementsFor(d);
   const size = sizeControl(d);
   const painting = d.style === "watercolor" && a?.type === "watercolor" ? a : null;
-  const names: [string, string, string] = marble?.layers
+  const leopard = isLeopard(d.assetId);
+  const ownCheetah = a?.type === "pattern" && !!a.fixed;
+  const names: [string, string, string] = ownCheetah ? ["", "", ""] : leopard ? ["Background", "Rings + spots", "Fill"] : marble?.layers
     ? [marble.layers.stone[0], marble.layers.vein[0], marble.layers.highlight[0]]
     : painting
       ? [painting.layerNames.stone, painting.layerNames.vein, painting.layerNames.highlight]
@@ -1078,6 +1082,15 @@ export function BackgroundPanel({ project, update, colors }: PanelProps & { colo
             <NumberField label="Strength (0.05 faint – 1 full)" step={0.05} min={0.05} max={1} value={d.opacity} onChange={(opacity) => set({ opacity })} />
           </div>
           {d.placement === "full-page" && d.opacity > BEHIND_CONTENT_HINT && <p className="hint">Behind writing, keep the strength at {BEHIND_CONTENT_HINT} or lower so writing stays easy to read (Journal Color Studio pages use 0.16).</p>}
+          {leopard && (
+            <Segmented label="Look" value={leopardLook(d) ?? "custom"} options={[{ value: "color", label: "Black + color" }, { value: "mono", label: "Black + white" }, { value: "tonal", label: "Tonal" }, ...(leopardLook(d) ? [] : [{ value: "custom", label: "My colors" }])]} onChange={(v) => v !== "custom" && set({ ...LEOPARD_LOOKS[v as keyof typeof LEOPARD_LOOKS] })} />
+          )}
+          {ownCheetah && (
+            <>
+              <Segmented label="Colors" value={d.artColors === "palette" ? "palette" : "original"} options={[{ value: "original", label: "As designed" }, { value: "palette", label: "Tinted" }]} onChange={(v) => set({ artColors: v === "palette" ? "palette" : undefined })} />
+              <p className="hint">{d.artColors === "palette" ? "A soft tint of your palette's title color behind deep rims and near-black spots." : "Your cheetah print in its own tan and black."}</p>
+            </>
+          )}
           <div className="row">
             {names[0] && <Select label={names[0]} value={d.colorA} options={tokenOptions} onChange={(colorA) => set({ colorA })} />}
             {names[1] && <Select label={names[1]} value={d.colorB} options={tokenOptions} onChange={(colorB) => set({ colorB })} />}

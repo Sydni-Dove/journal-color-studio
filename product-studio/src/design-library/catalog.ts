@@ -10,6 +10,7 @@
  * placed against the page's structure (title rule, corner, edge, footer).
  */
 import type { DecorativeStyle, DecorativeTheme } from "../types/theme";
+import { isLeopard } from "./library";
 import type { ColorToken } from "../types/tokens";
 import { findAsset } from "./library";
 
@@ -43,7 +44,16 @@ export const BACKGROUND_GROUPS: CatalogGroup[] = [
     label: "Stripes",
     designs: [asset("jcs-pattern-cabana", "Wide two-tone stripes", "Cabana"), asset("jcs-pattern-pinstripe", "Woven fabric stripes"), asset("jcs-pattern-bias", "Diagonal fabric stripes")],
   },
-  { id: "animal", label: "Animal print", designs: [asset("dove-pattern-cheetah", "Your cheetah print, in your palette", "Cheetah")] },
+  {
+    id: "animal",
+    label: "Animal print",
+    designs: [
+      asset("dove-pattern-leopard-classic", "Rosettes in your palette", "Leopard"),
+      asset("dove-pattern-leopard-large", "Bigger rosettes, fewer of them", "Leopard, large"),
+      asset("dove-pattern-leopard-small", "Smaller rosettes, more of them", "Leopard, small"),
+      asset("dove-pattern-cheetah", "Your Canva cheetah print: as designed or tinted", "Your cheetah print"),
+    ],
+  },
   { id: "solid", label: "Solid", designs: [{ value: "solid", label: "Solid color", hint: "One palette color", style: "solid" }] },
 ];
 
@@ -77,9 +87,20 @@ export const findDesign = (groups: CatalogGroup[], value: string) => groups.flat
 export const groupOf = (groups: CatalogGroup[], value: string) => groups.find((g) => g.designs.some((d) => d.value === value)) ?? groups[0];
 
 /** Default color roles of a design family (the roles its artwork is recolored onto). */
-export function defaultRoles(style: DecorativeStyle): Pick<DecorativeTheme, "colorA" | "colorB" | "colorC"> {
+export function defaultRoles(style: DecorativeStyle, assetId?: string): Pick<DecorativeTheme, "colorA" | "colorB" | "colorC"> {
   const r = (colorA: ColorToken, colorB: ColorToken, colorC: ColorToken) => ({ colorA, colorB, colorC });
+  if (style === "pattern" && isLeopard(assetId)) return { ...LEOPARD_LOOKS.color };
   if (style === "pattern") return r("patternGround", "patternInk", "decorHighlight");
   if (style === "accent") return r("decorBase", "lineArt", "decorHighlight");
   return r("decorBase", "decorativeAccent", "decorHighlight");
 }
+
+/** The leopard's three looks (Sydni's examples): roles A = background, B = rings + spots, C = fill. */
+export const LEOPARD_LOOKS = {
+  color: { colorA: "background", colorB: "text", colorC: "primary" },
+  mono: { colorA: "background", colorB: "text", colorC: "background" },
+  tonal: { colorA: "background", colorB: "primary", colorC: "decorHighlight" },
+} as const satisfies Record<string, Pick<DecorativeTheme, "colorA" | "colorB" | "colorC">>;
+export type LeopardLook = keyof typeof LEOPARD_LOOKS;
+export const leopardLook = (t: Pick<DecorativeTheme, "colorA" | "colorB" | "colorC">): LeopardLook | undefined =>
+  (Object.keys(LEOPARD_LOOKS) as LeopardLook[]).find((k) => LEOPARD_LOOKS[k].colorA === t.colorA && LEOPARD_LOOKS[k].colorB === t.colorB && LEOPARD_LOOKS[k].colorC === t.colorC);

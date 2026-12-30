@@ -37,6 +37,9 @@ import patternCabana from "./assets/pattern-cabana.png?url";
 import patternPinstripe from "./assets/pattern-pinstripe.png?url";
 import patternBias from "./assets/pattern-bias.png?url";
 import patternCheetah from "./assets/pattern-cheetah.jpg?url";
+import patternLeopardLarge from "./assets/pattern-leopard-large.png?url";
+import patternLeopardSmall from "./assets/pattern-leopard-small.png?url";
+import patternLeopardClassic from "./assets/pattern-leopard-classic.png?url";
 import abstractLayers from "./assets/abstract64/layers.json?url";
 import type { DecorationCapability, DecorativePlacement } from "../types/theme";
 import { DECORATION_CAPABILITIES, placementsForCapabilities } from "./placement";
@@ -121,11 +124,12 @@ export type PatternAsset = Base & {
   type: "pattern";
   original: { ground: string; ink: string };
   thumb?: string;
-  /**
-   * Three tones (the cheetah print): 0 = ground, ~128 = rosette rim and centre, 255 = spot. The rim is painted
-   * in the palette's title color (it follows the arrangement); ground and spots are the design's two roles.
-   */
+  /** Three tones: 0 = ground, ~128 = middle tone, 255 = darkest (the animal prints). */
   tones?: 3;
+  /** Leopard rosettes: ground (role A), rings + spots (role B, deepened toward black), fill (role C). */
+  leopard?: true;
+  /** Always drawn in these colors (Sydni's own cheetah print, as designed): no palette roles. */
+  fixed?: { ground: string; mid: string; ink: string };
 };
 /** Full-color floral artwork, recolored by hue family onto five roles. */
 export type FloralAsset = Base & { type: "floral"; usage: "bouquet" | "corner" | "sprig"; thumb?: string };
@@ -223,8 +227,12 @@ const RAW_ASSETS: Raw<DesignAsset>[] = [
   { ...snap3("8ed5ace"), type: "pattern", id: "jcs-pattern-pinstripe", label: "Pinstripe", sourceFile: "pattern-pinstripe.png", sha1: "37574a25225c4ff89e8036449194ac21ac268c66", url: patternPinstripe, size: { w: 1656, h: 1120 }, original: { ground: "#EDF1FA", ink: "#07080D" } },
   { ...snap3("8ed5ace"), type: "pattern", id: "jcs-pattern-bias", label: "Bias stripe", sourceFile: "pattern-bias.png", sha1: "52df1d2e476c0e6e9d0ffbfe8cab25fc469375ba", url: patternBias, size: { w: 1692, h: 1120 }, original: { ground: "#F1F2F6", ink: "#040306" } },
   // Cheetah print: Sydni's own leopard print (leopard-plan-with-purpose.jpg), its spots scattered on a seamless
-  // sheet by tools/build_cheetah_pattern.py so it can repeat across bands and backgrounds in her palette.
-  { ...snap3("c4846fc"), snapshotted: "2026-12-30", type: "pattern", tones: 3, id: "dove-pattern-cheetah", label: "Cheetah print", sourceFile: "pattern-cheetah.jpg", sha1: "01fe7ee2fae7dfe73bd84548d26725c6d7b60d9b", url: patternCheetah, size: { w: 1856, h: 2560 }, original: { ground: "#E3B98F", ink: "#120A07" } },
+  // sheet by tools/build_cheetah_pattern.py so it can repeat across bands and backgrounds, in its own colors.
+  { ...snap3("c4846fc"), snapshotted: "2026-12-30", type: "pattern", tones: 3, fixed: { ground: "#D9A877", mid: "#8A4A26", ink: "#120A07" }, id: "dove-pattern-cheetah", label: "Your cheetah print", sourceFile: "pattern-cheetah.jpg", sha1: "01fe7ee2fae7dfe73bd84548d26725c6d7b60d9b", url: patternCheetah, size: { w: 1856, h: 2560 }, original: { ground: "#E3B98F", ink: "#120A07" } },
+  // Leopard rosettes (original, drawn by tools/build_leopard_patterns.py): the three sizes Sydni chose.
+  { ...snap3("c4846fc"), snapshotted: "2026-12-30", type: "pattern", tones: 3, leopard: true, id: "dove-pattern-leopard-classic", label: "Leopard", sourceFile: "pattern-leopard-classic.png", sha1: "5ce08791668eb3f6ced7fb391e31bbffe73358d9", url: patternLeopardClassic, size: { w: 1856, h: 2560 }, original: { ground: "#FFFFFF", ink: "#050505" } },
+  { ...snap3("c4846fc"), snapshotted: "2026-12-30", type: "pattern", tones: 3, leopard: true, id: "dove-pattern-leopard-large", label: "Leopard, large", sourceFile: "pattern-leopard-large.png", sha1: "8bc86406b062cc6cfdc06b3c3c4be75a3a1e12bf", url: patternLeopardLarge, size: { w: 1856, h: 2560 }, original: { ground: "#FFFFFF", ink: "#050505" } },
+  { ...snap3("c4846fc"), snapshotted: "2026-12-30", type: "pattern", tones: 3, leopard: true, id: "dove-pattern-leopard-small", label: "Leopard, small", sourceFile: "pattern-leopard-small.png", sha1: "bc5fb07292896fcd95d7c79072b38fad801cbd8e", url: patternLeopardSmall, size: { w: 1856, h: 2560 }, original: { ground: "#FFFFFF", ink: "#050505" } },
   // Watercolor (JCS bg-abstract, "Your Canva page 64 art"): rebuilt from its original layers so each color group recolors.
   { ...snap3("46fd8ab"), type: "watercolor", id: "jcs-watercolor-abstract", label: "Abstract watercolor", sourceFile: "abstract64/layers.json", sha1: "c2406b25ef45f5abec83e6eb1a124c3fa276ee0f", url: abstractLayers, size: { w: 612, h: 792 },
     layers: abstractLayersOf(), asDesigned: "Abstract Watercolor", layerNames: { stone: "Deep shapes", highlight: "Pink washes", accent: "Orange + peach shapes", vein: "Gold lines + splatter" } },
@@ -261,6 +269,8 @@ export const DESIGN_ASSETS: DesignAsset[] = RAW_ASSETS.map((a) => {
 export const WATERCOLOR_PLACEMENTS: DecorativePlacement[] = ["header-band", "border-frame", "footer-band", "edge-strip", "full-page"];
 export const SOLID_PLACEMENTS: DecorativePlacement[] = ["header-band", "footer-band", "edge-strip", "border-frame", "full-page"];
 
+/** The leopard rosette designs (tools/build_leopard_patterns.py). */
+export const isLeopard = (id?: string) => !!id && id.startsWith("dove-pattern-leopard");
 export function findAsset(id: string | undefined): DesignAsset | undefined {
   return DESIGN_ASSETS.find((a) => a.id === id);
 }

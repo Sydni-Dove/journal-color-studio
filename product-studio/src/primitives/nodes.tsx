@@ -8,7 +8,8 @@ import { fontStack } from "../presets/typography/typography";
 import { useId, memo, type CSSProperties } from "react";
 import type { BoxNode, CheckboxNode, DotsNode, LayoutNode, LinesNode, RuleNode, TextNode } from "../types/layout";
 import type { ColorToken, ColorTokens, TypographySettings } from "../types/tokens";
-import { cheetahRim } from "../themes/recolorMath";
+import { leopardTones } from "../themes/recolorMath";
+import { LEOPARD_PALETTE_ART } from "../design-library/leopardPaletteArt";
 import { ptToIn } from "../engines/units/units";
 
 export const colorVar = (t: ColorToken) => (t === "goldInk" ? "var(--c-goldInk, var(--c-lineArt))" : `var(--c-${t})`);
@@ -174,43 +175,40 @@ function CheetahPattern({ id, turned }: { id: string; turned?: boolean }) {
 }
 
 /*
- * The same print in the palette's colors: the print's own tones become two masks (rim-or-darker, spot), so the
- * circle is painted ground → rim → spot exactly as the cheetah banner is (recolorMath paintTonePixels), from
- * Sydni's original circle art. Grey levels: ground ≥ 0.62 luminance, rims/centres ≈ 0.12–0.42, spots ≤ 0.1.
+ * "My palette" cheetah circles: the leopard rosettes (design-library/leopardPaletteArt.ts) in the palette, painted
+ * like the leopard background: the sheet's grey levels become two masks (fill-or-ring, ring), over ground / fill /
+ * ring fills. Grey: 0 = ground, 0.5 = fill, 1 = rings and spots.
  */
-const RIM_TABLE = "1 1 1 1 1 0.6 0.1 0 0 0 0";
-const SPOT_TABLE = "1 1 0.69 0.38 0.06 0 0 0 0 0 0";
-const LUMA = "0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 0 1";
-function CheetahPalettePattern({ id, turned, ground, rim, spot }: { id: string; turned?: boolean; ground: string; rim: string; spot: string }) {
+const FILL_TABLE = "0 0 0.4 1 1 1 1 1 1 1 1";
+const RING_TABLE = "0 0 0 0 0 0 0 0.4 1 1 1";
+function CheetahPalettePattern({ id, turned, ground, fill, ring }: { id: string; turned?: boolean; ground: string; fill: string; ring: string }) {
   const art = (table: string, f: string) => (
     <>
       <filter id={f} x={0} y={0} width={1} height={1} filterUnits="objectBoundingBox" colorInterpolationFilters="sRGB">
-        <feColorMatrix type="matrix" values={LUMA} />
         <feComponentTransfer><feFuncR type="table" tableValues={table} /><feFuncG type="table" tableValues={table} /><feFuncB type="table" tableValues={table} /></feComponentTransfer>
       </filter>
       <mask id={`${f}-m`} maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x={0} y={0} width={1} height={1}>
-        <image href={LEOPARD_ART} x={0} y={0} width={1} height={1} preserveAspectRatio="xMidYMid slice" filter={`url(#${f})`} transform={turned ? "rotate(180 0.5 0.5)" : undefined} />
+        <image href={LEOPARD_PALETTE_ART} x={0} y={0} width={1} height={1} preserveAspectRatio="xMidYMid slice" filter={`url(#${f})`} transform={turned ? "rotate(180 0.5 0.5)" : undefined} />
       </mask>
     </>
   );
   return (
     <>
-      {art(RIM_TABLE, `${id}-rim`)}
-      {art(SPOT_TABLE, `${id}-spot`)}
+      {art(FILL_TABLE, `${id}-fill`)}
+      {art(RING_TABLE, `${id}-ring`)}
       <pattern id={id} width={1} height={1} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox">
         <rect x={0} y={0} width={1} height={1} fill={ground} />
-        <rect x={0} y={0} width={1} height={1} fill={rim} mask={`url(#${id}-rim-m)`} />
-        <rect x={0} y={0} width={1} height={1} fill={spot} mask={`url(#${id}-spot-m)`} />
+        <rect x={0} y={0} width={1} height={1} fill={fill} mask={`url(#${id}-fill-m)`} />
+        <rect x={0} y={0} width={1} height={1} fill={ring} mask={`url(#${id}-ring-m)`} />
       </pattern>
     </>
   );
 }
 const HEX6 = /^#[0-9a-f]{6}$/i;
-/** Ground, rim and spot of the palette cheetah: the cheetah banner's roles (pattern ground / ink, rims in the title color). */
+/** The "My palette" leopard circle: a soft palette ground (the highlight, so the circle reads on the page), fill in the title color, near-black rings. */
 export function cheetahTones(colors: ColorTokens) {
   const pick = (v: string | undefined, fb: string) => (v && HEX6.test(v) ? v : fb);
-  const ground = pick(colors.patternGround, "#E3B98F"), spot = pick(colors.patternInk, "#120A07");
-  return { ground, spot, rim: cheetahRim(ground, spot, pick(colors.primary, "#630000")) };
+  return leopardTones(pick(colors.decorHighlight, "#F2DFD8"), pick(colors.text, "#1B1717"), pick(colors.primary, "#630000"));
 }
 
 /** Layer 4 — layout structure (boxes, cells, rules, checkboxes). */

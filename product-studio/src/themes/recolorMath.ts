@@ -293,6 +293,23 @@ export function cheetahRim(ground: string, ink: string, title: string): string {
   const rim: Rgb = dist(T, P) < 60 || dist(T, G) < 60 ? (P.map((v, k) => Math.round(v + (G[k] - v) * 0.42)) as Rgb) : T;
   return "#" + rim.map((v) => v.toString(16).padStart(2, "0")).join("");
 }
+/** Leopard: rings and spots deepened toward black; a fill too close to them is softened so it reads. */
+export function leopardTones(ground: string, ring: string, fill: string): { ground: string; ring: string; fill: string } {
+  const R = hexRgb(ring), F = hexRgb(fill), G = hexRgb(ground);
+  const deepen = lum(R) < 0.25, r = deepen ? mixRgb(R, [5, 5, 5], 0.6) : R;
+  const soften = dist(F, r) < 90;
+  return { ground, ring: deepen ? rgbHex(r) : ring, fill: soften ? rgbHex(mixRgb(F, G, 0.45)) : fill };
+}
+/** "Tinted" cheetah (Sydni's print in a palette): a soft tint of the title color behind deep rims and near-black spots. */
+export function tintedCheetah(title: string): { ground: string; mid: string; ink: string } {
+  let t = hexRgb(title);
+  if (lum(t) < 0.12) t = mixRgb(t, [255, 255, 255], 0.35);
+  return { ground: rgbHex(mixRgb(t, [255, 255, 255], 0.62)), mid: rgbHex(mixRgb(t, [18, 10, 7], 0.25)), ink: rgbHex(mixRgb(t, [18, 10, 7], 0.85)) };
+}
+const lum = (c: Rgb) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+const mixRgb = (a: Rgb, b: Rgb, t: number) => a.map((v, k) => Math.round(v + (b[k] - v) * t)) as Rgb;
+const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const rgbHex = (c: Rgb) => "#" + c.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("");
 export function paintTonePixels(d: Uint8ClampedArray, ground: string, rim: string, ink: string): void {
   const G = hexRgb(ground), R = hexRgb(rim), P = hexRgb(ink);
   for (let i = 0; i < d.length; i += 4) {

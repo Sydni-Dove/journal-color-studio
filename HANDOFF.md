@@ -631,3 +631,14 @@ the proxy; routing font requests through Playwright (`route.fetch`) made all 162
 - Sydni's printer: Epson EcoTank ET-2980. Gold prints true with the paper gold (#AB9230 for the Dove gold #E6A742),
   confirmed 2026-10-15 — no further color adjustment needed. Print settings: Epson driver (not AirPrint), High
   quality, EPSON Color Controls.
+
+## Leopard rosettes + tinted cheetah (2026-12-30, preview branch `claude/palette-recolors-pages`)
+
+Sydni found her Canva cheetah print looked odd once recolored, so the palette option now uses an original leopard
+print drawn from scratch (`product-studio/tools/build_leopard_patterns.py`, seeded). She chose three variants (3, 4 and 5):
+Background → Animal print → **Leopard** (fewer little dots), **Leopard, large**, **Leopard, small**. Each one has a
+**Look** switch: Black + color (the default: black rings with the palette's title color inside), Black + white, or Tonal.
+Rings are deepened toward black (`leopardTones`). **Your cheetah print** (her Canva print) shows in its own colors by default,
+with a **Colors: As designed / Tinted** switch (`artColors: "palette"`, a soft tint of the title color, `tintedCheetah`), which
+she asked to keep. On the Neutral Cheetah Luxe cover, "Cheetah print colors: My palette" now draws the leopard
+(`leopardPaletteArt.ts`, the small sheet's top-left 640 px). As designed is unchanged. Preview only: not merged, not live.
