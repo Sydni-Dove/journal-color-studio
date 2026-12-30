@@ -29,6 +29,10 @@ import type { BookGroup, CadenceKind, BookNode, BookStep, PageStartRule, RecipeC
 import { Field, NumberField, ScopeTag, Section, Select } from "./ui";
 import { LAYOUT_NAMES, layoutName, PAGE_GROUP_ORDER, PAGE_TYPE_NAMES, pageTypeName } from "../../presets/plainNames";
 
+/** The Neutral Cheetah Luxe palette and script title for the whole book (inside pages, banners and designs follow it). */
+const withLuxe = (p: ProductProject): ProductProject => ({ ...p, colors: { paletteId: NEUTRAL_LUXE_ID, overrides: {}, decor: "follow", ...(p.colors.paper === "white" ? { paper: "white" as const } : {}) }, typography: { ...p.typography, fonts: { ...p.typography.fonts, cover: LUXE_TITLE_FONT }, roleOverrides: { ...p.typography.roleOverrides, coverTitle: { ...p.typography.roleOverrides.coverTitle, ...luxeTitleStyle(LUXE_TITLE_FONT) }, coverSubtitle: { ...p.typography.roleOverrides.coverSubtitle, ...LUXE_SUBTITLE_STYLE } } } });
+
+
 type Update = (fn: (p: ProductProject) => ProductProject) => void;
 type Props = { project: ProductProject; update: Update; doc: ResolvedDocument };
 
@@ -202,7 +206,7 @@ export function StepFields({ s, siblings, scope, props, parts }: { s: BookStep; 
           )}
         </>
       )}
-      {has("cover") && (s.module === "cover-page" || s.module === "back-cover" || s.module === "divider-page") && <CoverDividerControls step={s} set={set} colors={doc.colors} titleFont={doc.typography.fonts.cover} onTitleFont={(cover) => update((p) => ({ ...p, typography: { ...p.typography, fonts: { ...p.typography.fonts, cover }, roleOverrides: { ...p.typography.roleOverrides, coverTitle: { ...p.typography.roleOverrides.coverTitle, ...luxeTitleStyle(cover) } } } }))} applyPreset={() => update((p) => ({ ...p, colors: { paletteId: NEUTRAL_LUXE_ID, overrides: {} }, typography: { ...p.typography, fonts: { ...p.typography.fonts, cover: LUXE_TITLE_FONT }, roleOverrides: { ...p.typography.roleOverrides, coverTitle: { ...p.typography.roleOverrides.coverTitle, ...luxeTitleStyle(LUXE_TITLE_FONT) }, coverSubtitle: { ...p.typography.roleOverrides.coverSubtitle, ...LUXE_SUBTITLE_STYLE } } } }))}/>}
+      {has("cover") && (s.module === "cover-page" || s.module === "back-cover" || s.module === "divider-page") && <CoverDividerControls step={s} set={set} colors={doc.colors} titleFont={doc.typography.fonts.cover} onTitleFont={(cover) => update((p) => ({ ...p, typography: { ...p.typography, fonts: { ...p.typography.fonts, cover }, roleOverrides: { ...p.typography.roleOverrides, coverTitle: { ...p.typography.roleOverrides.coverTitle, ...luxeTitleStyle(cover) } } } }))} applyPreset={() => update((p) => withLuxe(p))} pickLuxe={(cover) => update((p) => withLuxe({ ...p, recipe: { ...p.recipe, structure: updateNode(p.recipe.structure!, s.id, (n) => ({ ...n, cover }) as BookNode) } }))}/>}
       {has("sections") && s.layoutId === "card-sheet" && (
         <div className="composer" data-testid="card-sheet">
           <CardSheetEditor value={s.cards} onChange={(cards) => set({ cards })} />

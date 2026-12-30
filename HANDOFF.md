@@ -7,6 +7,15 @@ _Last updated: 2026-12-18 — Meetings with God planner fixes from Sydni's iPhon
 
 
 
+## Choosing the Neutral Cheetah Luxe cover brings its palette to the whole book (2026-12-30, branch claude/palette-recolors-pages; preview only, NOT merged or live)
+
+Sydni: "there's a pallet for cheetah delux cover so it should follow it every where". Before, picking the Cheetah Luxe cover design changed that page only; its palette reached the inside pages only if "Use matching palette & script title" was pressed.
+- Picking the Cheetah Luxe card in Cover design now applies the Cheetah Luxe palette (with `decor: "follow"`) and its script title to the whole book, in ONE edit with the cover change (two separate `update` calls from the same snapshot overwrote each other; see `withLuxe` / `pickLuxe` in BookPanels.tsx).
+- Inside-page banners, watercolor/marble/stripes and titles then follow its arrangements: burgundy #5b0610, terracotta #c5674a, slate #718496. Grid lines stay the palette's near-black #121212 (its own border color, by design). White paper is kept if chosen.
+- Only when switching TO Cheetah Luxe from another cover design; reopening a book or re-clicking the selected card changes nothing. Existing projects are untouched.
+- The cheetah PRINT itself (Sydni's artwork in the cover circles) still keeps its own colors and appears only on covers/dividers: open question to Sydni.
+- Test: tests/browser/cover-divider.browser.ts "choosing the Neutral Cheetah Luxe cover brings its palette to the whole book". The 8.5x11…filofax parity tests in that file fail here on the known font-download issue (same without this change).
+
 ## Palette now recolors the inside pages: banners, watercolor, boxes and grids (2026-12-30, branch `claude/palette-recolors-pages`; preview only, NOT merged or live)
 
 Sydni: picking a palette changed only fonts and covers, and a watercolor design should follow the chosen palette too. Cause: banners, watercolor, marble, stripes and boxes and grids use the palette's decoration color (`decorBase`, `patternInk`, `border`). In the Dove palettes that color is burgundy, and the color arrangements never moved it, so it stayed burgundy.

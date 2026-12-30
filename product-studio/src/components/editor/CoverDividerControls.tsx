@@ -62,7 +62,7 @@ const TITLE_FONTS = [
   { value: "Great Vibes", label: "Elegant flowing script" },
   { value: "Pinyon Script", label: "Formal calligraphy" },
 ];
-export function CoverDividerControls({ step, set, applyPreset, titleFont, onTitleFont, colors: productColors }: { step: BookStep; set: (p: Partial<BookStep>) => void; applyPreset: () => void; titleFont: string; onTitleFont: (font: string) => void; colors?: ColorTokens }) {
+export function CoverDividerControls({ step, set, applyPreset, pickLuxe, titleFont, onTitleFont, colors: productColors }: { step: BookStep; set: (p: Partial<BookStep>) => void; applyPreset: () => void; pickLuxe?: (cover: CoverDividerSettings) => void; titleFont: string; onTitleFont: (font: string) => void; colors?: ColorTokens }) {
   const o = step.cover ?? {};
   const colors = productColors ?? resolveColors(NEUTRAL_LUXE_ID);
   const change = (p: Partial<CoverDividerSettings>) => set({ cover: { ...o, ...p } });
@@ -88,11 +88,15 @@ export function CoverDividerControls({ step, set, applyPreset, titleFont, onTitl
     { value: "text", label: "Text / charcoal" },
   ];
   return <div>
-    <CoverPicker value={choiceOf(o)} colors={colors} solidColor={o.solidColor ?? "primary"} onPick={(c) => change(c.startsWith("surface:") ? { preset: "surface", surfaceId: c.slice(8) } : { preset: c as CoverDividerSettings["preset"] })} />
-    <p className="hint">This design is for this {page} only — your journal's inside pages keep their own background.</p>
+    <CoverPicker value={choiceOf(o)} colors={colors} solidColor={o.solidColor ?? "primary"} onPick={(c) => {
+      // Choosing the Cheetah Luxe design brings its palette to the whole book: inside pages, banners and designs too (one edit).
+      if (c === "neutral-cheetah-luxe" && choiceOf(o) !== c && pickLuxe) pickLuxe({ ...o, preset: "neutral-cheetah-luxe" });
+      else change(c.startsWith("surface:") ? { preset: "surface", surfaceId: c.slice(8) } : { preset: c as CoverDividerSettings["preset"] });
+    }} />
+    <p className="hint">{luxe ? `This design's palette (Neutral Cheetah Luxe) is used for the whole book: inside pages, banners and designs too. Change it any time in Design → Colors and fonts.` : `This design is for this ${page} only. Your journal's inside pages keep their own background.`}</p>
     {luxe && <>
-      <button className="btn" onClick={applyPreset}>Use matching palette & script title</button>
-      <p className="hint">Edit colors and fonts in Design → Colors and fonts. The cover shapes follow the matching palette.</p>
+      <button className="btn" onClick={applyPreset}>Use matching palette & script title again</button>
+      <p className="hint">Brings back the Cheetah Luxe palette and script title for the whole book if you changed them.</p>
     </>}
     {surface && <>
       <Segmented label="Artwork colors" value={o.surfaceColors === "palette" ? "palette" : "own"} options={[{ value: "own", label: ownPaletteId(o.surfaceId) ? "Its own colors" : "As designed" }, { value: "palette", label: "My palette" }]} onChange={(v) => change({ surfaceColors: v })} />

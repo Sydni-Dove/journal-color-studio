@@ -94,6 +94,22 @@ describe("Cover and divider browser QA", () => {
     expect(await page.locator('[data-node="cover-title"]').first().evaluate((e) => getComputedStyle(e).fontWeight)).toBe('700');
     await page.context().close();
   });
+  it("choosing the Neutral Cheetah Luxe cover brings its palette to the whole book", async () => {
+    const p = project("8.5x11");
+    p.colors = { paletteId: "dove-signature", overrides: {} };
+    const page = await open(p);
+    page.setDefaultTimeout(8000);
+    await go(page, 1);
+    await openArea(page, "artwork");
+    const card = page.getByTestId("cover-design");
+    // Away from the design and back, as a maker would pick it.
+    await card.locator('[data-cover="solid"]').click();
+    await card.locator('[data-cover="neutral-cheetah-luxe"]').click();
+    await expect.poll(() => page.evaluate((id) => JSON.parse(localStorage.getItem(`dove-product-studio:v1:project:${id}`) ?? "{}").colors, p.id), { timeout: 10000 })
+      .toEqual({ paletteId: "neutral-cheetah-luxe", overrides: {}, decor: "follow" });
+    expect(await card.getByText("used for the whole book", { exact: false }).count()).toBe(1);
+    await page.context().close();
+  });
   it("Journal Color Studio cover surface: picked from pictures, this page only, printed, wording choices persist", async () => {
     const page = await open(project("6x9"));
     await go(page, 1);
