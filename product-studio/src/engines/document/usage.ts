@@ -64,6 +64,8 @@ export type ProjectUsage = {
   consumers: { pattern: string[]; sidebar: string[]; monthlySidebar: string[]; weeklySidebar: string[]; datePlacement: string[]; sectionsPerDay: string[]; writingRows: string[] };
 };
 
+const UNDATED_WRITE_IN = new Set(["planner-monthly", "planner-weekly-spread", "weekly-plan-spread", "weekly-plan-mwg-spread", "planner-daily", "daily-luxury-execution"]);
+
 export function computeUsage(doc: ResolvedDocument): ProjectUsage {
   const layouts = recipeLayouts(doc);
   const caps = layouts.map((l) => l.layout.capability);
@@ -183,7 +185,8 @@ export function computeUsage(doc: ResolvedDocument): ProjectUsage {
     mixedPageOrientation: new Set(doc.recipe.pages.map((p, i) => trimForPage(doc, p, i).orientation)).size > 1,
     datePlacement: any((c) => c.supportsDatePlacement),
     dailySections: daily,
-    dailyDateLine: layouts.some((l) => l.layout.id === "notepad-daily" || (l.layout.id === "planner-daily" && !!doc.project.calendar?.undated)),
+    // Date write-in lines: every undated page with a Month / Week of / Date / Day line, and the undated daily sheet.
+    dailyDateLine: layouts.some((l) => l.layout.id === "notepad-daily" || (!!doc.project.calendar?.undated && UNDATED_WRITE_IN.has(l.layout.id))),
     scheduleTimes: any((c) => !!c.supportsScheduleTimes),
     sectionsPerDay: layouts.some((l) => l.layout.capability.supportsSectionsPerDay && l.fit.ok && l.fit.variant === "vertical"),
     weeklyOrientation: weeklyOrientationUsage(doc, layouts),

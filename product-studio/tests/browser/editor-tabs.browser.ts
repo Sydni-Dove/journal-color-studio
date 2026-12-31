@@ -100,12 +100,12 @@ describe("Editor tabs on a Mini Planner", () => {
     await page.getByRole("button", { name: "Edit the cover" }).click();
     await page.locator('section.area[data-area="artwork"]').waitFor();
 
-    // Daily page: Day label look "Same as Date" (Pages → Add to page).
+    // Daily page: Day label look "Same as Date" (Pages → Writing space → Date write-in lines).
     const i = resolveDocument(p).recipe.pages.findIndex((x) => x.layoutId === "planner-daily");
     await goTo(page, i + 1);
-    await openArea(page, "add");
+    await openArea(page, "writing");
     const panel = page.getByTestId("daily-date-line");
-    await expect(panel.locator(".scope-tag").textContent()).resolves.toBe("All daily pages");
+    await expect(panel.locator(".scope-tag").textContent()).resolves.toBe("Whole book");
     await panel.getByRole("button", { name: "Same as Date" }).click();
     const ed = page.locator(".ps-page--editor");
     await expect.poll(() => ed.locator('[data-node="dy-day"]').evaluate((e) => getComputedStyle(e).fontSize)).toBe(await ed.locator('[data-node="dy-header-title"]').evaluate((e) => getComputedStyle(e).fontSize));

@@ -23,6 +23,7 @@
  * writing-line color. Days and sections never draw their own boxes.
  */
 import { FILL_IN, formatWeekRange, formatWeekRangeShort, isUndated, MONTH_NAMES, parseIso } from "../../engines/calendar/calendar";
+import { dailyDateLineOf, writeInHeaderTitle } from "../shared/writeIn";
 import { distributeEqual } from "../../engines/layout/math";
 import { STUDIO_PLANNER, STUDIO_STROKES, STUDIO_WEEKLY_VARIANTS } from "../../presets/studioDefaults";
 import type { CalendarDay } from "../../types/calendar";
@@ -207,9 +208,14 @@ export const weeklySpread: LayoutDefinition = {
     const sizes: number[] = [];
     const pages = [0, 1].map((p): SolvedPage => {
       const frame = pageFrame(ctx, p, { headerH: STUDIO_PLANNER.weeklyTitle.valueIn });
-      const title = p === 0
-        ? headerTitle(`wk${p}-header`, ctx, frame.zones, "weekOf", weekLabel, "weekTitle", "header-left")
-        : headerTitle(`wk${p}-header`, ctx, frame.zones, "monthYear", monthLabel, "weekTitle", "header-right");
+      const fill = dailyDateLineOf(ctx.options, ctx.wording.date);
+      const title = undated
+        ? p === 0
+          ? writeInHeaderTitle(`wk${p}-header`, ctx, frame.zones, "weekOf", ctx.wording.weekOf, "weekTitle", "header-left", fill)
+          : writeInHeaderTitle(`wk${p}-header`, ctx, frame.zones, "monthYear", "Month", "weekTitle", "header-right", fill)
+        : p === 0
+          ? headerTitle(`wk${p}-header`, ctx, frame.zones, "weekOf", weekLabel, "weekTitle", "header-left")
+          : headerTitle(`wk${p}-header`, ctx, frame.zones, "monthYear", monthLabel, "weekTitle", "header-right");
       const nodes: LayoutNode[] = [...frame.nodes, ...title.nodes];
       const diagnostics = [...frame.diagnostics, ...title.diagnostics];
       // Each page's grid has exactly its own slots' tracks, so removing the

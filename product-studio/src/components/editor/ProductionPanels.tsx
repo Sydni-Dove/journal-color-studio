@@ -324,7 +324,7 @@ export function undatedUnit(project: ProductProject): "month" | "week" | "day" {
  * first day of the week and the month grid's shape. Size and binding live in
  * Page setup; which pages repeat lives in Pages.
  */
-export function PlannerSetupPanel({ project, update, doc, usage, nav }: PanelProps & { doc: ResolvedDocument; usage: ProjectUsage; nav: EditorNav }) {
+export function PlannerSetupPanel({ project, update, doc, usage, nav, onOpenWriteIn }: PanelProps & { doc: ResolvedDocument; usage: ProjectUsage; nav: EditorNav; onOpenWriteIn?: () => void }) {
   if (!usage.calendar && !usage.weekStart) return null;
   const cal = project.calendar;
   const setCal = (patch: Partial<NonNullable<ProductProject["calendar"]>>) =>
@@ -351,6 +351,11 @@ export function PlannerSetupPanel({ project, update, doc, usage, nav }: PanelPro
               ? "No dates are printed: months, weeks and days get a line to write the date on, so the planner can start any time."
               : "Every month, week and day is printed with its real date."}
           </p>
+          {undated && onOpenWriteIn && (
+            <button type="button" className="btn" data-testid="open-date-write-in" onClick={onOpenWriteIn}>
+              Date write-in lines: solid, dotted, dashed or none →
+            </button>
+          )}
         </>
       )}
       {usage.calendar && undated && (

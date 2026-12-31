@@ -156,7 +156,7 @@ describe("daily notepads", () => {
       expect(problems(p)).toEqual([]);
       const s = firstDaily(p);
       expect(headings(s.nodes)).toEqual(["To Do"]);
-      expect(s.nodes.some((n) => n.type === "text" && /^Date _+$/.test((n as Text).text)) || s.nodes.some((n) => n.id === "dy-date")).toBe(true);
+      expect(s.nodes.some((n) => n.type === "text" && /^Date _+$/.test((n as Text).text)) || s.nodes.some((n) => n.id === "dy-date" || n.id === "dy-header-line")).toBe(true);
     });
   }
   for (const size of ["5x7", "5.5x8.5", "8.5x11"]) {

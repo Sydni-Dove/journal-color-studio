@@ -32,6 +32,7 @@ import type { LayoutDiagnostic, LayoutNode, SolvedPage } from "../../types/layou
 import type { LayoutOptions } from "../../types/project";
 import type { SpacingTokens, TypographySettings } from "../../types/tokens";
 import { box, checkbox, group, lineBoxIn, rule, text } from "../shared/nodes";
+import { DATE_LINE, dailyDateLineOf, writeInLine } from "../shared/writeIn";
 import type { FitContext, FitResult, LayoutContext, LayoutDefinition } from "../shared/types";
 
 // ─── Source geometry (inches, 8.5 × 11 Letter PPTX) ─────────────────────────
@@ -208,11 +209,24 @@ function solveDaily(ctx: LayoutContext): SolvedPage {
   const diagnostics: LayoutDiagnostic[] = [];
   const nodes: LayoutNode[] = [group("p0-header", "PageHeader", f.header)];
 
+  // Undated: "Date" and "Day" with the book's write-in lines (Pages → Writing space → Date write-in lines).
+  const undated = isUndated(ctx.calendar);
+  const fill = dailyDateLineOf(ctx.options, "Date");
+  const writeInText = (id: string, r: Rect, value: string, role: "weekTitle" | "subheading", o: Parameters<typeof text>[4]): LayoutNode[] => {
+    if (!undated) return [text(id, r, value, role, o)];
+    if (fill.style === "typed") return [text(id, r, `${value} ${FILL_IN}`, role, o)];
+    const labelW = getLayoutMeasurer().measure(value, styleForRole(ctx.typography, role));
+    const x1 = r.x + labelW + ctx.spacing.checkboxGap;
+    const len = Math.max(DATE_LINE.minLengthIn, Math.min(fill.lengthIn, r.x + r.w - x1));
+    const lh = lineBoxIn(ctx.typography, role);
+    const base = o?.vAlign === "bottom" ? r.y + r.h - ctx.spacing.boxPadding : r.y + (r.h + lh) / 2 - ctx.spacing.boxPadding;
+    return [text(id, r, value, role, o), ...writeInLine(`${id}-line`, x1, x1 + len, base, fill, o?.component === "SectionHeader" ? "SectionHeader" : "PageHeader")];
+  };
   // ── Header: date, subtitle, brand heading, divider ──
   const a = f.area;
   const kx = a.w / S.header.dividerW;
   nodes.push(
-    text("dl-date", { x: a.x, y: a.y, w: S.header.dateW * kx, h: S.header.dateH }, isUndated(ctx.calendar) ? `Date ${FILL_IN}` : `${MONTH_NAMES[day.month - 1]} ${day.day}, ${day.year}`, "weekTitle", { component: "PageHeader", vAlign: "bottom" }),
+    ...writeInText("dl-date", { x: a.x, y: a.y, w: S.header.dateW * kx, h: S.header.dateH }, undated ? fill.dateLabel : `${MONTH_NAMES[day.month - 1]} ${day.day}, ${day.year}`, "weekTitle", { component: "PageHeader", vAlign: "bottom" }),
     text("dl-subtitle", { x: a.x + 0.02, y: a.y + (S.header.subtitleY - S.header.top), w: S.header.dateW * kx, h: S.header.subtitleH }, w.dailyExecutionPage, "subheading", { component: "PageHeader", vAlign: "middle" }),
   );
   // Brand heading: right end 0.18" inside the divider's end (7.80 vs 7.98), as in the source.
@@ -229,7 +243,7 @@ function solveDaily(ctx: LayoutContext): SolvedPage {
   const verseX = b.x + (S.band.verse.x - S.band.x) * kb;
   nodes.push(
     box("dl-band", b, { component: "Section" }),
-    text("dl-weekday", { x: b.x + (S.band.weekday.x - S.band.x) * kb, y: b.y, w: S.band.weekday.w * kb, h: b.h }, isUndated(ctx.calendar) ? `Day ${FILL_IN}` : WEEKDAY_NAMES[day.weekday], "subheading", { component: "SectionHeader", vAlign: "middle" }),
+    ...writeInText("dl-weekday", { x: b.x + (S.band.weekday.x - S.band.x) * kb, y: b.y, w: S.band.weekday.w * kb, h: b.h }, undated ? fill.dayLabel : WEEKDAY_NAMES[day.weekday], "subheading", { component: "SectionHeader", vAlign: "middle" }),
     text("dl-verse", { x: verseX, y: b.y, w: Math.min(S.band.verse.w * kb, b.x + b.w - verseX - 0.1), h: b.h }, `${w.versePlaceholder}\u2003\u2003\u2003${w.themeLabel} ____________________`, "body", { component: "Text", vAlign: "middle" }),
   );
 

@@ -642,3 +642,17 @@ Rings are deepened toward black (`leopardTones`). **Your cheetah print** (her Ca
 with a **Colors: As designed / Tinted** switch (`artColors: "palette"`, a soft tint of the title color, `tintedCheetah`), which
 she asked to keep. On the Neutral Cheetah Luxe cover, "Cheetah print colors: My palette" now draws the leopard
 (`leopardPaletteArt.ts`, the small sheet's top-left 640 px). As designed is unchanged. Preview only: not merged, not live.
+
+## Date write-in lines, one setting for the whole book (2026-12-31, preview branch `claude/date-write-in-lines`)
+
+Sydni: "Build it on a preview". Undated books used to print typed underscores ("____") after Month, Week of,
+Date and Day; only the configurable daily page had a setting. Now one setting covers the whole book:
+**Pages → Writing space → Date write-in lines** (`layoutOptions.dailyDateLine`, scope "Whole book"). There is also a
+link under the Dated / Undated switch in Page list. Styles, in order: Solid line (default), Dotted, Dashed, No line,
+Typed underscores (old look). Length and thickness sit right under the style; the Date / Day labels and the Day label
+look stay with it. Every undated page type follows it: monthly (`month-header-line`), weekly spread (`wk0-header-line`
+for Week of, `wk1-header-line` for Month), weekly plan spreads, the configurable daily, the older daily planner
+(`dl-date-line`, `dl-weekday-line`) and the undated daily sheet. Shared helpers are in
+`product-studio/src/layouts/shared/writeIn.ts`. Books where no style was ever chosen now get solid lines; a style
+already picked stays. The 6 daily-pad golden fingerprints were updated for that. The "Theme ____" blank on the older
+daily page is not a date line and is unchanged. Preview only: not merged, not live.

@@ -1,6 +1,7 @@
 /**
  * Undated daily pages: the "Date ____" / "Day ____" write-in lines (Sydni, Dec 8: "Add those settings", "and no lines too").
- *   typed    absent settings = the original typed underscores (saved books unchanged)
+ *   solid    absent settings = a solid drawn line (Sydni, Dec 31: books with no style chosen switch to solid)
+ *   typed    the original typed underscores, when chosen
  *   drawn    solid, dashed or dotted lines of the chosen length and thickness
  *   none     labels only
  *   labels   "Date" and "Day" can be renamed
@@ -46,8 +47,15 @@ const lines = (nodes: LayoutNode[]) => nodes.filter((n): n is Lines => n.type ==
 const problems = (p: ReturnType<typeof createProject>) => validateProject(p, heuristicMeasurer).issues.filter((x) => x.severity !== "info" && x.rule !== "page-count");
 
 describe("undated daily planner: Date and Day write-in lines", () => {
-  it("no settings: the typed underscores, exactly as before", () => {
+  it("no settings: solid drawn lines (the default)", () => {
     const n = firstDaily(undatedPlanner("7x9")).nodes;
+    expect(texts(n)).toContain("Date");
+    expect(texts(n)).toContain("Day");
+    expect(texts(n).some((x) => /_/.test(x))).toBe(false);
+    expect(lines(n).map((l) => l.dash)).toEqual([undefined, undefined]);
+  });
+  it("typed underscores when chosen: exactly the old look", () => {
+    const n = firstDaily(undatedPlanner("7x9", { style: "typed" })).nodes;
     expect(texts(n).some((x) => /^Date _+$/.test(x))).toBe(true);
     expect(texts(n).some((x) => /^Day _+$/.test(x))).toBe(true);
     expect(lines(n)).toHaveLength(0);
@@ -91,7 +99,7 @@ describe("undated daily planner: Date and Day write-in lines", () => {
   });
 
   it("renamed labels, with typed or drawn lines", () => {
-    expect(texts(firstDaily(undatedPlanner("7x9", { dateLabel: "Fecha", dayLabel: "Día" })).nodes).filter((x) => /^(Fecha|Día) _+$/.test(x))).toHaveLength(2);
+    expect(texts(firstDaily(undatedPlanner("7x9", { style: "typed", dateLabel: "Fecha", dayLabel: "Día" })).nodes).filter((x) => /^(Fecha|Día) _+$/.test(x))).toHaveLength(2);
     const t = texts(firstDaily(undatedPlanner("7x9", { style: "dotted", dateLabel: "Today", dayLabel: "Weekday" })).nodes);
     expect(t).toContain("Today");
     expect(t).toContain("Weekday");
@@ -111,8 +119,9 @@ describe("undated daily planner: Date and Day write-in lines", () => {
 
 describe("undated daily planner sheet (pad): the Date line", () => {
   for (const size of ["5.5x8.5", "8.5x11"]) {
-    it(`${size}: typed by default; drawn, dotted or none when chosen`, () => {
-      expect(texts(firstDaily(pad(size)).nodes).some((x) => /^Date _+$/.test(x))).toBe(true);
+    it(`${size}: solid by default; typed, dotted or none when chosen`, () => {
+      expect(lines(firstDaily(pad(size)).nodes)).toHaveLength(1);
+      expect(texts(firstDaily(pad(size, { style: "typed" })).nodes).some((x) => /^Date _+$/.test(x))).toBe(true);
       for (const style of ["solid", "dotted", "none"] as const) {
         const p = pad(size, { style });
         const n = firstDaily(p).nodes;
@@ -165,11 +174,61 @@ describe("Day label look (Sydni, Dec 8: \"Day is a diff color and font size as D
 describe("typed underscores on small pages", () => {
   for (const size of ["4x6", "franklin-compact"]) {
     it(`${size}: "Date ____" and "Day ____" no longer overlap (the underscores shorten)`, () => {
-      const p = undatedPlanner(size);
+      const p = undatedPlanner(size, { style: "typed" });
       expect(problems(p).filter((x) => x.rule === "text-collision").map((x) => x.message)).toEqual([]);
       const t = texts(firstDaily(p).nodes);
       expect(t.some((x) => /^Date _{4,}$/.test(x))).toBe(true);
       expect(t.some((x) => /^Day _{4,}$/.test(x))).toBe(true);
     });
   }
+});
+
+describe("one setting for every undated page (Sydni, Dec 31)", () => {
+  const book = (layoutIds: string[], dailyDateLine?: DailyDateLineOptions) =>
+    createProject("planner", {
+      name: "Undated",
+      dimensions: { sizePresetId: "8.5x11", orientation: "portrait" },
+      production: { bindingType: "coil", printProfileId: "coil-generic", duplex: true },
+      calendar: { startDate: "2027-01-01", endDate: "2027-12-31", weekStart: 1, sixRowMonths: true, undated: { unit: "week", count: 2 } },
+      recipe: { items: layoutIds.map((layoutId, i) => ({ id: `i${i}`, layoutId, repeat: { kind: layoutId.includes("monthly") ? "every-month" : layoutId.includes("daily") ? "every-day" : "every-week" } })), ordering: "chronological" },
+      ...(dailyDateLine ? { layoutOptions: { dailyDateLine } } : {}),
+    } as never);
+  const header = (p: ReturnType<typeof book>, layoutId: string, part = 0) => {
+    const doc = resolveDocument(p);
+    const n = solvePage(doc, doc.recipe.pages.findIndex((x) => x.layoutId === layoutId && (x.spreadPart ?? 0) === part)).nodes;
+    return { texts: texts(n), lines: n.filter((x): x is Lines => x.type === "lines" && /(header|date|weekday)-line$/.test(x.id)) };
+  };
+  const cases: [string, number, RegExp][] = [
+    ["planner-monthly", 0, /^Month$/],
+    ["planner-weekly-spread", 0, /^Week of$/],
+    ["planner-weekly-spread", 1, /^Month$/],
+    ["weekly-plan-spread", 0, /^Week of$/],
+    ["weekly-plan-mwg-spread", 0, /^Week of$/],
+    ["daily-luxury-execution", 0, /^Date$/],
+  ];
+  for (const [id, part, label] of cases) {
+    it(`${id}${part ? " (right page)" : ""}: solid by default, each style followed, typed keeps the old text`, () => {
+      const d = header(book([id]), id, part);
+      expect(d.texts.some((t) => label.test(t))).toBe(true);
+      const dateText = (t: string) => /^(Month|Week of|Date|Day)\b/.test(t) || /^_+$/.test(t);
+      expect(d.texts.filter(dateText).some((t) => /_{4,}/.test(t))).toBe(false);
+      expect(d.lines.length).toBeGreaterThan(0);
+      expect(d.lines.every((l) => l.dash === undefined)).toBe(true);
+      expect(header(book([id], { style: "dashed" }), id, part).lines.every((l) => l.dash === "dashed")).toBe(true);
+      expect(header(book([id], { style: "dotted", weightPt: 1.5 }), id, part).lines.every((l) => l.dash === "dotted" && l.strokePt === 1.5)).toBe(true);
+      expect(header(book([id], { style: "typed" }), id, part).texts.filter(dateText).some((t) => /_{4,}/.test(t))).toBe(true);
+      expect(header(book([id], { style: "typed" }), id, part).lines).toHaveLength(0);
+      const p = book([id]);
+      expect(problems(p).filter((x) => /collision|overflow|overlap/.test(x.rule)).map((x) => x.message)).toEqual([]);
+    });
+  }
+  it("no line: the labels alone on the monthly and weekly", () => {
+    expect(header(book(["planner-monthly"], { style: "none" }), "planner-monthly").lines).toHaveLength(0);
+    expect(header(book(["planner-weekly-spread"], { style: "none" }), "planner-weekly-spread").lines).toHaveLength(0);
+  });
+  it("the setting shows for any undated planner page, and not for dated books", () => {
+    for (const [id] of cases) expect(computeUsage(resolveDocument(book([id]))).dailyDateLine, id).toBe(true);
+    const dated = createProject("planner", { calendar: { startDate: "2027-01-01", endDate: "2027-03-31", weekStart: 1, sixRowMonths: true }, recipe: { items: [{ id: "m", layoutId: "planner-monthly", repeat: { kind: "every-month" } }], ordering: "chronological" } } as never);
+    expect(computeUsage(resolveDocument(dated)).dailyDateLine).toBe(false);
+  });
 });

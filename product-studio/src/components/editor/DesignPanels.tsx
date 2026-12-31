@@ -62,7 +62,7 @@ export function LayoutPanel({ project, update, usage, nav, part = "layout" }: Pa
   const any = is.layout
     ? usage.weeklyOrientation.supported || usage.datePlacement || (usage.scheduleTimes && !usage.dailySections) || usage.pageNumbers || usage.footer || usage.spreadBehavior.supported || usage.plannerSections.length > 0
     : is.writing
-      ? usage.sectionsPerDay || usage.writingRows
+      ? usage.sectionsPerDay || usage.writingRows || usage.dailyDateLine
       : usage.sidebar.supported || usage.weeklyNotes.supported || usage.weeklyPlanSections.supported || usage.dailySections;
   if (!any) return null;
   return (
@@ -159,7 +159,7 @@ export function LayoutPanel({ project, update, usage, nav, part = "layout" }: Pa
       {is.writing && usage.sectionsPerDay && <NumberField label="Sections per day" step={1} min={1} max={6} value={o.sectionsPerDay} onChange={(v) => set({ sectionsPerDay: Math.max(1, Math.round(v)) })} />}
       {is.writing && usage.writingRows && <NumberField label="Writing lines per day" step={1} min={1} max={8} value={o.writingRowsPerDay} onChange={(v) => set({ writingRowsPerDay: Math.max(1, Math.round(v)) })} />}
       {is.add && usage.dailySections && <DailySectionsControl project={project} set={set} />}
-      {is.add && usage.dailyDateLine && <DailyDateLineControl project={project} set={set} />}
+      {is.writing && usage.dailyDateLine && <DailyDateLineControl project={project} set={set} />}
       {is.layout && usage.scheduleTimes && !usage.dailySections && (
         <Segmented
           label="Schedule times"
@@ -392,16 +392,16 @@ function DailySectionsControl({ project, set }: { project: ProductProject; set: 
 }
 
 const DATE_LINE_STYLES: { value: FillInLineStyle; label: string }[] = [
-  { value: "typed", label: "Typed ____ (original)" },
   { value: "solid", label: "Solid line" },
-  { value: "dashed", label: "Dashed line" },
   { value: "dotted", label: "Dotted line" },
-  { value: "none", label: "No lines" },
+  { value: "dashed", label: "Dashed line" },
+  { value: "none", label: "No line" },
+  { value: "typed", label: "Typed underscores ____ (old look)" },
 ];
 
 /**
- * Undated daily pages: how the "Date ____" and "Day ____" write-in lines are drawn (Sydni, Dec 8: "Add those
- * settings", "and no lines too"). Untouched books keep the typed underscores.
+ * Undated books: how the write-in lines after "Month", "Week of", "Date" and "Day" are drawn, one setting for
+ * every undated page (Sydni, Dec 31: "Build it on a preview"). A book with no style chosen gets a solid line.
  */
 function DailyDateLineControl({ project, set }: { project: ProductProject; set: (patch: Partial<ProductProject["layoutOptions"]>) => void }) {
   const dateWord = project.wording.date ?? DEFAULT_WORDING.date;
@@ -411,9 +411,9 @@ function DailyDateLineControl({ project, set }: { project: ProductProject; set: 
   const drawn = f.style === "solid" || f.style === "dashed" || f.style === "dotted";
   const isPlanner = !!project.calendar?.undated;
   return (
-    <div className="field-group" data-testid="daily-date-line">
-      <div className="field-label">Date and day write-in lines <ScopeTag scope="All daily pages" /></div>
-      <p className="hint">The lines on each undated daily page where you write the date{isPlanner ? " and the day" : ""}. On a small page the lines shorten to fit beside their labels.</p>
+    <div className="field-group" data-testid="daily-date-line" id="date-write-in-lines">
+      <div className="field-label">Date write-in lines <ScopeTag scope="Whole book" /></div>
+      <p className="hint">{isPlanner ? "The line after Month, Week of, Date and Day on every undated page, where you write the date." : "The line after Date on each sheet, where you write the date."} On a small page the lines shorten to fit beside their labels.</p>
       <Select label="Line style" value={f.style} options={DATE_LINE_STYLES} onChange={(style) => patch({ style })} />
       {drawn && (
         <div className="row">

@@ -132,12 +132,14 @@ describe("Undated planners", () => {
     }
   });
 
+  const drawn = (doc: ReturnType<typeof resolveDocument>, i: number, id: string) => solvePage(doc, i).nodes.some((n) => n.type === "lines" && n.id === id);
   it("monthly: 'Month ____' and blank date boxes; the number of months is the quantity", () => {
     const doc = resolveDocument(undated("month", 4, addMonthly([])));
     const months = doc.recipe.pages.filter((p) => p.layoutId === "planner-monthly");
     expect(months).toHaveLength(4);
     const t = texts(doc, doc.recipe.pages.indexOf(months[0]));
-    expect(t.some((x) => /^Month _+$/.test(x))).toBe(true);
+    expect(t).toContain("Month");
+    expect(drawn(doc, doc.recipe.pages.indexOf(months[0]), "month-header-line")).toBe(true);
     expect(t.some((x) => /^\d{1,2}$/.test(x))).toBe(false); // no printed day numbers
     expect(t.join(" ")).not.toMatch(/2001|2006|January|2027/);
   });
@@ -148,7 +150,8 @@ describe("Undated planners", () => {
       const spreads = doc.recipe.pages.filter((p) => p.layoutId === "planner-weekly-spread" && p.spreadPart === 0);
       expect(spreads).toHaveLength(6);
       const t = texts(doc, doc.recipe.pages.indexOf(spreads[0]));
-      expect(t.some((x) => /^Week of _+$/.test(x))).toBe(true);
+      expect(t).toContain("Week of");
+      expect(drawn(doc, doc.recipe.pages.indexOf(spreads[0]), "wk0-header-line")).toBe(true);
       expect(t).toContain(weekStart === 0 ? "Sun" : "Mon");
       expect(t.some((x) => /^\d{1,2}$/.test(x))).toBe(false);
       expect(t.join(" ")).not.toMatch(/Jan|200[16]/);
@@ -162,8 +165,8 @@ describe("Undated planners", () => {
     expect(days).toHaveLength(10);
     const i = doc.recipe.pages.indexOf(days[0]);
     const t = texts(doc, i);
-    expect(t.some((x) => /^Date _+$/.test(x))).toBe(true);
-    expect(t.some((x) => /^Day _+$/.test(x))).toBe(true);
+    expect(t).toContain("Date");
+    expect(t).toContain("Day");
     const body = (d: typeof doc, k: number) => solvePage(d, k).nodes.filter((n) => !/^dy-(header|year|day)/.test(n.id)).map((n) => `${n.id}:${n.rect.x.toFixed(3)},${n.rect.y.toFixed(3)}`);
     expect(body(doc, i)).toEqual(body(dated, dated.recipe.pages.findIndex((p) => p.layoutId === "planner-daily")));
   });

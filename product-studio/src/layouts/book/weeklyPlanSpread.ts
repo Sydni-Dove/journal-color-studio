@@ -12,18 +12,25 @@
  * whole lines on the writing pitch, a hairline as each day's last line, and
  * weekdays with the same number of lines on both pages.
  */
-import { formatWeekRange, FILL_IN, isUndated } from "../../engines/calendar/calendar";
+import { formatWeekRange, isUndated } from "../../engines/calendar/calendar";
+import { dailyDateLineOf, writeInHeaderTitle } from "../shared/writeIn";
 import type { CalendarWeek } from "../../types/calendar";
 
 /** The week's dates; a fill-in line in an undated planner. */
-const weekText = (ctx: { calendar: import("../../types/calendar").CalendarData | null }, week: CalendarWeek) => (isUndated(ctx.calendar) ? FILL_IN : formatWeekRange(week));
 import { STUDIO_PLANNER } from "../../presets/studioDefaults";
 import type { LayoutRegions } from "../../types/composition";
 import type { LayoutDiagnostic, SolvedPage } from "../../types/layout";
-import { headerTitle, pageFrame, section, writingSurface } from "../shared/components";
+import { headerTitle, pageFrame, section, writingSurface, type TextZones } from "../shared/components";
 import { minimumAreaFit, type LayoutContext, type LayoutDefinition } from "../shared/types";
 import { weightedStack } from "./guidedPage";
 import { planAcross } from "./weeklyPlanMwgSpread";
+
+const weekText = (week: CalendarWeek) => formatWeekRange(week);
+/** A "Week of" header: the dated range, or on an undated book the label with the book's write-in line. */
+const weekTitle = (id: string, ctx: LayoutContext, zones: TextZones, label: string, week: CalendarWeek, anchor: "header-left" | "header-right") =>
+  isUndated(ctx.calendar)
+    ? writeInHeaderTitle(id, ctx, zones, "weekOf", label, "weekTitle", anchor, dailyDateLineOf(ctx.options, ctx.wording.date))
+    : headerTitle(id, ctx, zones, "weekOf", label ? `${label} ${weekText(week)}` : weekText(week), "weekTitle", anchor);
 
 /** Right-hand Meeting With God page: What did God say? : Response / action steps. */
 const MWG_RECTO_WEIGHTS = [1.3, 1];
@@ -40,8 +47,8 @@ function solvePlanSpread(ctx: LayoutContext): SolvedPage[] {
   const week = weekOf(ctx);
   const headerH = STUDIO_PLANNER.weeklyTitle.valueIn;
   const f = [pageFrame(ctx, 0, { headerH }), pageFrame(ctx, 1, { headerH })] as const;
-  const t0 = headerTitle("wp0-header", ctx, f[0].zones, "weekOf", `${ctx.wording.weekOf} ${weekText(ctx, week)}`, "weekTitle", "header-left");
-  const t1 = headerTitle("wp1-header", ctx, f[1].zones, "weekOf", weekText(ctx, week), "weekTitle", "header-right");
+  const t0 = weekTitle("wp0-header", ctx, f[0].zones, ctx.wording.weekOf, week, "header-left");
+  const t1 = weekTitle("wp1-header", ctx, f[1].zones, "", week, "header-right");
   const plans = planAcross(["wp0-days", "wp1-days"], [f[0].body, f[1].body], ctx, week);
   return plans.map((plan, k): SolvedPage => {
     const t = k === 0 ? t0 : t1;
@@ -69,7 +76,7 @@ function solveMwgSpread(ctx: LayoutContext): SolvedPage[] {
   };
   // Recto — what God said, and the response.
   const f1 = pageFrame(ctx, 1, { headerH });
-  const t1 = headerTitle("mg1-header", ctx, f1.zones, "weekOf", week ? weekText(ctx, week) : ctx.wording.meetingWithGod, "weekTitle", "header-right");
+  const t1 = week ? weekTitle("mg1-header", ctx, f1.zones, "", week, "header-right") : headerTitle("mg1-header", ctx, f1.zones, "weekOf", ctx.wording.meetingWithGod, "weekTitle", "header-right");
   const b = f1.body;
   const [said, resp] = weightedStack(b.y, b.h, MWG_RECTO_WEIGHTS, s.section).map((r) => ({ x: b.x, y: r.y, w: b.w, h: r.h }));
   const saidSec = section("mg1-said", said, ctx.wording.whatGodSaid, ctx, "surface", { titleRole: "sectionHeading" });

@@ -7,22 +7,29 @@
  *   verso  Week of …  | open day sections (heading + lines, hairline rules; Sat | Sun share a row) + Priorities checklist
  *   recto  Meeting With God | open writing | What did God say? | Response / action steps
  */
-import { formatWeekRange, FILL_IN, isUndated } from "../../engines/calendar/calendar";
+import { formatWeekRange, isUndated } from "../../engines/calendar/calendar";
+import { dailyDateLineOf, writeInHeaderTitle } from "../shared/writeIn";
 
 /** The week's dates; a fill-in line in an undated planner. */
-const weekText = (ctx: { calendar: import("../../types/calendar").CalendarData | null }, week: CalendarWeek) => (isUndated(ctx.calendar) ? FILL_IN : formatWeekRange(week));
 import { STUDIO_PLANNER, STUDIO_STROKES } from "../../presets/studioDefaults";
 import type { CalendarDay, CalendarWeek } from "../../types/calendar";
 import type { LayoutRegions } from "../../types/composition";
 import type { Rect } from "../../types/geometry";
 import type { LayoutDiagnostic, LayoutNode, SolvedPage } from "../../types/layout";
-import { checklistRows, headerTitle, pageFrame, section, writingSurface } from "../shared/components";
+import { checklistRows, headerTitle, pageFrame, section, writingSurface, type TextZones } from "../shared/components";
 import { group, lineBoxIn, rule, text } from "../shared/nodes";
 import { getLayoutMeasurer, styleForRole } from "../../engines/typography/textMeasure";
 import { gridPitchIn, lineSpacingIn } from "../../engines/patterns/patterns";
 import { minimumAreaFit, type LayoutContext, type LayoutDefinition } from "../shared/types";
 import { weightedStack } from "./guidedPage";
 import { weeklyPlanNotesOf, weeklyPlanPrioritiesOf } from "../planner/plannerOptions";
+
+const weekText = (week: CalendarWeek) => formatWeekRange(week);
+/** A "Week of" header: the dated range, or on an undated book the label with the book's write-in line. */
+const weekTitle = (id: string, ctx: LayoutContext, zones: TextZones, label: string, week: CalendarWeek, anchor: "header-left" | "header-right") =>
+  isUndated(ctx.calendar)
+    ? writeInHeaderTitle(id, ctx, zones, "weekOf", label, "weekTitle", anchor, dailyDateLineOf(ctx.options, ctx.wording.date))
+    : headerTitle(id, ctx, zones, "weekOf", label ? `${label} ${weekText(week)}` : weekText(week), "weekTitle", anchor);
 
 /** Recto writing blocks: open journal, What did God say?, Response / action steps. */
 export const RECTO_WEIGHTS = [2, 1.2, 1];
@@ -211,7 +218,7 @@ function solveSpread(ctx: LayoutContext): SolvedPage[] {
 
   // Verso — plan.
   const f0 = pageFrame(ctx, 0, { headerH });
-  const t0 = headerTitle("mw0-header", ctx, f0.zones, "weekOf", `${ctx.wording.weekOf} ${weekText(ctx, week)}`, "weekTitle", "header-left");
+  const t0 = weekTitle("mw0-header", ctx, f0.zones, ctx.wording.weekOf, week, "header-left");
   const plan = planOpen("mw0-days", f0.body, ctx, week);
   const verso: SolvedPage = {
     nodes: [...f0.nodes, ...t0.nodes, ...plan.nodes],

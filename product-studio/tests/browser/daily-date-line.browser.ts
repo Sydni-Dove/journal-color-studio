@@ -1,6 +1,7 @@
 /**
- * Undated daily pages in the real editor (Sydni, Dec 8: "Add those settings", "and no lines too"): Add to page →
- * "Date and day write-in lines" turns the typed underscores into drawn solid, dashed or dotted lines, or labels only.
+ * Undated books in the real editor (Sydni, Dec 31: "Build it on a preview"): Pages → Writing space → "Date write-in
+ * lines", one setting for Month, Week of, Date and Day on every undated page. Solid by default; dotted, dashed,
+ * no line, or the old typed underscores. Reached from the Dated/Undated switch in Page list too.
  */
 import { openArea } from "./areas";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -8,7 +9,7 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { preview, type PreviewServer } from "vite";
 import { mkdir } from "node:fs/promises";
 import { resolveDocument } from "../../src/engines/document/resolve";
-import { addDaily } from "../../src/engines/recipe/pageBuilder";
+import { addDaily, addMonthly, addWeekly } from "../../src/engines/recipe/pageBuilder";
 import { createProject } from "../../src/presets/products/projectFactory";
 import type { ProductProject } from "../../src/types/project";
 
@@ -33,6 +34,14 @@ const project = () =>
     calendar: { startDate: "2027-01-01", endDate: "2027-12-31", weekStart: 1, sixRowMonths: true, undated: { unit: "day", count: 3 } },
     recipe: { items: [], ordering: "chronological", structure: addDaily([]) },
   } as never);
+const fullBook = () =>
+  createProject("planner", {
+    name: "Undated Book QA",
+    dimensions: { sizePresetId: "5.5x8.5", orientation: "portrait" },
+    production: { bindingType: "coil", printProfileId: "coil-generic", duplex: true },
+    calendar: { startDate: "2027-01-01", endDate: "2027-12-31", weekStart: 1, sixRowMonths: true, undated: { unit: "month", count: 1 } },
+    recipe: { items: [], ordering: "chronological", structure: addDaily(addWeekly(addMonthly([]))) },
+  } as never);
 
 async function open(p: ProductProject): Promise<Page> {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: artifacts ? 2 : 1 })).newPage();
@@ -50,18 +59,63 @@ const shot = async (page: Page, name: string) => {
   if (artifacts) await page.locator(".ps-page--editor").screenshot({ path: `${artifacts}/${name}.png` });
 };
 
-describe("Date and day write-in lines", () => {
-  it("typed by default; dotted, solid and no lines from Add to page; labels renamed", async () => {
+const goTo = async (page: Page, n: number) => {
+  await page.getByLabel("Page number", { exact: true }).fill(String(n));
+  await page.getByLabel("Page number", { exact: true }).press("Enter");
+};
+
+describe("Date write-in lines", () => {
+  it("one setting for the whole book: Month, Week of, Date and Day follow it; solid by default; reached from Page list", async () => {
+    const p = fullBook();
+    const pages = resolveDocument(p).recipe.pages;
+    const at = (id: string, part?: number) => pages.findIndex((x) => x.layoutId === id && (part === undefined || x.spreadPart === part)) + 1;
+    const page = await open(p);
+    const ed = page.locator(".ps-page--editor");
+    const views: [string, number, string][] = [["undated-monthly", at("planner-monthly"), "month-header-line"], ["undated-weekly", at("planner-weekly-spread", 0), "wk0-header-line"], ["undated-daily", at("planner-daily"), "dy-header-line"]];
+    for (const [name, n, line] of views) {
+      await goTo(page, n);
+      await expect.poll(() => ed.locator(`path[data-node="${line}"]`).count()).toBe(1);
+      expect(await ed.locator(`path[data-node="${line}"]`).getAttribute("data-dash")).toBeNull();
+      expect(await ed.locator('[data-node$="-header-title"]').first().textContent()).not.toMatch(/_/);
+      await page.waitForTimeout(800);
+      await shot(page, `${name}-solid`);
+    }
+
+    // The link beside Dated / Undated opens the setting.
+    await openArea(page, "pages");
+    await page.getByTestId("open-date-write-in").click();
+    await page.locator('section.area[data-area="writing"]').waitFor();
+    const panel = page.getByTestId("daily-date-line");
+    await expect(panel.locator(".scope-tag").textContent()).resolves.toBe("Whole book");
+    expect(await panel.getByLabel("Line style").locator("option").allTextContents()).toEqual(["Solid line", "Dotted line", "Dashed line", "No line", "Typed underscores ____ (old look)"]);
+    expect(await panel.getByLabel("Line style").inputValue()).toBe("solid");
+
+    // Dotted on the daily page moves the monthly and weekly too.
+    await panel.getByLabel("Line style").selectOption("dotted");
+    for (const [, n, line] of views) {
+      await goTo(page, n);
+      await expect.poll(() => ed.locator(`path[data-node="${line}"]`).getAttribute("data-dash")).toBe("dotted");
+    }
+    await panel.getByLabel("Line style").selectOption("typed");
+    await goTo(page, views[0][1]);
+    await expect.poll(() => ed.locator('[data-node="month-header-title"]').textContent()).toMatch(/^Month _+$/);
+    await page.context().close();
+  }, 120_000);
+});
+
+describe("Daily page write-in lines", () => {
+  it("daily page: solid by default; dotted, solid and no lines; labels renamed", async () => {
     const p = project();
     const i = resolveDocument(p).recipe.pages.findIndex((x) => x.layoutId === "planner-daily");
     const page = await open(p);
     await page.getByLabel("Page number", { exact: true }).fill(String(i + 1));
     await page.getByLabel("Page number", { exact: true }).press("Enter");
     const ed = page.locator(".ps-page--editor");
-    await expect.poll(() => ed.locator('[data-node="dy-day"]').textContent()).toMatch(/^Day _+$/);
-    await shot(page, "date-line-typed");
+    await expect.poll(() => ed.locator('[data-node="dy-day"]').textContent()).toBe("Day");
+    await expect.poll(() => ed.locator('path[data-node="dy-day-line"]').count()).toBe(1);
+    await shot(page, "date-line-default");
 
-    await openArea(page, "add");
+    await openArea(page, "writing");
     const panel = page.getByTestId("daily-date-line");
     await panel.getByLabel("Line style").selectOption("dotted");
     await expect.poll(() => ed.locator('path[data-node="dy-header-line"]').getAttribute("data-dash")).toBe("dotted");

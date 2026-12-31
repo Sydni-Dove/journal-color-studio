@@ -366,7 +366,7 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
             <AreaView id={area} onBack={tab.id !== "export" || area !== "print" ? () => setArea(tab.id === "export" ? "print" : null) : undefined} backLabel={tab.id === "export" ? "Check and print" : `All ${tab.title} settings`}>
               {area === "pages" && doc && usage && (
                 <>
-                  <PlannerSetupPanel nav={nav} project={project} update={update} doc={doc} usage={usage} />
+                  <PlannerSetupPanel nav={nav} project={project} update={update} doc={doc} usage={usage} onOpenWriteIn={() => setArea("writing")} />
                   {doc.binding.sheetCountIsMetadata ? (
                     <PagesPanel nav={nav} project={project} update={update} doc={doc} usage={usage} />
                   ) : (
@@ -412,7 +412,7 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
                   <PatternPanel nav={nav} project={project} update={update} usage={usage} />
                   <TablesPanel nav={nav} project={project} update={update} usage={usage} />
                   <LayoutPanel nav={nav} project={project} update={update} usage={usage} part="writing" />
-                  {!usage.patterns.length && !usage.lineStyle && !usage.sectionsPerDay && !usage.writingRows && <p className="hint">This product has no writing-line settings.</p>}
+                  {!usage.patterns.length && !usage.lineStyle && !usage.sectionsPerDay && !usage.writingRows && !usage.dailyDateLine && <p className="hint">This product has no writing-line settings.</p>}
                 </>
               )}
               {area === "add" && doc && usage && (

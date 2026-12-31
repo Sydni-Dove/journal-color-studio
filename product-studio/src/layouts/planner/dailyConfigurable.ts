@@ -24,11 +24,12 @@ import { FILL_IN, isUndated, MONTH_NAMES, WEEKDAY_NAMES } from "../../engines/ca
 import { getLayoutMeasurer, styleForRole } from "../../engines/typography/textMeasure";
 import { STUDIO_PLANNER, STUDIO_STROKES } from "../../presets/studioDefaults";
 import type { Rect } from "../../types/geometry";
-import type { LayoutDiagnostic, LayoutMetric, LayoutNode, LinesNode, SolvedPage } from "../../types/layout";
-import type { FillInLineStyle, LayoutOptions } from "../../types/project";
+import type { LayoutDiagnostic, LayoutMetric, LayoutNode, SolvedPage } from "../../types/layout";
+import type { LayoutOptions } from "../../types/project";
 import type { SpacingTokens, TypographySettings, WordingKey } from "../../types/tokens";
 import { headerTitle, pageFrame, positionText, section } from "../shared/components";
 import { group, lineBoxIn, rule, text } from "../shared/nodes";
+import { DATE_LINE, dailyDateLineOf, trailOf, writeInLine, type DateLine } from "../shared/writeIn";
 import { distributeEqual } from "../../engines/layout/math";
 import type { FitContext, FitResult, LayoutContext, LayoutDefinition } from "../shared/types";
 
@@ -259,36 +260,7 @@ function scheduleNodes(rect: Rect, f: Frame, ctx: LayoutContext): { nodes: Layou
   return { nodes, diagnostics };
 }
 
-/** Drawn write-in lines on undated daily pages: their default length (inches) and the limits the settings allow. */
-export const DATE_LINE = { lengthIn: 1.5, minLengthIn: 0.3, maxLengthIn: 4, minWeightPt: 0.25, maxWeightPt: 3 } as const;
-
-/** The undated daily page's "Date ____" / "Day ____" settings, with defaults (absent = the typed underscores, unchanged). */
-export function dailyDateLineOf(o: Pick<LayoutOptions, "dailyDateLine">, dateWord: string) {
-  const d = o.dailyDateLine ?? {};
-  const style: FillInLineStyle = d.style ?? "typed";
-  return {
-    style,
-    lengthIn: Math.min(DATE_LINE.maxLengthIn, Math.max(DATE_LINE.minLengthIn, d.lengthIn ?? DATE_LINE.lengthIn)),
-    weightPt: Math.min(DATE_LINE.maxWeightPt, Math.max(DATE_LINE.minWeightPt, d.weightPt ?? STUDIO_STROKES.writingLinePt)),
-    dateLabel: d.dateLabel?.trim() || dateWord,
-    dayLabel: d.dayLabel?.trim() || "Day",
-    dayMatchesDate: d.dayStyle === "date",
-  };
-}
-type DateLine = ReturnType<typeof dailyDateLineOf>;
-/** Room a drawn line takes after its label (none for labels only). */
-const trailOf = (f: DateLine, gap: number) => (f.style === "none" ? 0 : gap + f.lengthIn);
-
-/** One drawn write-in line (solid, dashed or dotted), in the writing-line color. */
-function writeInLine(id: string, x1: number, x2: number, y: number, f: DateLine): LinesNode[] {
-  if (f.style === "none" || f.style === "typed") return [];
-  return [{
-    type: "lines", id, component: "PageHeader", rect: { x: x1, y, w: x2 - x1, h: 0 }, functional: true,
-    orientation: "horizontal", positions: [y], from: x1, to: x2, strokePt: f.weightPt, color: "line", opacity: 1,
-    ...(f.style === "solid" ? {} : { dash: f.style }),
-  }];
-}
-
+export { DATE_LINE, dailyDateLineOf } from "../shared/writeIn";
 /**
  * A header title that is a label with its drawn line after it ("Date ____"): one positionable unit, as the
  * desk pad's "Week of". Keeps headerTitle's ids (`<id>-title`, `<id>-rule`).

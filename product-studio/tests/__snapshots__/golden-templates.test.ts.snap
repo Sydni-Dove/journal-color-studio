@@ -717,7 +717,7 @@ exports[`existing templates print exactly as before > notepad-checklist @ 8.5x11
 exports[`existing templates print exactly as before > notepad-daily @ 5.5x8.5 1`] = `
 {
   "groups": [
-    "1-1:efe48773031f",
+    "1-1:681224300b98",
   ],
   "pageCount": 1,
   "plan": "7b40efd547c0",
@@ -728,7 +728,7 @@ exports[`existing templates print exactly as before > notepad-daily @ 5.5x8.5 1`
 exports[`existing templates print exactly as before > notepad-daily @ 7x9 1`] = `
 {
   "groups": [
-    "1-1:4b54f6aac47c",
+    "1-1:1782f72ad337",
   ],
   "pageCount": 1,
   "plan": "7b40efd547c0",
@@ -739,7 +739,7 @@ exports[`existing templates print exactly as before > notepad-daily @ 7x9 1`] = 
 exports[`existing templates print exactly as before > notepad-daily @ 8.5x11 1`] = `
 {
   "groups": [
-    "1-1:b9c91113b798",
+    "1-1:5cdcad5bd682",
   ],
   "pageCount": 1,
   "plan": "7b40efd547c0",
@@ -750,7 +750,7 @@ exports[`existing templates print exactly as before > notepad-daily @ 8.5x11 1`]
 exports[`existing templates print exactly as before > notepad-daily-todo @ 5.5x8.5 1`] = `
 {
   "groups": [
-    "1-1:22c52c9de07a",
+    "1-1:d7a8e8632a1f",
   ],
   "pageCount": 1,
   "plan": "7b40efd547c0",
@@ -761,7 +761,7 @@ exports[`existing templates print exactly as before > notepad-daily-todo @ 5.5x8
 exports[`existing templates print exactly as before > notepad-daily-todo @ 7x9 1`] = `
 {
   "groups": [
-    "1-1:92df5dceb367",
+    "1-1:2c44ff9e58e9",
   ],
   "pageCount": 1,
   "plan": "7b40efd547c0",
@@ -772,7 +772,7 @@ exports[`existing templates print exactly as before > notepad-daily-todo @ 7x9 1
 exports[`existing templates print exactly as before > notepad-daily-todo @ 8.5x11 1`] = `
 {
   "groups": [
-    "1-1:18798a1db3d4",
+    "1-1:252781f04def",
   ],
   "pageCount": 1,
   "plan": "7b40efd547c0",

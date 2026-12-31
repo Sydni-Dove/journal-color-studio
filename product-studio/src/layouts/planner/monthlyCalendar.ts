@@ -21,7 +21,8 @@ import type { LayoutMetric, LayoutNode, SolvedPage } from "../../types/layout";
 import { CALENDAR_GRID_GAP_IN, calendarGrid, headerTitle, pageFrame, section, weekdayHeader } from "../shared/components";
 import { lineBoxIn, stackDiagnostic } from "../shared/nodes";
 import type { FitContext, FitResult, LayoutDefinition } from "../shared/types";
-import { FILL_IN, isUndated, MONTH_NAMES } from "../../engines/calendar/calendar";
+import { isUndated, MONTH_NAMES } from "../../engines/calendar/calendar";
+import { dailyDateLineOf, writeInHeaderTitle } from "../shared/writeIn";
 import { heuristicMeasurer, styleForRole } from "../../engines/typography/textMeasure";
 import { monthlyArrangementOf, monthlySidebarOf } from "./plannerOptions";
 import { sidewaysGeometry } from "../../engines/geometry/turn";
@@ -171,7 +172,9 @@ export const monthlyCalendar: LayoutDefinition = {
     const showSidebar = wantSidebar && fit.sidebarAvailable;
 
     const frame = pageFrame(ctx, 0, { headerH: v.zones.titleH.valueIn });
-    const title = headerTitle("month-header", ctx, frame.zones, "monthYear", isUndated(ctx.calendar) ? `Month ${FILL_IN}` : `${month.name} ${month.year}`, "monthTitle", "header-left");
+    const title = isUndated(ctx.calendar)
+      ? writeInHeaderTitle("month-header", ctx, frame.zones, "monthYear", "Month", "monthTitle", "header-left", dailyDateLineOf(ctx.options, ctx.wording.date))
+      : headerTitle("month-header", ctx, frame.zones, "monthYear", `${month.name} ${month.year}`, "monthTitle", "header-left");
     const nodes: LayoutNode[] = [...frame.nodes, ...title.nodes];
     const diagnostics = [...frame.diagnostics, ...title.diagnostics];
     if (wantSidebar && !showSidebar) {
