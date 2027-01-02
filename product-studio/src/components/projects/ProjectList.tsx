@@ -45,7 +45,7 @@ const familyStart = (id: ProductFamilyId) => {
   return f?.status === "ready" ? f.start : undefined;
 };
 const CREATE: CreateCard[] = [
-  { id: "coloring-book", label: "Coloring Book", blurb: "Characters, scenes, black-and-white pages, Bible verses if you want them, a full-color cover, and print-ready files.", glyph: "coloring", action: "coloring", featured: true },
+  { id: "coloring-book", label: "Coloring Book", blurb: "Characters, black-and-white pages, Bible verses if you want them, a full-color cover, and print-ready files.", glyph: "coloring", action: "coloring", featured: true },
   { id: "activity-book", label: "Activity Book", blurb: "Worksheets with prompts, tables, drawing boxes and answer space.", glyph: "worksheet", family: "worksheet", start: familyStart("worksheet") },
   { id: "journal", label: "Journal", blurb: "Guided writing, reflection, lined, dot-grid and free-writing pages.", glyph: "journal", family: "journal", start: familyStart("journal") },
   { id: "workbook", label: "Workbook", blurb: "Lessons with guided exercises and response space.", glyph: "workbook", family: "workbook", start: familyStart("workbook"), next: PRODUCT_FAMILIES.find((f) => f.id === "workbook")?.nextNote },
