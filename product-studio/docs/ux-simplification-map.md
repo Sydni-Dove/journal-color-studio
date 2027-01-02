@@ -198,10 +198,13 @@ What the code does today (why some decor keeps its own color):
 - The decoration color follows the title color only when the palette itself was designed that way (`followDecor`).
 - The editor puts **backgrounds and decorations (interior) in "Cover and artwork"**, away from "Colors and fonts".
 
+Her answer (2027-01-02): "The color palette should affect the entire product." **One palette, no separate cover palette.**
+
 Change for stage 3 (Design in the editor):
-- **Design → Interior**: palette, fonts, background, decorations, page banners and shapes behind text, all in one place.
-  Every one of them follows the interior palette by default.
-- **Design → Cover**: cover design, **its own cover palette** (new, optional; starts as the interior palette) and cover
-  artwork, which follows the cover palette by default.
-- "As designed / original colors" stays as a choice on each (nothing removed), but is no longer the default.
-- Stored data: the cover palette is a new optional field; projects without it look exactly as before.
+- **Design → Colors** (one palette for the whole product): it drives the interior and the cover, including the decor at
+  the top of pages, banners and shapes behind text, backgrounds, decorations and cover artwork.
+- **Design → Interior**: fonts, background, decorations, banners and shapes behind text, all in one place.
+- **Design → Cover**: cover design and cover artwork, following the same palette.
+- Cover designs, florals and animal prints chosen from now on start in the palette's colors. "As designed / original
+  colors" stays as a choice on each (nothing removed), but is no longer the default.
+- Stored data: unchanged. A cover or print already saved "as designed" keeps that choice until it is changed.
