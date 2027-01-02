@@ -183,3 +183,25 @@ The questions as asked:
 
 Everything else in sections 1 to 8 has a home. When these five are answered, Phase 2 builds on a preview
 branch only. Nothing is merged, published, deleted or exported without approval.
+
+## 10. Sydni's notes on the stage 1–2 preview (2027-01-02)
+
+Her words: "The color of the decor at the top or behind the text or wherever else should change when I set the pallets
+for the interior and cover. And interior stuff should all be together. U have artwork with color"
+
+What the code does today (why some decor keeps its own color):
+- There is **one palette** for the whole product. The cover has no palette of its own.
+- Cover designs from the design library are shown **"as designed" by default** (CoverDividerControls "Artwork colors":
+  its own colors unless switched to the product palette).
+- Florals can be set to **"original"** colors; animal prints have an "as designed" option; uploaded artwork always keeps
+  its own colors.
+- The decoration color follows the title color only when the palette itself was designed that way (`followDecor`).
+- The editor puts **backgrounds and decorations (interior) in "Cover and artwork"**, away from "Colors and fonts".
+
+Change for stage 3 (Design in the editor):
+- **Design → Interior**: palette, fonts, background, decorations, page banners and shapes behind text, all in one place.
+  Every one of them follows the interior palette by default.
+- **Design → Cover**: cover design, **its own cover palette** (new, optional; starts as the interior palette) and cover
+  artwork, which follows the cover palette by default.
+- "As designed / original colors" stays as a choice on each (nothing removed), but is no longer the default.
+- Stored data: the cover palette is a new optional field; projects without it look exactly as before.
