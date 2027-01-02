@@ -91,9 +91,11 @@ export function CoverDividerControls({ step, set, applyPreset, pickLuxe, titleFo
     <CoverPicker value={choiceOf(o)} colors={colors} solidColor={o.solidColor ?? "primary"} onPick={(c) => {
       // Choosing the Cheetah Luxe design brings its palette to the whole book: inside pages, banners and designs too (one edit).
       if (c === "neutral-cheetah-luxe" && choiceOf(o) !== c && pickLuxe) pickLuxe({ ...o, preset: "neutral-cheetah-luxe" });
-      else change(c.startsWith("surface:") ? { preset: "surface", surfaceId: c.slice(8) } : { preset: c as CoverDividerSettings["preset"] });
+      // A design chosen from the library follows the product's one palette (Sydni, 2027-01-02: "The color palette
+      // should affect the entire product"); "Its own colors" / "As designed" stays one tap away below.
+      else change(c.startsWith("surface:") ? { preset: "surface", surfaceId: c.slice(8), surfaceColors: "palette" } : { preset: c as CoverDividerSettings["preset"] });
     }} />
-    <p className="hint">{luxe ? `This design's palette (Neutral Cheetah Luxe) is used for the whole book: inside pages, banners and designs too. Change it any time in Design → Colors and fonts.` : `This design is for this ${page} only. Your journal's inside pages keep their own background.`}</p>
+    <p className="hint">{luxe ? `This design's palette (Neutral Cheetah Luxe) is used for the whole book: inside pages, banners and designs too. Change it any time in Design → Colors and looks.` : `This design is for this ${page} only. Your journal's inside pages keep their own background.`}</p>
     {luxe && <>
       <button className="btn" onClick={applyPreset}>Use matching palette & script title again</button>
       <p className="hint">Brings back the Cheetah Luxe palette and script title for the whole book if you changed them.</p>
@@ -102,7 +104,7 @@ export function CoverDividerControls({ step, set, applyPreset, pickLuxe, titleFo
     </>}
     {surface && <>
       <Segmented label="Artwork colors" value={o.surfaceColors === "palette" ? "palette" : "own"} options={[{ value: "own", label: ownPaletteId(o.surfaceId) ? "Its own colors" : "As designed" }, { value: "palette", label: "My palette" }]} onChange={(v) => change({ surfaceColors: v })} />
-      <p className="hint">{o.surfaceColors === "palette" ? "The artwork is recolored with this product's palette (Design → Colors and fonts)." : `Shown as designed in Journal Color Studio (“${surface.palette}”).`}</p>
+      <p className="hint">{o.surfaceColors === "palette" ? "The artwork is recolored with this product's palette (Design → Colors and looks)." : `Shown as designed in Journal Color Studio (“${surface.palette}”).`}</p>
     </>}
     {(solid || surface) && <>
       {solid && <Select label="Cover color" value={o.solidColor ?? "primary"} options={colorOptions} onChange={(solidColor) => change({ solidColor })}/>}

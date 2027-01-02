@@ -37,16 +37,18 @@ function withLook(p: ProductProject): ProductProject {
 const other = (p: ProductProject) => PALETTES.find((x) => x.id !== p.colors.paletteId && x.colors.primary.toLowerCase() !== findPalette(p.colors.paletteId).colors.primary.toLowerCase())!;
 
 describe("tabs and areas", () => {
-  it("every area is in exactly one tab, and the tabs are Pages, Design and Export", () => {
-    expect(TABS.map((t) => t.title)).toEqual(["Pages", "Design", "Export"]);
+  it("every area is in exactly one tab, and the tabs are Pages, Content, Design, Assets and Check", () => {
+    expect(TABS.map((t) => t.title)).toEqual(["Pages", "Content", "Design", "Assets", "Check"]);
     const all = TABS.flatMap((t) => t.areas);
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(AREAS.map((a) => a.id).sort());
     for (const a of AREAS) expect(TABS.find((t) => t.id === tabOfArea(a.id))!.areas).toContain(a.id);
   });
-  it("the cover and its artwork share one area in Design", () => {
-    expect(tabOfArea("artwork")).toBe("design");
-    expect(AREAS.find((a) => a.id === "artwork")!.title).toBe("Cover and artwork");
+  it("Design: one palette, then Interior (fonts, background, decorations) and Cover; own artwork under Assets", () => {
+    expect(TABS.find((t) => t.id === "design")!.areas).toEqual(["style", "interior", "artwork"]);
+    expect(AREAS.find((a) => a.id === "artwork")!.title).toBe("Cover");
+    expect(AREAS.find((a) => a.id === "interior")!.title).toBe("Interior");
+    expect(tabOfArea("assets")).toBe("assets");
   });
   it("the Mini Planner resolves with a front cover, an end cover and undated daily pages", () => {
     const doc = resolveDocument(miniPlanner());

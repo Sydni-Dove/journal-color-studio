@@ -113,7 +113,7 @@ describe("numeric fields edit naturally (real keystrokes)", () => {
   }, 60_000);
 
   it("decoration opacity: 1 → ⌫ → '' → '.5' commits 0.5", async () => {
-    await open(journal(), "artwork");
+    await open(journal(), "interior");
     const field = page.locator("details", { has: page.locator("summary > .section__title", { hasText: /^Background$/ }) }).getByLabel("Strength (0.05 faint – 1 full)", { exact: true });
     await caretToEnd(field);
     await field.press("Backspace");

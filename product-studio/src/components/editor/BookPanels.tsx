@@ -410,7 +410,7 @@ export function ThisPagePanel({ project, update, doc, current, parts, onCoverDes
       <StepFields s={step} siblings={siblings} scope={scope} props={{ project, update, doc }} parts={isCover && onCoverDesign ? parts.filter((x) => x !== "cover") : parts} />
       {isCover && onCoverDesign && parts.includes("cover") && (
         <div className="cover-moved">
-          <p className="hint">The cover's design, wording and artwork are edited together in Design → Cover and artwork.</p>
+          <p className="hint">The cover's design, wording and artwork are edited in Design → Cover; your own artwork is under Assets.</p>
           <button type="button" className="btn btn--primary" onClick={onCoverDesign}>Edit the cover</button>
         </div>
       )}

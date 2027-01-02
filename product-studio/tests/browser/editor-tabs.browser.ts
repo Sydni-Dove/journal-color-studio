@@ -72,8 +72,8 @@ describe("Editor tabs on a Mini Planner", () => {
   it("open, palette, cover with artwork, daily Day label, Export", async () => {
     const p = miniPlanner();
     const page = await open(p);
-    // Three tabs, always there.
-    expect(await page.locator(".editor-tab").allTextContents()).toEqual(["Pages", "Design", "Export"]);
+    // Five tabs, always there.
+    expect(await page.locator(".editor-tab").allTextContents()).toEqual(["Pages", "Content", "Design", "Assets", "Check"]);
     // Save status is specific, and the page check says what it means.
     await expect.poll(() => page.getByTestId("save-status").textContent()).toMatch(/^(Saved on this device|Saving…)/);
     expect(await page.locator(".badge").first().getAttribute("title")).toMatch(/page you are viewing/);
@@ -85,11 +85,16 @@ describe("Editor tabs on a Mini Planner", () => {
     await pickPalette(page, "jcs-emerald-gold");
     await expect.poll(async () => (await stored(page)).colors.paletteId, { timeout: 5000 }).toBe("jcs-emerald-gold");
 
-    // Cover and its artwork in one area: cover design, uploaded artwork, background and decorations.
+    // Interior in one place (fonts, background, decorations); the cover on its own; your artwork under Assets.
+    await openArea(page, "interior");
+    const inside = await page.locator('section.area[data-area="interior"] details.section > summary > .section__title').allTextContents();
+    expect(inside).toEqual(expect.arrayContaining(["Background", "Decorations"]));
+    await openArea(page, "assets");
+    await expect(page.locator('section.area[data-area="assets"] details.section > summary > .section__title').allTextContents()).resolves.toEqual(["Artwork: upload your own image"]);
     await openArea(page, "artwork");
     const area = page.locator('section.area[data-area="artwork"]');
     await area.getByTestId("cover-design").waitFor();
-    await expect(area.locator("details.section > summary > .section__title").allTextContents()).resolves.toEqual(["Cover design", "Artwork: upload your own image", "Background", "Decorations"]);
+    await expect(area.locator("details.section > summary > .section__title").allTextContents()).resolves.toEqual(["Cover design"]);
     await expect(area.locator("details.section", { has: page.locator(":scope > summary > .section__title", { hasText: /^Cover design$/ }) }).locator(".scope-tag").textContent()).resolves.toBe("Cover only");
     const show = area.getByRole("button", { name: /^Show the cover in the preview$/ });
     if (await show.count()) await show.click();
@@ -111,7 +116,7 @@ describe("Editor tabs on a Mini Planner", () => {
     await expect.poll(() => ed.locator('[data-node="dy-day"]').evaluate((e) => getComputedStyle(e).fontSize)).toBe(await ed.locator('[data-node="dy-header-title"]').evaluate((e) => getComputedStyle(e).fontSize));
 
     // Export, straight from here.
-    await openTab(page, "export");
+    await openTab(page, "check");
     await page.locator('section.area[data-area="print"]').waitFor();
     await page.getByRole("button", { name: "Print / Save PDF…" }).first().waitFor();
     await page.context().close();
@@ -150,7 +155,7 @@ describe("Editor tabs on a Mini Planner", () => {
   it("iPhone 390: the tab bar stays on screen, opens each tab, and nothing scrolls sideways", async () => {
     const page = await open(miniPlanner(), { width: 390, height: 844 }, true);
     const bar = page.locator(".editor-tabs");
-    for (const tab of ["design", "export", "pages"] as const) {
+    for (const tab of ["content", "design", "assets", "check", "pages"] as const) {
       await page.mouse.wheel(0, 2000);
       const box = (await bar.boundingBox())!;
       expect(box.y + box.height).toBeLessThanOrEqual(845);
@@ -160,7 +165,7 @@ describe("Editor tabs on a Mini Planner", () => {
     }
     const small = await page.locator(".editor-tab, .area-link").evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent && e.getBoundingClientRect().height < 44).map((e) => e.textContent));
     expect(small).toEqual([]);
-    for (const area of ["artwork", "style", "add", "setup"] as const) {
+    for (const area of ["artwork", "interior", "style", "add", "setup"] as const) {
       await openArea(page, area);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), area).toBe(true);
     }

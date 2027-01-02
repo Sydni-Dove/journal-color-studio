@@ -47,7 +47,7 @@ describe("Export on a phone never stays on Preparing", () => {
       (window as unknown as { printCalls: number }).printCalls = 0;
       window.print = () => { (window as unknown as { printCalls: number }).printCalls++; };
     });
-    await openTab(page, "export");
+    await openTab(page, "check");
     await page.getByRole("button", { name: "Print / Save PDF…" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Export" });
     const retry = dialog.getByRole("button", { name: "Retry loading fonts" });

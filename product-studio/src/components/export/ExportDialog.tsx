@@ -167,7 +167,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onRetryFont
       );
       if (missing.length) {
         const names = missing.map((id) => doc.project.artwork?.assets.find((a) => a.id === id)?.name ?? "artwork");
-        setPrepError(`Artwork isn't on this device: ${names.join(", ")}. Add it again under Design → Cover and artwork, then print.`);
+        setPrepError(`Artwork isn't on this device: ${names.join(", ")}. Add it again under Assets → Your artwork, then print.`);
         return;
       }
       setPrinting(true);

@@ -41,8 +41,8 @@ async function open(p: ProductProject, viewport = { width: 1400, height: 1000 })
   await page.goto(base);
   await page.locator(".card", { hasText: p.name }).first().getByRole("button", { name: "Open" }).click();
   await page.waitForSelector(".ps-page--editor");
-  // Background and Decorations live with the cover in Design → Cover and artwork.
-  await openArea(page, "artwork");
+  // Background and Decorations live in Design → Interior (all the inside-page design in one place).
+  await openArea(page, "interior");
   return page;
 }
 const section = (page: Page, title: string) => page.locator("details.section", { has: page.locator(":scope > summary > .section__title", { hasText: new RegExp(`^${title}$`) }) }).first();

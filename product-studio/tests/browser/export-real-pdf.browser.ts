@@ -67,7 +67,7 @@ async function openJournal(ctx: BrowserContext, p: ProductProject): Promise<Page
   await page.reload();
   await page.locator(".card", { hasText: p.name }).first().getByRole("button", { name: "Open", exact: true }).click();
   await page.waitForSelector(".ps-page--editor");
-  await openTab(page, "export");
+  await openTab(page, "check");
   await page.getByRole("button", { name: "Print / Save PDF…" }).first().click();
   return page;
 }
@@ -206,7 +206,7 @@ describe("Export a real artwork-heavy journal to an actual PDF", () => {
     await page.evaluate(() => ((window as unknown as { __psExportLimits: object }).__psExportLimits = { rasterMs: 1500, pagesMs: 4000 }));
     await page.locator(".card", { hasText: "Artwork QA Planner" }).first().getByRole("button", { name: "Open", exact: true }).click();
     await page.waitForSelector(".ps-page--editor");
-    await openTab(page, "export");
+    await openTab(page, "check");
     await page.getByRole("button", { name: "Print / Save PDF…" }).first().click();
     const t0 = Date.now();
     await dialog.getByRole("button", { name: "Download PDF", exact: true }).click();

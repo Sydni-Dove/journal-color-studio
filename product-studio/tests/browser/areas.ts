@@ -1,16 +1,18 @@
 /**
- * Editor areas, in the editor's three tabs (always visible, any order):
- *   Pages   Page list, Your content, Page layout, Writing space, Add to page, Size, binding and printer
- *   Design  Colors and fonts, Cover and artwork
- *   Export  Check and print, Advanced
+ * Editor areas, in the editor's five tabs (2027-01-02):
+ *   Pages    Page list, This page, Writing space, What's on this page, Size and printing
+ *   Content  Your content
+ *   Design   Colors and looks, Interior (fonts, background, decorations), Cover
+ *   Assets   Your artwork
+ *   Check    Check and print, Advanced
  */
 import type { Page } from "playwright-core";
 
-export type Area = "pages" | "data" | "layout" | "writing" | "add" | "artwork" | "style" | "setup" | "print" | "advanced";
-export type Tab = "pages" | "design" | "export";
-export const TAB_OF: Record<Area, Tab> = { pages: "pages", data: "pages", layout: "pages", writing: "pages", add: "pages", setup: "pages", style: "design", artwork: "design", print: "export", advanced: "export" };
+export type Area = "pages" | "data" | "layout" | "writing" | "add" | "artwork" | "style" | "interior" | "assets" | "setup" | "print" | "advanced";
+export type Tab = "pages" | "content" | "design" | "assets" | "check";
+export const TAB_OF: Record<Area, Tab> = { pages: "pages", data: "content", layout: "pages", writing: "pages", add: "pages", setup: "pages", style: "design", interior: "design", artwork: "design", assets: "assets", print: "check", advanced: "check" };
 
-/** Open one tab of the editor (Pages, Design or Export). */
+/** Open one tab of the editor (Pages, Content, Design, Assets or Check). */
 export async function openTab(page: Page, tab: Tab): Promise<void> {
   await page.locator(`.editor-tab[data-tab="${tab}"]`).click();
   await page.locator(`.editor-tabpanel[data-tab="${tab}"]`).waitFor();

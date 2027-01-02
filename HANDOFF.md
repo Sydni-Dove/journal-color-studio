@@ -7,6 +7,14 @@ _Last updated: 2026-12-18 — Meetings with God planner fixes from Sydni's iPhon
 
 
 
+## Simplification stage 3 (first pass): editor in five tabs, one palette, interior together (2027-01-02, branch `claude/ux-simplify`; preview only, NOT merged or live)
+- Sydni: "The color palette should affect the entire product" (one palette, no cover palette) and "interior stuff should all be together".
+- Tabs (`Areas.tsx`): Pages (Page list, This page, Writing space, What's on this page, Size and printing) · Content (Your content) · Design (Colors and looks, **Interior** = fonts + background + decorations + Lettering and art links, **Cover**) · Assets (Your artwork) · Check (Check and print, Advanced). Old tab "export" is now "check"; a remembered old view falls back to Pages.
+- A cover design picked from the library now starts in the product palette (`surfaceColors: "palette"`); "Its own colors" stays one tap away. Saved covers keep their stored choice. The cheetah print keeps "As designed" as its default (her Dec 30 choice), with "tinted" available.
+- Top bar: Preview button (page alone, panel hidden) beside Export. Editor gets `onLettering` / `onFitArt` from App.
+- Not yet: three-column layout (selected page settings on the right), stage 4 (Check with Fix buttons, Export cards), stage 5 (safety).
+- Tests: unit 1,968 pass; browser all pass except the known 6 cover-divider font downloads.
+
 ## Simplification stages 1–2: new Home, New product screen, AI and prompts, Create in 4 steps (2027-01-02, branch `claude/ux-simplify`; preview only, NOT merged or live)
 Follows the approved map `product-studio/docs/ux-simplification-map.md` (branch `claude/ux-simplify-map`).
 - Home (`ProjectList`): Continue working (products, coloring books and cover sets), one **New product** button, one **AI and prompts** button, **My products** with search, type filter, sort, Show archived, and a "…" menu (Duplicate, Duplicate as a new look, Archive/Unarchive, Delete with a confirm) for every kind, coloring books and cover sets included. **Recent exports** (this device). Account menu holds online saving and "About this version". Removed from Home: Quick start, welcome-when-projects, teasers (Children's Storybook, Workbook "Coming next"), "Prototype 3", version stamp.

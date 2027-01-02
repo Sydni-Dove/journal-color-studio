@@ -2646,8 +2646,8 @@ button.family-card:focus-visible {
 }
 .editor-tabs__list {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
 }
 .editor-tab {
   display: grid;
@@ -2695,9 +2695,12 @@ button.family-card:focus-visible {
   }
   .editor-tab {
     min-height: 56px;
+    padding: 4px 2px;
+    font-size: 13px;
     border-bottom: 0;
     border-top: 3px solid transparent;
   }
+  .editor-tabs__list { gap: 0; }
   .editor-tab--current { border-top-color: var(--ui-brand); }
   /* Room for the bottom bar, so it never covers the last setting. */
   .editor { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
@@ -2797,3 +2800,7 @@ button.family-card:focus-visible {
 .wizard-more > summary::-webkit-details-marker { display: none; }
 .wizard-more > summary::before { content: "▸"; margin-right: 8px; color: #630000; transition: transform 0.15s; display: inline-block; }
 .wizard-more[open] > summary::before { transform: rotate(90deg); }
+/* Editor → Preview: the page alone. */
+.editor--preview-only > .panel,
+.editor--preview-only > .panel-resizer { display: none; }
+.editor--preview-only { grid-template-columns: 1fr !important; }

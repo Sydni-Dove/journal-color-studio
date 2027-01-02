@@ -62,6 +62,9 @@ const HISTORY_GROUP_MS = 700;
 const HISTORY_LIMIT = 100;
 
 type Props = {
+  /** Design → Interior → Lettering and art: open Bubble Lettering or Fit Art to Page (they put the result on a copy). */
+  onLettering?: () => void;
+  onFitArt?: () => void;
   project: ProductProject;
   onChange: (p: ProductProject) => void;
   onBack: () => void;
@@ -86,7 +89,9 @@ function tryResolve(p: ProductProject): { doc: ResolvedDocument | null; error: s
   }
 }
 
-export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, cloudStatus, onRetrySave, startInExport = false, backLabel = "‹ Projects" }: Props) {
+export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, cloudStatus, onRetrySave, startInExport = false, backLabel = "‹ Projects", onLettering, onFitArt }: Props) {
+  // Preview: the page alone, without the settings panel (the same settings come back with one tap).
+  const [previewOnly, setPreviewOnly] = useState(false);
   // Open on the first real page (spread products start with a filler page).
   const [index, setIndex] = useState(() => {
     try {
@@ -294,7 +299,7 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
   };
   const look = activeLook(project);
   const coverIndex = doc ? doc.recipe.pages.findIndex((p) => !p.filler && (p.module?.type === "cover-page" || p.module?.type === "back-cover")) : -1;
-  /** Design → Cover and artwork, with the cover in the preview. */
+  /** Design → Cover, with the cover in the preview. */
   const editCover = () => {
     if (coverIndex >= 0 && !(doc && ["cover-page", "back-cover"].includes(doc.recipe.pages[current]?.module?.type ?? ""))) setIndex(coverIndex);
     setArea("artwork");
@@ -306,8 +311,10 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
         data: dataSummary(project.data),
         // A product can have no pages yet (a devotional list with no entries, an empty page list).
         layout: doc.recipe.pages[current] ? `This page: ${pageInfo(doc, current).typeLabel}` : "No pages yet",
-        style: look ? `Showing the saved look “${look.name}”` : findPalette(project.colors.paletteId)?.label ?? "Palette, fonts, ready-made designs and saved looks",
-        artwork: [coverIndex >= 0 ? "Cover design" : "No cover page", project.artwork?.placements.length ? `${project.artwork.placements.length} use${project.artwork.placements.length === 1 ? "" : "s"} of your artwork` : "your own artwork", "backgrounds and decorations"].join(" · "),
+        style: look ? `Showing the saved look “${look.name}”` : findPalette(project.colors.paletteId)?.label ?? "One palette for the whole product",
+        interior: "Fonts, background, decorations and lettering",
+        artwork: coverIndex >= 0 ? "Cover design and wording" : "No cover page yet",
+        assets: project.artwork?.placements.length ? `${project.artwork.placements.length} use${project.artwork.placements.length === 1 ? "" : "s"} of your artwork` : "Upload your own artwork",
         setup: `${SIZE_PRESETS.find((z) => z.id === project.dimensions.sizePresetId)?.label ?? "Custom size"} · ${BINDING_PROFILES[project.production.bindingType]?.label ?? project.production.bindingType}`,
         print: check ? (check.errorCount ? `${check.errorCount} to fix on this page before printing` : check.warningCount ? `${check.warningCount} to check on this page` : "No problems found on this page") : undefined,
       }
@@ -347,14 +354,17 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
             {elsewhereErrors ? ` · ${elsewhereErrors} elsewhere in the book` : ""}
           </button>
         )}
+        <button type="button" className="btn" aria-pressed={previewOnly} onClick={() => setPreviewOnly((v) => !v)} data-testid="preview-toggle">
+          {previewOnly ? "Edit" : "Preview"}
+        </button>
         <button className="btn btn--primary" disabled={!doc} onClick={() => setExporting(true)}>
           Export
         </button>
       </header>
 
-      <div className="editor" style={{ "--ui-panel-w": `${panel.width}px` } as CSSProperties}>
+      <div className={`editor${previewOnly ? " editor--preview-only" : ""}`} style={{ "--ui-panel-w": `${panel.width}px` } as CSSProperties}>
         <aside className="panel" aria-label="Product controls" ref={panelRef}>
-          <EditorTabs tab={tab.id} onTab={goTab} badges={check?.errorCount ? { export: `${check.errorCount} to fix` } : undefined} />
+          <EditorTabs tab={tab.id} onTab={goTab} badges={check?.errorCount ? { check: `${check.errorCount} to fix` } : undefined} />
           <div id="editor-tabpanel" role="tabpanel" aria-labelledby={`editor-tab-${tab.id}`} className="editor-tabpanel" data-tab={tab.id}>
           {tab.id === "design" && <SavedLookBanner project={project} update={update} />}
           {area === null ? (
@@ -363,7 +373,7 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
               <AreaList summaries={summaries} onOpen={setArea} only={tab.areas} />
             </>
           ) : (
-            <AreaView id={area} onBack={tab.id !== "export" || area !== "print" ? () => setArea(tab.id === "export" ? "print" : null) : undefined} backLabel={tab.id === "export" ? "Check and print" : `All ${tab.title} settings`}>
+            <AreaView id={area} onBack={tab.areas.length > 1 && (tab.id !== "check" || area !== "print") ? () => setArea(tab.id === "check" ? "print" : null) : undefined} backLabel={tab.id === "check" ? "Check and print" : `All ${tab.title} settings`}>
               {area === "pages" && doc && usage && (
                 <>
                   <PlannerSetupPanel nav={nav} project={project} update={update} doc={doc} usage={usage} />
@@ -427,28 +437,45 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
               )}
               {area === "artwork" && doc && usage && (
                 <>
-                  <p className="hint">Everything for the cover is here: its design and wording, your own artwork, and the background and decorations. Each setting says what it changes.</p>
+                  <p className="hint">The cover's design and wording. Its colors come from the product's one palette (Design → Colors and looks) unless you choose “As designed”.</p>
                   <CoverDesignPanel project={project} update={update} doc={doc} current={current} onShow={setIndex} />
-                  <ArtworkPanel
-                    project={project}
-                    update={update}
-                    doc={doc}
-                    current={current}
-                    onGoTo={setIndex}
-                    onEditCoverWording={() => {
-                      if (coverIndex >= 0) setIndex(coverIndex);
-                      document.querySelector('[data-testid="cover-design"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
-                    }}
-                  />
+                </>
+              )}
+              {area === "assets" && doc && usage && (
+                <ArtworkPanel
+                  project={project}
+                  update={update}
+                  doc={doc}
+                  current={current}
+                  onGoTo={setIndex}
+                  onEditCoverWording={() => {
+                    if (coverIndex >= 0) setIndex(coverIndex);
+                    setArea("artwork");
+                  }}
+                />
+              )}
+              {area === "interior" && doc && usage && (
+                <>
+                  <p className="hint">Everything for the inside pages in one place. Background, decorations, banners and shapes behind text follow the product's palette.</p>
+                  <TypographyPanel nav={nav} project={project} update={update} usage={usage} />
                   <BackgroundPanel nav={nav} project={project} update={update} usage={usage} colors={doc.colors} />
                   <DecorationPanel nav={nav} project={project} update={update} usage={usage} decor={decor} />
+                  {(onLettering || onFitArt) && (
+                    <div className="card" data-testid="lettering-tools">
+                      <h3>Lettering and art</h3>
+                      <p className="hint">Make bubble lettering, or fit any art inside the page margins, then put it on a page of this product (as a copy).</p>
+                      <div className="card-actions">
+                        {onLettering && <button type="button" className="btn" onClick={onLettering}>Bubble Lettering</button>}
+                        {onFitArt && <button type="button" className="btn" onClick={onFitArt}>Fit Art to Page</button>}
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
               {area === "style" && doc && usage && (
                 <>
                   <DesignPresetsPanel project={project} update={update} doc={doc} current={current} />
                   <ColorPanel nav={nav} project={project} update={update} usage={usage} />
-                  <TypographyPanel nav={nav} project={project} update={update} usage={usage} />
                   <VariantsPanel nav={nav} project={project} update={update} usage={usage} />
                 </>
               )}
@@ -505,7 +532,7 @@ export function Editor({ project, onChange, onBack, saveStatus, cloudLabel, clou
               )}
             </AreaView>
           )}
-          {tab.id === "export" && area === "print" && <AreaList summaries={summaries} onOpen={setArea} only={["advanced"]} />}
+          {tab.id === "check" && area === "print" && <AreaList summaries={summaries} onOpen={setArea} only={["advanced"]} />}
           </div>
         </aside>
 

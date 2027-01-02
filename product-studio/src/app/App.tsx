@@ -351,6 +351,8 @@ export function App() {
       {banner}
       {noticeBanner}
       <Editor
+          onLettering={() => setView({ kind: "lettering" })}
+          onFitArt={() => setView({ kind: "fit" })}
         key={`${view.project.id}:${generation}`}
         project={view.project}
         onChange={onChange}

@@ -1278,7 +1278,7 @@ export function WritingTitlePanel({ project, update }: PanelProps) {
       <Check label="Line under the title" checked={!!o.rule} onChange={(rule) => set({ rule })} />
       <Segmented label="Style" value={o.style ?? "label"} options={[{ value: "label", label: "Small label" }, { value: "sectionHeading", label: "Section heading" }, { value: "pageTitle", label: "Page title" }]} onChange={(style) => set({ style })} />
       <Select label="Font (notes and lined pages only)" value={o.font ?? ""} options={fontOptions("Same as Style")} onChange={(font) => set({ font: font || undefined })} />
-      <p className="hint">To change the font of every page title in this product (calendars, weeks, days and these pages together), use Design → Colors and fonts → Heading font, and leave this on “Same as Style”.</p>
+      <p className="hint">To change the font of every page title in this product (calendars, weeks, days and these pages together), use Design → Interior → Heading font, and leave this on “Same as Style”.</p>
       {(o.style ?? "label") === "pageTitle" ? (
         <>
           {/* As a page title, its size is every page title's size: one setting for the whole product. */}

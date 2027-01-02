@@ -1,35 +1,39 @@
 /**
- * EDITOR TABS AND AREAS — three tabs that are always visible, in any order:
- *   Pages   what pages are in the product, its content, the page you are viewing, and the product's size and printer
- *   Design  colors and fonts, saved looks, and the cover with all its artwork (cover design, your uploaded
- *           artwork, backgrounds and decorations) in one place, as Sydni asked on 2026-12-11
- *   Export  check the pages, then print or save a PDF; technical tools under Advanced
- * Each tab lists its areas with a one-line summary; one area is open at a time (a drill-down on phone and
- * desktop alike). There is no forced order and no Next button. The full map of where each control lives is
- * docs/editor-inventory.md.
+ * EDITOR TABS AND AREAS (simplified 2027-01-02, docs/ux-simplification-map.md §3 and §10):
+ *   Pages    which pages, the page you are viewing (layout, writing space, what's on it), size and printing
+ *   Content  the words that fill the pages
+ *   Design   Colors and looks (one palette for the whole product, interior and cover), Interior (fonts,
+ *            background, decorations, lettering), Cover
+ *   Assets   your own artwork
+ *   Check    check the pages, then print or save a PDF; technical tools under Advanced
+ * Each tab lists its areas with a one-line summary; one area is open at a time.
  */
 import { useState, type ReactNode } from "react";
 
-export type AreaId = "pages" | "data" | "layout" | "writing" | "add" | "artwork" | "style" | "setup" | "print" | "advanced";
+export type AreaId = "pages" | "data" | "layout" | "writing" | "add" | "artwork" | "style" | "interior" | "assets" | "setup" | "print" | "advanced";
 
 export const AREAS: { id: AreaId; title: string; blurb: string }[] = [
   { id: "pages", title: "Page list", blurb: "Which pages are in this product and how often each one repeats" },
+  { id: "layout", title: "This page", blurb: "How the page you are viewing is arranged" },
+  { id: "writing", title: "Writing space", blurb: "Writing lines, tables, date lines and writing space" },
+  { id: "add", title: "What's on this page", blurb: "Sections, prompts and extras on the page you are viewing" },
+  { id: "setup", title: "Size and printing", blurb: "Page size, orientation, binding and printer for the whole product" },
   { id: "data", title: "Your content", blurb: "The words that fill your pages: devotional days, items, entries" },
-  { id: "layout", title: "Page layout", blurb: "How the page you are viewing is arranged" },
-  { id: "writing", title: "Writing space", blurb: "Writing lines, tables and writing space" },
-  { id: "add", title: "Add to page", blurb: "Sections, prompts and extras on the page you are viewing" },
-  { id: "setup", title: "Size, binding and printer", blurb: "Page size, orientation, binding and printer for the whole product" },
-  { id: "style", title: "Colors and fonts", blurb: "Palette, fonts, ready-made designs and saved looks" },
-  { id: "artwork", title: "Cover and artwork", blurb: "The cover, your own artwork, backgrounds and decorations" },
+  { id: "style", title: "Colors and looks", blurb: "One palette for the whole product, inside and cover; ready-made designs and saved looks" },
+  { id: "interior", title: "Interior", blurb: "Fonts, background, decorations, banners and lettering for the inside pages" },
+  { id: "artwork", title: "Cover", blurb: "The cover design and its wording, in the product's palette" },
+  { id: "assets", title: "Your artwork", blurb: "Upload your own art and use it as a cover, background or illustration" },
   { id: "print", title: "Check and print", blurb: "Check the pages, then print or save a PDF" },
   { id: "advanced", title: "Advanced", blurb: "Exact measurements, page guides and fine placement" },
 ];
 
-export type TabId = "pages" | "design" | "export";
+export type TabId = "pages" | "content" | "design" | "assets" | "check";
 export const TABS: { id: TabId; title: string; blurb: string; areas: AreaId[] }[] = [
-  { id: "pages", title: "Pages", blurb: "What's in the product, its content, and how each page is set up", areas: ["pages", "data", "layout", "writing", "add", "setup"] },
-  { id: "design", title: "Design", blurb: "Colors, fonts, saved looks, and the cover with its artwork", areas: ["style", "artwork"] },
-  { id: "export", title: "Export", blurb: "Check the pages, then print or save a PDF", areas: ["print", "advanced"] },
+  { id: "pages", title: "Pages", blurb: "Which pages are in the product, the page you are viewing, and its size and printing", areas: ["pages", "layout", "writing", "add", "setup"] },
+  { id: "content", title: "Content", blurb: "The words that fill your pages", areas: ["data"] },
+  { id: "design", title: "Design", blurb: "One palette for the whole product, then the inside pages and the cover", areas: ["style", "interior", "artwork"] },
+  { id: "assets", title: "Assets", blurb: "Your own artwork", areas: ["assets"] },
+  { id: "check", title: "Check", blurb: "Check the pages, then print or save a PDF", areas: ["print", "advanced"] },
 ];
 export const tabOfArea = (a: AreaId): TabId => TABS.find((t) => t.areas.includes(a))!.id;
 
@@ -61,12 +65,12 @@ export function useEditorView(projectId: string, start?: AreaId, fresh = false):
     }
   };
   // Opening a tab shows its list of areas (Export, with one main area, opens it).
-  const goTab = (tab: TabId) => save({ tab, area: tab === "export" ? "print" : null });
+  const goTab = (tab: TabId) => save({ tab, area: tab === "check" ? "print" : tab === "content" ? "data" : tab === "assets" ? "assets" : null });
   const goArea = (area: AreaId | null) => save(area ? { tab: tabOfArea(area), area } : { tab: view.tab, area: null });
   return [view, goTab, goArea];
 }
 
-/** The three tabs, always shown above the settings (a bar along the bottom of the screen on a phone). */
+/** The five tabs, always shown above the settings (a bar along the bottom of the screen on a phone). */
 export function EditorTabs({ tab, onTab, badges }: { tab: TabId; onTab: (t: TabId) => void; badges?: Partial<Record<TabId, string>> }) {
   return (
     <nav className="editor-tabs" aria-label="Editor sections">

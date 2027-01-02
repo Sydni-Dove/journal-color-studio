@@ -132,26 +132,27 @@ const artOn = (page: Page, root: string) =>
   );
 
 describe("three tabs and uploaded artwork", () => {
-  it("tabs: Pages, Design and Export always shown, any order, kept on reload", async () => {
+  it("tabs: Pages, Content, Design, Assets and Check always shown, any order, kept on reload", async () => {
     const ctx = await context();
     const page = await openSaved(ctx, saved());
     const tabs = page.locator(".editor-tab");
-    expect(await tabs.evaluateAll((els) => els.map((e) => e.textContent))).toEqual(["Pages", "Design", "Export"]);
+    expect(await tabs.evaluateAll((els) => els.map((e) => e.textContent))).toEqual(["Pages", "Content", "Design", "Assets", "Check"]);
     // A product already being made opens on Pages.
     await expect.poll(() => page.locator(".editor-tab--current").textContent()).toBe("Pages");
-    expect(await page.locator(".area-link").evaluateAll((els) => els.map((e) => e.getAttribute("data-area")))).toEqual(["pages", "data", "layout", "writing", "add", "setup"]);
-    // Straight to Export, then Design: no forced order, no Next button.
-    await openTab(page, "export");
+    expect(await page.locator(".area-link").evaluateAll((els) => els.map((e) => e.getAttribute("data-area")))).toEqual(["pages", "layout", "writing", "add", "setup"]);
+    // Straight to Check, then Design: no forced order, no Next button.
+    await openTab(page, "check");
     await page.locator('section.area[data-area="print"]').waitFor();
     expect(await page.locator(".steps__nav").count()).toBe(0);
     await openTab(page, "design");
-    expect(await page.locator(".area-link").evaluateAll((els) => els.map((e) => e.getAttribute("data-area")))).toEqual(["style", "artwork"]);
+    expect(await page.locator(".area-link").evaluateAll((els) => els.map((e) => e.getAttribute("data-area")))).toEqual(["style", "interior", "artwork"]);
     await openArea(page, "artwork");
-    // The cover's design and the uploaded artwork are in the same area.
+    // The cover's design in Design → Cover; the uploaded artwork under Assets.
     await page.getByTestId("cover-design").waitFor();
+    await openArea(page, "assets");
     await page.getByTestId("artwork-upload").waitFor({ state: "attached" });
     // The tabs stay visible inside an area.
-    expect(await tabs.count()).toBe(3);
+    expect(await tabs.count()).toBe(5);
     await openArea(page, "setup");
     expect(await page.locator(".editor-tab--current").textContent()).toBe("Pages");
     await openArea(page, "layout");
@@ -168,7 +169,7 @@ describe("three tabs and uploaded artwork", () => {
     const p = saved();
     const page = await openSaved(ctx, p);
     const img = await makeImages(page);
-    await openArea(page, "artwork");
+    await openArea(page, "assets");
 
     // 1 Full cover (finished JPEG), shown with the cover's own title over it in light ink.
     await go(page, 1);
@@ -202,7 +203,7 @@ describe("three tabs and uploaded artwork", () => {
     // Reopen the project: everything is still there.
     await page.reload();
     await reopen(page, "Saved Journal");
-    await openArea(page, "artwork");
+    await openArea(page, "assets");
     expect(await page.locator("[data-art-asset]").count()).toBe(3);
     expect(await page.locator("[data-art-placement]").evaluateAll((els) => els.map((e) => e.getAttribute("data-art-placement")))).toEqual(["cover", "background", "illustration"]);
     await go(page, 1);
@@ -264,7 +265,7 @@ describe("three tabs and uploaded artwork", () => {
       const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
       const page = await openSaved(ctx, saved());
       const img = await makeImages(page);
-      await openArea(page, "artwork");
+      await openArea(page, "assets");
       await upload(page, img.dove, "Page illustration");
       await page.locator('[data-art-placement="illustration"]').waitFor();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
