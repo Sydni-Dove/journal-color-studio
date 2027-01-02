@@ -139,7 +139,7 @@ describe("Cover Studio and Coloring Book online", () => {
     const account = onlineAccount();
     // Device A: a Cover Studio coloring book with a character and her reference picture, and a scene.
     const a = await device(account);
-    await a.page.getByRole("button", { name: "Cover Studio", exact: true }).click();
+    await a.page.getByTestId("new-product").click(); await a.page.locator('[data-create="book-cover"]').click();
     await a.page.getByRole("tab", { name: /Children’s Character/ }).click();
     await a.page.getByLabel("Collection name").fill("Gracious Kids — Ballet Coloring Book");
     await a.page.locator(".steps__dot").nth(2).click();
@@ -158,7 +158,7 @@ describe("Cover Studio and Coloring Book online", () => {
 
     // Device B: a fresh browser (another device, or a preview address) — signed in, nothing on it yet.
     const b = await device(account);
-    await b.page.locator('[data-create="coloring-book"]').click();
+    await b.page.getByTestId("new-product").click(); await b.page.locator('[data-create="coloring-book"]').click();
     await b.page.getByTestId("from-cover-0").waitFor({ timeout: 15_000 });
     await b.page.getByTestId("from-cover-0").click();
     // Everything came across: the title, the character with her picture, the scenes.
@@ -184,7 +184,7 @@ describe("Cover Studio and Coloring Book online", () => {
   it("Cover Studio's own button continues the draft as a coloring book", async () => {
     const account = onlineAccount();
     const a = await device(account);
-    await a.page.getByRole("button", { name: "Cover Studio", exact: true }).click();
+    await a.page.getByTestId("new-product").click(); await a.page.locator('[data-create="book-cover"]').click();
     await a.page.getByRole("tab", { name: /Children’s Character/ }).click();
     await a.page.getByLabel("Collection name").fill("Garden Friends");
     await a.page.getByTestId("continue-as-book").click();
@@ -202,7 +202,7 @@ describe("Cover Studio and Coloring Book online", () => {
     await page.goto(server.resolvedUrls!.local[0]);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await page.getByRole("button", { name: "Cover Studio", exact: true }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
     await page.getByLabel("Collection name").fill("Offline work");
     await expect(page.getByTestId("cover-saved").textContent()).resolves.toMatch(/sign in to save online/);
     await page.waitForTimeout(2500);

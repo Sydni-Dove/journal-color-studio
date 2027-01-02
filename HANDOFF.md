@@ -7,6 +7,15 @@ _Last updated: 2026-12-18 — Meetings with God planner fixes from Sydni's iPhon
 
 
 
+## Simplification stages 1–2: new Home, New product screen, AI and prompts, Create in 4 steps (2027-01-02, branch `claude/ux-simplify`; preview only, NOT merged or live)
+Follows the approved map `product-studio/docs/ux-simplification-map.md` (branch `claude/ux-simplify-map`).
+- Home (`ProjectList`): Continue working (products, coloring books and cover sets), one **New product** button, one **AI and prompts** button, **My products** with search, type filter, sort, Show archived, and a "…" menu (Duplicate, Duplicate as a new look, Archive/Unarchive, Delete with a confirm) for every kind, coloring books and cover sets included. **Recent exports** (this device). Account menu holds online saving and "About this version". Removed from Home: Quick start, welcome-when-projects, teasers (Children's Storybook, Workbook "Coming next"), "Prototype 3", version stamp.
+- Archive and recent exports are kept in their own localStorage keys (`dove-product-studio:v1:archived`, `:recent-exports`); no saved project, book or cover set changes shape. `ExportDialog` logs each print or PDF.
+- `CreateStart` = step 1 "What are you making?" (finished products, more product types, Lettering and art). `AiPromptsHub` = Make pages from my document / Cover and illustration prompts / My saved prompts. Cover Studio takes `openCollectionId` to open a set from Home.
+- `NewProductWizard`: 1 What are you making · 2 Template (Recommended tag; year, week start, pages, sheets under "Options for this template", collapsed) · 3 Size and printer (orientation, binding, printer under "Details", collapsed) · 4 Name (first-page preview, recommended look). Look step removed: palette, heading font and spacing are the same defaults as before. Full planners & books below; Starter templates collapsed.
+- Tests: browser tests now go through New product / AI and prompts. Unit 1,968 pass; browser 213 of 221, the 8 failures being the known 6 cover-divider font downloads plus 2 fixed and re-run (40 of 40).
+- Next: stage 3 editor shell, 4 Check and Export cards, 5 safety (version history, restore points, bulk scope, view-only, deep links).
+
 ## Cheetah print in the palette: inside-page design + cover circles (2026-12-30, branch claude/palette-recolors-pages; preview only, NOT merged or live)
 
 Sydni: "Recolor the print" / "and add insides".

@@ -32,7 +32,7 @@ async function studio(body: unknown, status = 200, signedIn = true): Promise<Pag
   await page.route("**/rest/v1/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
   await page.route("**/functions/v1/generate-document", (route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }));
   await page.goto(server.resolvedUrls!.local[0]);
-  await page.getByRole("button", { name: "Generate with AI" }).click();
+  await page.getByTestId("open-ai-prompts").click(); await page.locator('[data-ai="document"]').click();
   return page;
 }
 const req = (id: string) => REQUESTS.find((x) => x.id === id)!;
@@ -180,7 +180,7 @@ describe("Generate with AI", () => {
       const spec = { ...r.spec, sections: r.spec.sections.concat([{ ...r.spec.sections[0], id: "log", title: "Reading Session", repeat: { mode: "copies", count: 30 } }]) };
       await page.route("**/functions/v1/generate-document", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ spec: JSON.stringify(spec) }) }));
       await page.goto(server.resolvedUrls!.local[0]);
-      await page.getByRole("button", { name: "Generate with AI" }).click();
+      await page.getByTestId("open-ai-prompts").click(); await page.locator('[data-ai="document"]').click();
       await page.getByLabel("Describe your document").fill(r.description);
       await page.getByRole("button", { name: "Propose an outline" }).click();
       await page.getByRole("heading", { name: "Review the outline" }).waitFor();

@@ -100,7 +100,7 @@ describe("Gracious Kids — Ballet Coloring Book", () => {
     await page.goto(server.resolvedUrls!.local[0]);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await page.getByRole("button", { name: "Cover Studio" }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
     await page.getByRole("tab", { name: /Children’s Character/ }).click();
     await page.getByLabel("Collection name").fill("Gracious Kids — Ballet Coloring Book");
 
@@ -224,7 +224,7 @@ describe("Gracious Kids — Ballet Coloring Book", () => {
 
     // Reload: the registry lock, references, approvals and illustrations are all kept.
     await page.reload();
-    await page.getByRole("button", { name: "Cover Studio" }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
     expect(await page.locator(".steps__title").innerText()).toBe("Review and copy");
     expect(await page.getByTestId("assemble").innerText()).toMatch(/10 of 10 scenes approved/);
 
@@ -257,7 +257,7 @@ describe("Gracious Kids — Ballet Coloring Book", () => {
     await page.goto(server.resolvedUrls!.local[0]);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await page.getByRole("button", { name: "Cover Studio" }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
     await page.getByRole("tab", { name: /Children’s Character/ }).click();
     await toStep(page, 3);
     await page.getByRole("button", { name: "Add a character" }).click();

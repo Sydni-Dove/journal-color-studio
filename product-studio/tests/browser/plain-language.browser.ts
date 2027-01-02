@@ -75,12 +75,12 @@ describe("editor speaks plain language", () => {
     await page.goto(base);
     await page.evaluate(() => localStorage.clear());
     await page.goto(base);
-    await page.waitForSelector(".home-hero");
+    await page.waitForSelector('[data-testid="new-product"]');
     const home = await page.evaluate(() => document.body.innerText);
     expect(home.split("\n").filter((l) => JARGON.test(l))).toEqual([]);
     for (const family of ["Planner", "Devotional", "Worksheet", "Notepad"]) {
       await page.goto(base);
-      await page.locator("button.family-card", { hasText: new RegExp(`^${family}`) }).first().click();
+      await page.getByTestId("new-product").click(); await page.locator("button.family-card", { hasText: new RegExp(`^${family}`) }).first().click();
       await page.waitForSelector("#wizard-build");
       const text = await page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll("option")].map((o) => o.textContent ?? "")].join("\n"));
       expect(text.split("\n").filter((l) => JARGON.test(l)), family).toEqual([]);

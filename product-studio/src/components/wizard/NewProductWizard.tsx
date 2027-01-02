@@ -18,11 +18,9 @@ import { createProject } from "../../presets/products/projectFactory";
 import { TEST_PRODUCTS } from "../../presets/products/testProducts";
 import { DEVOTIONAL_CONTENT_PRESET, recipePresetsFor } from "../../presets/layouts/recipePresets";
 import { CUSTOM_SIZE_ID, sizePresetsFor } from "../../presets/sizes/sizePresets";
-import { SPACING_LABELS } from "../../presets/spacing/spacingPresets";
 import { STUDIO_PAD } from "../../presets/studioDefaults";
 import { PALETTES } from "../../presets/themes/palettes";
 import { DEFAULT_FONTS } from "../../presets/typography/typography";
-import { FontOptions } from "../FontOptions";
 import type { Orientation } from "../../types/geometry";
 import type { ProductType } from "../../types/product";
 import type { ProductProject } from "../../types/project";
@@ -89,9 +87,10 @@ export function NewProductWizard({ onCreate, onCancel, start }: { onCreate: (p: 
   // A devotional: written here (pages made from its days) or pages to fill in by hand (the page types).
   const [fromContent, setFromContent] = useState(true);
   const recipe = type === "devotional" && fromContent ? DEVOTIONAL_CONTENT_PRESET : recipes.find((r) => r.id === recipeId) ?? recipes[0];
-  const [density, setDensity] = useState<SpacingDensity>("balanced");
-  const [paletteId, setPaletteId] = useState(PALETTES[0].id);
-  const [heading, setHeading] = useState(DEFAULT_FONTS.headings);
+  // The recommended look is applied at create (Create has 4 steps, no look step; 2027-01-02). Changed in Design.
+  const density: SpacingDensity = "balanced";
+  const paletteId = PALETTES[0].id;
+  const heading = DEFAULT_FONTS.headings;
   const [sheets, setSheets] = useState<number>(type === "deskpad" ? STUDIO_PAD.deskPadSheets : STUDIO_PAD.defaultSheets);
   const [count, setCount] = useState(120);
   const [year, setYear] = useState(nextYear);
@@ -220,77 +219,33 @@ export function NewProductWizard({ onCreate, onCancel, start }: { onCreate: (p: 
     onCreate(data ? { ...made, data } : made);
   };
 
+  const sizeLabelOf = (id: string) => (id === CUSTOM_SIZE_ID ? `${custom.width} × ${custom.height} ${custom.unit}` : sizes.find((x) => x.id === id)?.label ?? id);
+  const printerLabel = PRINT_PROFILES.find((p) => p.id === profileId)?.label ?? profileId;
+  const optionsSummary = [
+    recipe.needsCalendar ? `${year}, week starts ${weekStart === 1 ? "Monday" : "Sunday"}` : null,
+    recipe.id === "journal-lined" || recipe.id === "guided-lined" || stationery || inventory ? `${count} ${inventory ? "copies" : "pages"}` : null,
+    isPad ? `${sheets} sheets per pad` : null,
+  ].filter(Boolean).join(" · ");
+  const Recommended = ({ on }: { on: boolean }) => (on ? <span className="choice__tag">Recommended</span> : null);
+
   return (
     <div className="page-shell">
       <div className="row">
         <h1 style={{ flex: 1 }}>New product</h1>
         <button className="btn" onClick={onCancel}>Cancel</button>
       </div>
-      <p className="lede">You choose the product. Product Studio works out the measurements.</p>
+      <p className="lede">Four steps. You choose the product; Product Studio works out the measurements. Everything can be changed later.</p>
 
-      <h2 id="wizard-templates">Starter templates</h2>
-      <div className="card-grid">
-        {TEST_PRODUCTS.map((t) => (
-          <button key={t.id} className="card card--pick" onClick={() => onCreate(t.build())}>
-            <h3>{t.label}</h3>
-            <p>{t.summary}</p>
-          </button>
-        ))}
-      </div>
-
-      <BookTemplates onCreate={onCreate} focusId={start?.template} />
-
-      <h2 id="wizard-build">Build your own</h2>
+      <h2 id="wizard-build" className="visually-hidden">Build your own</h2>
       <div className="wizard">
         <section className="step">
-          <h3>1 · Product</h3>
+          <h3>1 · What are you making</h3>
           <Choices value={type} options={PRODUCT_ORDER.map((t) => ({ value: t, label: PRODUCT_TYPES[t].label }))} onChange={pickType} />
           <p className="hint">{def.description}</p>
         </section>
 
         <section className="step">
-          <h3>2 · Page size & orientation</h3>
-          <Field label="Page size (after trimming)">
-            <select value={sizeId} onChange={(e) => {
-              setSizeId(e.target.value);
-              const sp = sizes.find((s) => s.id === e.target.value);
-              if (sp) setOrientation(sp.defaultOrientation);
-            }}>
-              {sizes.map((s) => (
-                <option key={s.id} value={s.id}>{s.label}{s.families.includes(type) ? "" : " ·"}</option>
-              ))}
-              <option value={CUSTOM_SIZE_ID}>Custom…</option>
-            </select>
-          </Field>
-          {sizeId === CUSTOM_SIZE_ID && (
-            <div className="row">
-              <NumberField label="Width" value={custom.width} onChange={(width) => setCustom({ ...custom, width })} />
-              <NumberField label="Height" value={custom.height} onChange={(height) => setCustom({ ...custom, height })} />
-              <Field label="Unit">
-                <select value={custom.unit} onChange={(e) => setCustom({ ...custom, unit: e.target.value as "in" | "mm" })}>
-                  <option value="in">in</option>
-                  <option value="mm">mm</option>
-                </select>
-              </Field>
-            </div>
-          )}
-          <Choices value={orientation} options={[{ value: "portrait", label: "Portrait (tall)" }, { value: "landscape", label: "Landscape (wide)" }]} onChange={setOrientation} />
-        </section>
-
-        <section className="step">
-          <h3>3 · Binding & printing</h3>
-          <Choices value={bindingChoice} options={bindingChoices.map((c) => ({ value: c.id, label: c.label }))} onChange={pickBinding} />
-          <Field label="Printer">
-            <select value={profileId} onChange={(e) => setProfileId(e.target.value)}>
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id}>{p.label}</option>
-              ))}
-            </select>
-          </Field>
-        </section>
-
-        <section className="step">
-          <h3>4 · {type === "planner" ? "Start with a planner page" : type === "devotional" ? "How you'll make it" : "Page"}</h3>
+          <h3>2 · {type === "planner" ? "Template: start with a planner page" : type === "devotional" ? "Template: how you'll make it" : "Template"}</h3>
           {type === "planner" ? (
             <div className="planner-start" data-testid="planner-start">
               {!changingStart ? (
@@ -301,18 +256,19 @@ export function NewProductWizard({ onCreate, onCancel, start }: { onCreate: (p: 
                   </p>
                   <div className="field-label">Choose layout</div>
                   <div className="choice-row" role="group" aria-label="Choose layout">
-                    {plannerStarts.filter((r) => plannerCategoryFor(r.id) === plannerCategoryFor(recipeId)).map((r) => {
+                    {plannerStarts.filter((r) => plannerCategoryFor(r.id) === plannerCategoryFor(recipeId)).map((r, i) => {
                       const problem = recipeFit(r);
                       return (
                         <button key={r.id} type="button" className="choice choice--layout choice--thumb" aria-pressed={r.id === recipeId} disabled={!!problem} title={problem ?? undefined} onClick={() => setRecipeId(r.id)}>
                           <LayoutThumb preview={previewOf} r={r} deps={`${sizeId}|${orientation}|${paletteId}|${bindingChoice}|${weekStart}`} />
                           <strong>{r.label}</strong>
+                          <Recommended on={i === 0 && !problem} />
                           {problem && <span>Not enough room at this size</span>}
                         </button>
                       );
                     })}
                   </div>
-                  <p className="hint">This is the first kind of page. Add a cover, more kinds of pages, dividers and tabs after you start, under Pages.</p>
+                  <p className="hint">This is the first kind of page. Add a cover, more kinds of pages, dividers and tabs after you start, under Pages. Complete planners and books are below.</p>
                 </>
               ) : (
                 <>
@@ -350,12 +306,13 @@ export function NewProductWizard({ onCreate, onCancel, start }: { onCreate: (p: 
             )}
             {!(type === "devotional" && fromContent) && (
             <div className="choice-row" role="group">
-              {recipes.map((r) => {
+              {recipes.map((r, i) => {
                 const problem = recipeFit(r);
                 return (
                   <button key={r.id} type="button" className="choice" aria-pressed={r.id === recipeId} disabled={!!problem} title={problem ?? undefined} onClick={() => setRecipeId(r.id)}>
                     {r.label}
                     {problem ? " (not enough room at this size)" : ""}
+                    <Recommended on={i === 0 && !problem} />
                   </button>
                 );
               })}
@@ -370,53 +327,86 @@ export function NewProductWizard({ onCreate, onCancel, start }: { onCreate: (p: 
               <TechnicalDetails label="Show details">{recipeProblem}</TechnicalDetails>
             </div>
           )}
-          {recipe.needsCalendar && (
-            <div className="row">
-              <NumberField label="Year" step={1} value={year} onChange={(y) => setYear(Math.round(y))} />
-              <Field label="Week starts">
-                <select value={weekStart} onChange={(e) => setWeekStart(+e.target.value as WeekStart)}>
-                  <option value={1}>Monday</option>
-                  <option value={0}>Sunday</option>
-                </select>
-              </Field>
-            </div>
-          )}
           {recipe.content && <p className="hint">After you create it: add your days (type them, or paste them from a spreadsheet), choose a design, check the preview, then export. You can change the size, design or binding any time without retyping anything.</p>}
-          {recipe.id === "guided-lined" && <p className="hint">Choose how many prompt sections each page has and how many writing lines each gets after you create it (Pages & Layouts → the page → Sections).</p>}
-          {(recipe.id === "journal-lined" || recipe.id === "guided-lined" || stationery || inventory) && <NumberField label={inventory ? "Copies of this page" : "Pages"} step={1} min={1} value={count} onChange={(c) => setCount(Math.max(1, Math.round(c)))} />}
-          {inventory && <p className="hint">Rows and records are numbered straight through every copy. Change the columns, rows or numbering after you create it (the page → Add to page); landscape gives the table more room.</p>}
-          {stationery && <p className="hint">Margins, section sizes, writing lines and table columns are worked out for this page size — nothing to measure.</p>}
-          {isPad && (
-            <Field label="Sheets per pad">
-              <select value={sheets} onChange={(e) => setSheets(+e.target.value)}>
-                {[...STUDIO_PAD.sheetOptions, STUDIO_PAD.deskPadSheets].sort((a, b) => a - b).map((n) => (
-                  <option key={n} value={n}>{n} sheets</option>
+          {(optionsSummary || recipe.id === "guided-lined" || inventory || stationery) && (
+            <details className="wizard-more" data-testid="template-options">
+              <summary>Options for this template{optionsSummary ? `: ${optionsSummary}` : ""}</summary>
+              {recipe.needsCalendar && (
+                <div className="row">
+                  <NumberField label="Year" step={1} value={year} onChange={(y) => setYear(Math.round(y))} />
+                  <Field label="Week starts">
+                    <select value={weekStart} onChange={(e) => setWeekStart(+e.target.value as WeekStart)}>
+                      <option value={1}>Monday</option>
+                      <option value={0}>Sunday</option>
+                    </select>
+                  </Field>
+                </div>
+              )}
+              {recipe.id === "guided-lined" && <p className="hint">Choose how many prompt sections each page has and how many writing lines each gets after you create it (Pages → the page → Sections).</p>}
+              {(recipe.id === "journal-lined" || recipe.id === "guided-lined" || stationery || inventory) && <NumberField label={inventory ? "Copies of this page" : "Pages"} step={1} min={1} value={count} onChange={(c) => setCount(Math.max(1, Math.round(c)))} />}
+              {inventory && <p className="hint">Rows and records are numbered straight through every copy. Change the columns, rows or numbering after you create it (the page → Add to page); landscape gives the table more room.</p>}
+              {stationery && <p className="hint">Margins, section sizes, writing lines and table columns are worked out for this page size — nothing to measure.</p>}
+              {isPad && (
+                <Field label="Sheets per pad">
+                  <select value={sheets} onChange={(e) => setSheets(+e.target.value)}>
+                    {[...STUDIO_PAD.sheetOptions, STUDIO_PAD.deskPadSheets].sort((a, b) => a - b).map((n) => (
+                      <option key={n} value={n}>{n} sheets</option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+            </details>
+          )}
+        </section>
+
+        <section className="step">
+          <h3>3 · Size and printer</h3>
+          <Field label="Page size (after trimming)">
+            <select value={sizeId} onChange={(e) => {
+              setSizeId(e.target.value);
+              const sp = sizes.find((s) => s.id === e.target.value);
+              if (sp) setOrientation(sp.defaultOrientation);
+            }}>
+              {sizes.map((s) => (
+                <option key={s.id} value={s.id}>{s.label}{s.id === def.suggestedSizes[0] ? " (recommended)" : s.families.includes(type) ? "" : " ·"}</option>
+              ))}
+              <option value={CUSTOM_SIZE_ID}>Custom…</option>
+            </select>
+          </Field>
+          <details className="wizard-more" data-testid="size-details">
+            <summary>Details: {orientation === "portrait" ? "portrait" : "landscape"} · {binding.label} · {printerLabel}</summary>
+            {sizeId === CUSTOM_SIZE_ID && (
+              <div className="row">
+                <NumberField label="Width" value={custom.width} onChange={(width) => setCustom({ ...custom, width })} />
+                <NumberField label="Height" value={custom.height} onChange={(height) => setCustom({ ...custom, height })} />
+                <Field label="Unit">
+                  <select value={custom.unit} onChange={(e) => setCustom({ ...custom, unit: e.target.value as "in" | "mm" })}>
+                    <option value="in">in</option>
+                    <option value="mm">mm</option>
+                  </select>
+                </Field>
+              </div>
+            )}
+            <Choices value={orientation} options={[{ value: "portrait", label: "Portrait (tall)" }, { value: "landscape", label: "Landscape (wide)" }]} onChange={setOrientation} />
+            <div className="field-label">Binding</div>
+            <Choices value={bindingChoice} options={bindingChoices.map((c) => ({ value: c.id, label: c.label }))} onChange={pickBinding} />
+            <Field label="Printer">
+              <select value={profileId} onChange={(e) => setProfileId(e.target.value)}>
+                {profiles.map((p) => (
+                  <option key={p.id} value={p.id}>{p.label}</option>
                 ))}
               </select>
             </Field>
-          )}
+          </details>
+          {sizeId === CUSTOM_SIZE_ID && <p className="hint">Custom size: set the width and height under Details.</p>}
         </section>
 
         <section className="step">
-          <h3>5 · Look</h3>
-          <p className="hint">Overall spacing, colors and heading font. Everything here can be changed later.</p>
-          <Choices value={density} options={(Object.keys(SPACING_LABELS) as SpacingDensity[]).map((d) => ({ value: d, label: d[0].toUpperCase() + d.slice(1) }))} onChange={setDensity} />
-          <Field label="Colors">
-            <select value={paletteId} onChange={(e) => setPaletteId(e.target.value)}>
-              {PALETTES.map((p) => (
-                <option key={p.id} value={p.id}>{p.label}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Heading font">
-            <select value={heading} onChange={(e) => setHeading(e.target.value)}>
-              <FontOptions kinds={["serif", "sans-serif", "display"]} current={heading} />
-            </select>
-          </Field>
-        </section>
-
-        <section className="step">
-          <h3>6 · Name & create</h3>
+          <h3>4 · Name</h3>
+          <div className="wizard-preview" aria-label="Preview of the first page">
+            <LayoutThumb preview={previewOf} r={recipe} deps={`${recipe.id}|${sizeId}|${orientation}|${bindingChoice}|${weekStart}|${custom.width}x${custom.height}`} />
+            <p className="hint">{sizeLabelOf(sizeId)} · the recommended colors, fonts and spacing. Change the look any time under Design.</p>
+          </div>
           <Field label="Project name (optional)">
             <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Prayer Journal — Burgundy" />
           </Field>
@@ -425,6 +415,20 @@ export function NewProductWizard({ onCreate, onCancel, start }: { onCreate: (p: 
           </button>
         </section>
       </div>
+
+      <BookTemplates onCreate={onCreate} focusId={start?.template} />
+
+      <details className="wizard-more" open={start?.section === "templates"}>
+        <summary><h2 id="wizard-templates" style={{ display: "inline" }}>Starter templates</h2></summary>
+        <div className="card-grid">
+          {TEST_PRODUCTS.map((t) => (
+            <button key={t.id} className="card card--pick" onClick={() => onCreate(t.build())}>
+              <h3>{t.label}</h3>
+              <p>{t.summary}</p>
+            </button>
+          ))}
+        </div>
+      </details>
     </div>
   );
 }

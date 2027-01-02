@@ -81,7 +81,7 @@ describe("Devotional Spread: Mommy & Me", () => {
     await page.goto(server.resolvedUrls!.local[0]);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await page.locator('[data-create="coloring-book"]').click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="coloring-book"]').click();
     await page.getByTestId("new-mommy-me").click();
     await page.locator(".steps__count", { hasText: /^Step 3 of 5/ }).waitFor();
     await expect(page.locator(".book-name").textContent()).resolves.toContain("Mommy & Me: Growing With God Together");
@@ -219,7 +219,7 @@ describe("Devotional Spread: Mommy & Me", () => {
     await page.goto(server.resolvedUrls!.local[0]);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await page.locator('[data-create="coloring-book"]').click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="coloring-book"]').click();
     await page.getByTestId("new-mommy-me").click();
     await page.getByTestId("quick-book").waitFor();
     // 1. The idea: Mommy & Me's is already filled in; it can be changed. → the lessons prompt (copied as ChatGPT opens).

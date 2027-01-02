@@ -64,6 +64,8 @@ type Props = {
   onCreateProject?: (p: ProductProject) => void;
   /** Continue this coloring book in Coloring Book, with everything entered here (characters, scenes, settings). */
   onColoringBook?: (brief: CoverBrief) => void;
+  /** Open this saved cover set at once (from My products on Home). */
+  openCollectionId?: string;
 };
 
 const TIPS = {
@@ -80,7 +82,7 @@ function download(name: string, body: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 500);
 }
 
-export function CoverStudio({ onBack, projects, loadProject, store = localCoverStore, onCreateProject, onColoringBook }: Props) {
+export function CoverStudio({ onBack, projects, loadProject, store = localCoverStore, onCreateProject, onColoringBook, openCollectionId }: Props) {
   const draft = useRef(loadDraft()).current;
   const [brief, setBrief] = useState<CoverBrief>(draft?.brief ?? newBrief());
   const [items, setItems] = useState<CoverItem[]>(draft?.items ?? []);
@@ -122,6 +124,14 @@ export function CoverStudio({ onBack, projects, loadProject, store = localCoverS
     setCollectionId(c.id);
     window.scrollTo({ top: 0 });
   };
+  const openedFromHome = useRef(false);
+  useEffect(() => {
+    if (!openCollectionId || openedFromHome.current) return;
+    openedFromHome.current = true;
+    const c = store.load(openCollectionId);
+    if (c) loadCollection(c);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openCollectionId]);
   const save = () => {
     if (!brief.collection.trim()) {
       document.getElementById("cover-collection")?.focus();

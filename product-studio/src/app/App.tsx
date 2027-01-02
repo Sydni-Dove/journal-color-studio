@@ -1,7 +1,7 @@
 import { useUpdateCheck } from "../utils/useUpdateCheck";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Editor } from "../components/editor/Editor";
-import { ProjectList, type ProjectMeta } from "../components/projects/ProjectList";
+import { AiPromptsHub, CreateStart, ProjectList, type ProjectMeta } from "../components/projects/ProjectList";
 import { resolveDocument } from "../engines/document/resolve";
 import type { WizardStart } from "../presets/products/productFamilies";
 import { NewProductWizard } from "../components/wizard/NewProductWizard";
@@ -29,7 +29,9 @@ type View =
   | { kind: "list" }
   | { kind: "new"; start?: WizardStart }
   | { kind: "ai" }
-  | { kind: "cover" }
+  | { kind: "cover"; collectionId?: string }
+  | { kind: "create" }
+  | { kind: "aiHub" }
   | { kind: "coloring"; bookId: string | null }
   | { kind: "lettering" }
   | { kind: "feeler" }
@@ -97,6 +99,7 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   /** Bumped when another tab's version replaces this tab's: the editor starts fresh (its undo history was of the old one). */
   const [generation, setGeneration] = useState(0);
+  const [, setTick] = useState(0); // re-reads the coloring-book and cover-set lists after a delete from Home
 
   const cloud = useCloud({
     store,
@@ -225,6 +228,28 @@ export function App() {
   };
   const banner = stale ? <UpdateBanner onReload={reload} /> : null;
   const noticeBanner = notice ? <div className="update-banner" role="alert"><span>{notice}</span><button type="button" className="btn" onClick={() => setNotice(null)}>OK</button></div> : null;
+  if (view.kind === "create")
+    return (
+      <>
+        {banner}
+        <CreateStart
+          onBack={() => setView({ kind: "list" })}
+          onStart={(start) => setView({ kind: "new", start })}
+          onColoringBook={() => setView({ kind: "coloring", bookId: null })}
+          onCovers={() => setView({ kind: "cover" })}
+          onLettering={() => setView({ kind: "lettering" })}
+          onFitArt={() => setView({ kind: "fit" })}
+          onFeeler={() => setView({ kind: "feeler" })}
+        />
+      </>
+    );
+  if (view.kind === "aiHub")
+    return (
+      <>
+        {banner}
+        <AiPromptsHub onBack={() => setView({ kind: "list" })} onGenerate={() => setView({ kind: "ai" })} onCovers={() => setView({ kind: "cover" })} onPrompts={() => setView({ kind: "prompts" })} />
+      </>
+    );
   if (view.kind === "new") return <>{banner}<NewProductWizard start={view.start} onCreate={open} onCancel={() => setView({ kind: "list" })} /></>;
   if (view.kind === "ai")
     return (
@@ -253,7 +278,7 @@ export function App() {
     return (
       <>
         {banner}
-        <CoverStudio onBack={() => setView({ kind: "list" })} projects={projects} loadProject={(id) => store.load(id)} onCreateProject={open} onColoringBook={continueAsBook} />
+        <CoverStudio openCollectionId={view.collectionId} onBack={() => setView({ kind: "list" })} projects={projects} loadProject={(id) => store.load(id)} onCreateProject={open} onColoringBook={continueAsBook} />
       </>
     );
   if (view.kind === "prompts")
@@ -351,15 +376,14 @@ export function App() {
     <ProjectList
       projects={projects}
       meta={projectMeta}
-      onStart={(start) => setView({ kind: "new", start })}
-      onGenerate={() => setView({ kind: "ai" })}
-      onCovers={() => setView({ kind: "cover" })}
-      onLettering={() => setView({ kind: "lettering" })}
-      onFitArt={() => setView({ kind: "fit" })}
-      onFeeler={() => setView({ kind: "feeler" })}
-      onPrompts={() => setView({ kind: "prompts" })}
-      onColoringBook={(bookId) => setView({ kind: "coloring", bookId: bookId ?? null })}
+      onNew={() => setView({ kind: "create" })}
+      onAiPrompts={() => setView({ kind: "aiHub" })}
       books={localBookStore.list()}
+      onOpenBook={(bookId) => setView({ kind: "coloring", bookId })}
+      onDeleteBook={(bookId) => { localBookStore.remove(bookId); setTick((t) => t + 1); }}
+      coverSets={localCoverStore.list()}
+      onOpenCoverSet={(collectionId) => setView({ kind: "cover", collectionId })}
+      onDeleteCoverSet={(collectionId) => { localCoverStore.remove(collectionId); setTick((t) => t + 1); }}
       key={`home-${itemsReceived}`}
       onOpen={(id) => {
         const p = store.load(id);

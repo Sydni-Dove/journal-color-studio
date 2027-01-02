@@ -73,7 +73,7 @@ describe("She Is Gracious — Ballet Coloring Book", () => {
     await page.goto(server.resolvedUrls!.local[0]);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await page.getByRole("button", { name: "Cover Studio" }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
 
     // 1 Collection, on the Children's Character Illustrations tab.
     await page.getByRole("tab", { name: /Children’s Character/ }).click();
@@ -201,7 +201,7 @@ describe("She Is Gracious — Ballet Coloring Book", () => {
     // Reload: the cast, scenes, cover choices and approval are all still there; the interiors are still black and white.
     await page.waitForTimeout(600);
     await page.reload();
-    await page.getByRole("button", { name: "Cover Studio" }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
     expect(await page.getByRole("tab", { name: "Coloring Book Cover" }).getAttribute("aria-selected")).toBe("true");
     expect(await page.getByTestId("cover-prompt").innerText()).toBe(cover);
     expect(await page.getByRole("checkbox", { name: /^Approved/ }).isChecked()).toBe(true);
@@ -222,7 +222,7 @@ describe("She Is Gracious — Ballet Coloring Book", () => {
     await page.goto(server.resolvedUrls!.local[0]);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await page.getByRole("button", { name: "Cover Studio" }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
     await page.getByRole("tab", { name: /Children’s Character/ }).click();
     for (const n of [1, 2, 3, 4, 5, 6]) {
       await toStep(page, n);

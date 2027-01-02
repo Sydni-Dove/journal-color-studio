@@ -38,6 +38,7 @@ textarea {
 button,
 select,
 input[type="text"],
+input[type="search"],
 input[type="number"],
 input[type="date"],
 input:not([type]) {
@@ -262,6 +263,7 @@ input[type="color"] {
 }
 .field select,
 .field input[type="text"],
+.field input[type="search"],
 .field input[type="number"],
 .field input[type="date"],
 .field input:not([type]) {
@@ -2770,3 +2772,28 @@ button.family-card:focus-visible {
 @media (max-width: 600px) {
   .save-status { flex: 1 1 100%; order: 5; }
 }
+
+/* Simplified Home (2027-01-02): filters, the "…" item menu, the account menu, recent exports. */
+.home-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+.home-filters .field { min-width: 160px; flex: 1 1 160px; max-width: 280px; }
+.home-filters .check { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.item-menu { position: relative; }
+.item-menu > summary { list-style: none; min-width: 48px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.item-menu > summary::-webkit-details-marker { display: none; }
+.item-menu__list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; min-width: 200px; padding: 6px; background: var(--surface, #fff); border: 1px solid var(--line, #e7dfd3); border-radius: 8px; box-shadow: 0 6px 18px rgba(27, 23, 23, 0.12); }
+.item-menu__list .btn { justify-content: flex-start; width: 100%; }
+.account-menu { position: relative; }
+.account-menu > summary { list-style: none; }
+.account-menu > summary::-webkit-details-marker { display: none; }
+.account-menu__panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: min(360px, calc(100vw - 24px)); padding: 12px; background: var(--surface, #fff); border: 1px solid var(--line, #e7dfd3); border-radius: 10px; box-shadow: 0 8px 24px rgba(27, 23, 23, 0.14); }
+.recent-exports { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+/* Create in 4 steps: collapsed details and the "Recommended" tag. */
+.wizard-more { margin-top: 8px; }
+.wizard-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--ink-soft, #5a4f4f); }
+.wizard-more[open] > summary { margin-bottom: 8px; }
+.choice__tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.75rem; background: #e7dfd3; color: #630000; }
+.wizard-preview { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.wizard-more > summary { list-style: none; }
+.wizard-more > summary::-webkit-details-marker { display: none; }
+.wizard-more > summary::before { content: "▸"; margin-right: 8px; color: #630000; transition: transform 0.15s; display: inline-block; }
+.wizard-more[open] > summary::before { transform: rotate(90deg); }

@@ -117,7 +117,7 @@ describe("stale tab", () => {
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
     const page = await ctx.newPage();
     await page.goto(base);
-    await expect(page.getByTestId("build").innerText()).resolves.toMatch(/^Version \S+/);
+    await expect(page.getByTestId("build").textContent()).resolves.toMatch(/^About this version: \S+/);
     expect(await page.locator(".update-banner").count()).toBe(0);
     // The server now serves another build.
     await page.route(/\/\?v=\d+/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: '<script type="module" src="./assets/index-NEWBUILD1.js"></script>' }));

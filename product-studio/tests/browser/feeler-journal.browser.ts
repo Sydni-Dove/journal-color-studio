@@ -52,7 +52,7 @@ describe("The Feeler Journal", () => {
     await page.goto(server.resolvedUrls!.local[0]);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await page.locator('[data-create="feeler-journal"]').click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="feeler-journal"]').click();
     await page.getByTestId("feeler-studio").waitFor();
     // No pack on this device yet: the studio asks for it, refuses a wrong file, then keeps the pack.
     await page.getByTestId("feeler-pack-picker").waitFor();
@@ -77,7 +77,7 @@ describe("The Feeler Journal", () => {
     await expect.poll(() => page.locator('.fj-page[data-kind="entry"][data-side="left"]').count()).toBeGreaterThanOrEqual(10);
     // Settings and the pack are remembered.
     await page.reload();
-    await page.locator('[data-create="feeler-journal"]').click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="feeler-journal"]').click();
     await expect.poll(() => page.getByTestId("feeler-entries").inputValue()).toBe("10");
     expect(await page.getByTestId("feeler-pack-picker").count()).toBe(1); // the "Replace the pack" button only
     expect(await page.getByTestId("feeler-summary").count()).toBe(1);
@@ -105,7 +105,7 @@ describe("The Feeler Journal", () => {
     await page.getByTestId("feeler-corners").selectOption("original");
     await expect.poll(() => page.locator(`${spreads} .fj-corner`).first().getAttribute("src")).not.toBe(plumCorner);
     await page.reload();
-    await page.locator('[data-create="feeler-journal"]').click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="feeler-journal"]').click();
     await expect.poll(() => page.getByTestId("feeler-colors").inputValue()).toBe("original");
     expect(await page.getByTestId("feeler-corners").inputValue()).toBe("original");
     // Plum and orange (Dec 5): deep plum titles, ribbon plum, orange rules, lavender boxes, plum lines at 55% and

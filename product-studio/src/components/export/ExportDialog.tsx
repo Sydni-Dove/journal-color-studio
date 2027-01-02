@@ -1,4 +1,5 @@
 import { saveAgentBundle } from "./agentBundle";
+import { logExport } from "../../persistence/homeLists";
 import { plainIssue, SEVERITY_LABEL } from "../help/plainIssues";
 import { TechnicalDetails } from "../help/visuals";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -233,6 +234,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onRetryFont
         if (mode === "print") {
           setPrintReady(true);
           window.print();
+          logExport({ projectId: doc.project.id, name: doc.project.name, what: "Printed" });
           return;
         }
         // Save as PDF right here: no print window.
@@ -250,6 +252,7 @@ export function ExportDialog({ doc, usage, currentIndex, fontsReady, onRetryFont
         if (cancelled) return;
         const file = { url: URL.createObjectURL(blob), name: safeFileName(doc.project.name), bytes: blob.size };
         setPdfReady(file);
+        logExport({ projectId: doc.project.id, name: doc.project.name, what: pdfQuality === "print-shop" ? "Print-ready PDF" : "Smaller PDF" });
         setPdfCount(null);
         setPrinting(false);
         // Start the download (a desktop or automated browser saves it at once). Where a phone wants a tap,

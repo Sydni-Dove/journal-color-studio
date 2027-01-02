@@ -68,7 +68,7 @@ describe("Fix the spacing of uploaded lettering", () => {
     await ctx.route("**/rest/v1/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
     const page = await ctx.newPage();
     await home(page);
-    await page.locator('[data-create="bubble-lettering"]').click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="bubble-lettering"]').click();
     await page.getByTestId("lettering-studio").waitFor();
     // “JOY” with uneven gaps: 30 px, then 260 px.
     const s = { ...DEFAULT_STYLE, bounce: 0, widthScale: 1, capHeightIn: 1, puffIn: 0.05, outlinePt: 3 };
@@ -129,7 +129,7 @@ describe("Fit Art to Page", () => {
     await ctx.route("**/rest/v1/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
     const page = await ctx.newPage();
     const before = await home(page);
-    await page.locator('[data-create="fit-art"]').click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="fit-art"]').click();
     await page.getByTestId("art-fit-studio").waitFor();
 
     // A coloring picture with lots of white space around it: the art itself (608 × 308 with its outline) is what fits.

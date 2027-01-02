@@ -28,7 +28,7 @@ describe("orientation follows the chosen size", () => {
     await page.goto(base);
     await page.evaluate(() => localStorage.clear());
     await page.goto(base);
-    await page.locator("button.family-card", { hasText: /^Planner/ }).first().click();
+    await page.getByTestId("new-product").click(); await page.locator("button.family-card", { hasText: /^Planner/ }).first().click();
     await page.waitForSelector("#wizard-build");
     await page.locator("label.field", { hasText: "Page size" }).locator("select").selectOption("11x17");
     await page.getByRole("button", { name: /^(Start planner|Create )/ }).click();

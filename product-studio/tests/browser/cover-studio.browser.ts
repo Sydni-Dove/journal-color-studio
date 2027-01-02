@@ -42,7 +42,7 @@ async function studio(viewport = DESKTOP, withProject = false): Promise<Page> {
     await page.evaluate(() => localStorage.clear());
     await page.reload();
   }
-  await page.getByRole("button", { name: "Cover Studio" }).click();
+  await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
   await page.getByRole("heading", { name: "Cover Studio" }).waitFor();
   return page;
 }
@@ -109,7 +109,7 @@ describe("Cover Studio", () => {
     await toStep(page, 3);
     await page.waitForTimeout(600);
     await page.reload();
-    await page.getByRole("button", { name: "Cover Studio" }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
     expect(await page.locator(".steps__title").innerText()).toBe("Artwork details");
     await expect(page.getByLabel("Cover title").inputValue()).resolves.toBe("Rooted in Hope");
     expect(await page.locator(".steps__item--done").count()).toBe(3);
@@ -293,7 +293,7 @@ describe("Cover Studio", () => {
     await page.goto(server.resolvedUrls!.local[0]);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await page.getByRole("button", { name: "Cover Studio" }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
     const copied = async () => {
       await page.locator(".steps__dot").last().click();
       await page.locator(".steps__title", { hasText: "Review and copy" }).waitFor();
@@ -365,7 +365,7 @@ describe("Cover Studio", () => {
     await page.goto(server.resolvedUrls!.local[0]);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await page.getByRole("button", { name: "Cover Studio" }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
     await titled(page);
     const shown = await text(page, "cover-prompt");
     await page.getByTestId("copy-prompt").click();
@@ -476,7 +476,7 @@ describe("Cover Studio", () => {
       localStorage.setItem("dove-product-studio:v1:cover-index", JSON.stringify([{ id: "old1", name: "Old Favourite", theme: "Rest", items: 0, updatedAt: c.updatedAt }]));
     });
     await page.reload();
-    await page.getByRole("button", { name: "Cover Studio" }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
     await library(page);
     await page.locator('[data-collection="old1"]').getByRole("button", { name: "Open", exact: true }).click();
     await expect(category(page, /Cover Artwork/).getAttribute("aria-selected")).resolves.toBe("true");
@@ -497,7 +497,7 @@ describe("Cover Studio", () => {
     await page.getByRole("button", { name: "← Back to Product Studio" }).click();
     const after = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.includes(":project:") || k.endsWith(":index")).map((k) => [k, localStorage.getItem(k)])));
     expect(after).toEqual(before);
-    await page.getByRole("button", { name: "Open", exact: true }).first().click();
+    await page.locator('.recent-card[data-kind="project"]').getByRole("button", { name: "Open", exact: true }).first().click();
     await page.getByRole("button", { name: "‹ Projects" }).waitFor();
     await page.close();
   });

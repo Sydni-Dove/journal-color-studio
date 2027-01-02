@@ -72,7 +72,7 @@ async function startBook(page: Page) {
   await page.goto(server.resolvedUrls!.local[0]);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.locator('[data-create="coloring-book"]').click();
+  await page.getByTestId("new-product").click(); await page.locator('[data-create="coloring-book"]').click();
   await page.getByTestId("new-coloring-book").click();
   await page.locator(".steps__count", { hasText: /^Step 1 of 5/ }).waitFor();
 }
@@ -250,7 +250,7 @@ describe("Coloring Book — a first-time customer, start to export", () => {
       localStorage.setItem("dove-product-studio:v1:cover-draft", JSON.stringify({ brief, items: [], direction: 0, collectionId: null }));
     });
     await page.reload();
-    await page.locator('[data-create="coloring-book"]').click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="coloring-book"]').click();
     await page.getByTestId("from-cover-0").click();
     await toStep(page, 3);
     await expect(page.locator('[data-scene="1"]').textContent()).resolves.toContain("The Brave First Step");
@@ -258,7 +258,7 @@ describe("Coloring Book — a first-time customer, start to export", () => {
     await page.locator('[data-cast="Jenny Ballerina"]').getByText("jenny.png").waitFor();
     // Cover Studio itself is still there, unchanged (Advanced Tools).
     await page.getByRole("button", { name: "‹ Home" }).click();
-    await page.getByRole("button", { name: "Cover Studio", exact: true }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="book-cover"]').click();
     await page.getByRole("tab", { name: /Children’s Character/ }).waitFor();
     await ctx.close();
   }, 60_000);

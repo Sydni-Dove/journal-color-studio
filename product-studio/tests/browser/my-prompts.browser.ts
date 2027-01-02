@@ -35,14 +35,14 @@ describe("My Prompts", () => {
     await page.reload();
 
     // Use a prompt in the book: copy all Art Prompts.
-    await page.locator('[data-create="coloring-book"]').click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="coloring-book"]').click();
     await page.getByRole("button", { name: "Open" }).first().click();
     await page.getByTestId("quick-prompts").click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     await page.getByRole("button", { name: "‹ Home" }).click();
 
     // My Prompts: from the books.
-    await page.getByTestId("open-my-prompts").click();
+    await page.getByTestId("open-ai-prompts").click(); await page.locator('[data-ai="saved"]').click();
     await page.getByTestId("my-prompts").waitFor();
     await expect.poll(() => page.getByTestId("tab-books").textContent()).toBe("From your books (6)");
     const [all] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-all-prompts").click()]);

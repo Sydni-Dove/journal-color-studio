@@ -41,7 +41,7 @@ async function home(projects: ProductProject[], viewport: { width: number; heigh
     localStorage.setItem("dove-product-studio:v1:index", JSON.stringify(idx));
   }, projects);
   await page.goto(base);
-  await page.waitForSelector(".home-hero");
+  await page.waitForSelector('[data-testid="new-product"]');
   return page;
 }
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -60,19 +60,23 @@ describe("Studio home", () => {
       const page = await home([], vp);
       await expect(page.locator("h1").textContent()).resolves.toBe("Dove Expressions Product Studio");
       await expect(page.getByText("Your studio is ready").count()).resolves.toBe(1);
-      // The simplified home: real product categories (the daily planner is a Planner template, reached below).
-      // "What would you like to create?": six finished products open their flow (Coloring Book, Activity Book, Journal,
-      // Planner, Book Cover, Other / Custom), then six more product types (Devotional, Worksheet, Inventory & Log Book,
-      // Tracker, Notepad, Desk Pad).
-      await expect(page.locator("button.family-card").count()).resolves.toBe(15);
+      // The simplified home (2027-01-02): one New product button, one AI and prompts entry, no Quick start on Home.
+      await expect(page.getByTestId("new-product").count()).resolves.toBe(1);
+      await expect(page.getByTestId("open-ai-prompts").count()).resolves.toBe(1);
+      await expect(page.getByText("Quick start").count()).resolves.toBe(0);
+      await expect(page.locator("button.family-card").count()).resolves.toBe(0);
+      // New product → "What are you making?": the finished products that have a flow, the more product types,
+      // then Lettering and art. Flows that do not exist yet (Children's Storybook, Workbook) are not shown.
+      await page.getByTestId("new-product").click();
+      await expect(page.getByRole("heading", { name: "What are you making?" }).count()).resolves.toBe(1);
       await expect(page.locator('button.family-card[data-create="coloring-book"]').count()).resolves.toBe(1);
       await expect(page.locator("button.family-card", { hasText: "Inventory & Log Book" }).count()).resolves.toBe(1);
       await expect(page.locator("button.family-card", { hasText: /^Planner/ }).count()).resolves.toBe(1);
-      await expect(page.getByRole("button", { name: /Start a daily planner/ }).count()).resolves.toBe(1);
-      // Families without a foundation are shown, never clickable.
-      const next = page.locator(".family-card--next");
-      await expect(next.count()).resolves.toBe(2); // Children's Storybook and Workbook
-      await expect(next.evaluateAll((els) => els.every((e) => e.tagName !== "BUTTON" && !e.querySelector("button, a")))).resolves.toBe(true);
+      await expect(page.locator('button.family-card[data-create="bubble-lettering"]').count()).resolves.toBe(1);
+      await expect(page.locator('button.family-card[data-create="fit-art"]').count()).resolves.toBe(1);
+      await expect(page.locator(".family-card--next").count()).resolves.toBe(0);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await page.getByRole("button", { name: "‹ Home" }).click();
       await expect(page.getByText("Open your latest project").count()).resolves.toBe(0);
       expect(await overflow(page)).toBeLessThanOrEqual(0);
       await page.context().close();
@@ -85,22 +89,22 @@ describe("Studio home", () => {
       await expect(cards.filter({ hasText: "U2" }).textContent()).resolves.toMatch(/Planner · 7 × 9 · \d+ pages/);
       await expect(cards.filter({ hasText: "U1" }).textContent()).resolves.toMatch(/Journal · 6 × 9 · 120 pages/);
       await expect(cards.filter({ hasText: "U0" }).textContent()).resolves.toMatch(/Notepad · 5 × 7 · .*one master sheet/);
-      await expect(page.getByText("All projects · 4").count()).resolves.toBe(1);
+      await expect(page.getByText("My products · 4").count()).resolves.toBe(1);
       expect(await overflow(page)).toBeLessThanOrEqual(0);
       await page.context().close();
     });
   }
 
-  it("one project: Open reaches the editor; 'Open your latest project' too", async () => {
+  it("one project: Open in Continue working reaches the editor", async () => {
     const page = await home(products(1), DESKTOP);
-    await page.getByRole("button", { name: /Open your latest project/ }).click();
+    await page.locator(".recent-card").getByRole("button", { name: "Open" }).click();
     await page.waitForSelector(".ps-page--editor");
     await page.context().close();
   });
 
   it("Full planners & books: the Meetings With God Planner template — real page previews, then Use this template makes an editable book", async () => {
     const page = await home([], DESKTOP);
-    await page.getByRole("button", { name: /Start with a complete planner or book/ }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="planner"]').click();
     await page.locator('.book-card[data-template="book-meetings-with-god"]').getByRole("button", { name: "View template" }).click();
     const view = page.getByRole("region", { name: "Meetings With God Planner" });
     await view.waitFor();
@@ -122,7 +126,7 @@ describe("Studio home", () => {
 
   it("phone: Full planners & books cards and Page type choices fit — no page overflow, no multi-line pills", async () => {
     const page = await home([], PHONE);
-    await page.getByRole("button", { name: /Start with a complete planner or book/ }).click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="planner"]').click();
     await page.waitForSelector("#wizard-books");
     await expect.poll(() => page.locator(".book-card .ps-page").count()).toBeGreaterThanOrEqual(8);
     await page.locator(".book-card", { hasText: "Daily Planner + Meetings With God" }).getByRole("button", { name: "View template" }).click();
@@ -148,7 +152,7 @@ describe("Studio home", () => {
 
   it("Devotional → SOAP → 6 × 9 → Generate: a print-ready page with no measuring, customizable by semantic controls", async () => {
     const page = await home([], DESKTOP);
-    await page.locator("button.family-card", { hasText: "Devotional" }).click();
+    await page.getByTestId("new-product").click(); await page.locator("button.family-card", { hasText: "Devotional" }).click();
     await page.waitForSelector("#wizard-build");
     await expect(page.locator('button.choice[aria-pressed="true"]', { hasText: /^Devotional$/ }).count()).resolves.toBe(1);
     await page.locator("label.field", { hasText: "Page size" }).locator("select").selectOption("6x9");
@@ -184,7 +188,7 @@ describe("Studio home", () => {
 
   it("Devotional → Daily Reflection → 5.5 × 8.5 uses the Compact Daily Reflection and says so", async () => {
     const page = await home([], DESKTOP);
-    await page.locator("button.family-card", { hasText: "Devotional" }).click();
+    await page.getByTestId("new-product").click(); await page.locator("button.family-card", { hasText: "Devotional" }).click();
     await page.waitForSelector("#wizard-build");
     await page.locator("label.field", { hasText: "Page size" }).locator("select").selectOption("5.5x8.5");
     await page.locator("button.choice", { hasText: /^Pages to fill in by hand$/ }).click();
@@ -201,7 +205,7 @@ describe("Studio home", () => {
 
   it("Devotional → Write my devotional here (the default) opens on the content, ready for the days", async () => {
     const page = await home([], DESKTOP);
-    await page.locator("button.family-card", { hasText: "Devotional" }).click();
+    await page.getByTestId("new-product").click(); await page.locator("button.family-card", { hasText: "Devotional" }).click();
     await page.waitForSelector("#wizard-build");
     await expect(page.locator('button.choice[aria-pressed="true"]', { hasText: /^Write my devotional here/ }).count()).resolves.toBe(1);
     await expect(page.locator("button.choice", { hasText: /^SOAP$/ }).count()).resolves.toBe(0);
@@ -213,8 +217,8 @@ describe("Studio home", () => {
 
   it("starter templates are real: creating one opens the editor", async () => {
     const page = await home([], DESKTOP);
-    await page.getByRole("button", { name: /Start from a starter template/ }).click();
-    await page.locator("#wizard-templates").waitFor();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="planner"]').click();
+    await page.locator("#wizard-templates").click(); // collapsed under the 4 steps
     await page.locator("button.card--pick").first().click();
     await page.waitForSelector(".ps-page--editor");
     await page.context().close();
@@ -310,7 +314,7 @@ describe("Guided Lined Page", () => {
   for (const [vp, label] of [[DESKTOP, "desktop"], [PHONE, "phone"]] as const) {
     it(`${label}: New product → Journal → Guided Lined Page; starters, add, duplicate, move, remove, lines ± — real line counts, saved and reloaded`, async () => {
       const page = await home([], vp);
-      await page.locator("button.family-card", { hasText: /^Journal/ }).first().click();
+      await page.getByTestId("new-product").click(); await page.locator("button.family-card", { hasText: /^Journal/ }).first().click();
       await page.waitForSelector("#wizard-build");
       await page.locator("button.choice", { hasText: /^Guided Lined Page$/ }).click();
       await page.getByRole("button", { name: /^(Start planner|Create )/ }).click();
@@ -359,7 +363,7 @@ describe("Guided Lined Page in the simple page list", () => {
   for (const [vp, label] of [[DESKTOP, "desktop"], [PHONE, "phone"]] as const) {
     it(`${label}: planner started from Classic Monthly → add a Prompts + writing space page → its Sections editor, real line counts, labelled in Pages`, async () => {
       const page = await home([], vp);
-      await page.locator("button.family-card", { hasText: /^Planner/ }).first().click();
+      await page.getByTestId("new-product").click(); await page.locator("button.family-card", { hasText: /^Planner/ }).first().click();
       await page.waitForSelector("#wizard-build");
       // One starting page: Classic Monthly (the planner's default start). Other pages are added under Pages.
       await expect(page.getByTestId("planner-start").innerText()).resolves.toMatch(/Starting with:\s*Monthly/);

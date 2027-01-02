@@ -60,7 +60,7 @@ describe("Bubble Lettering", () => {
     await page.reload();
     const before = await page.evaluate(() => localStorage.getItem("dove-product-studio:v1:project:p_finished"));
 
-    await page.locator('[data-create="bubble-lettering"]').click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="bubble-lettering"]').click();
     await page.getByTestId("lettering-studio").waitFor();
     await page.getByTestId("lettering-preview").locator("svg").waitFor();
 
@@ -122,7 +122,7 @@ describe("Bubble Lettering", () => {
 
     // The saved style is still there after a reload.
     await page.reload();
-    await page.locator('[data-create="bubble-lettering"]').click();
+    await page.getByTestId("new-product").click(); await page.locator('[data-create="bubble-lettering"]').click();
     await expect.poll(() => page.getByTestId("lettering-style").locator("option").allTextContents()).toContain("Jesus Loves Me style");
     await ctx.close();
   }, 120_000);

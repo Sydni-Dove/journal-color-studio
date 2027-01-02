@@ -8,7 +8,7 @@
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ProjectList } from "../src/components/projects/ProjectList";
+import { CreateStart, ProjectList } from "../src/components/projects/ProjectList";
 import { CONTENT_PRESETS, bookFromCoverBrief, coloringBrief, newBook, type ColoringBook } from "../src/engines/coloringBook/book";
 import { assembleCover, assembleInterior, bookLicense, bookStructure, copyrightLines, interiorPageCount, kdpWrap } from "../src/engines/coloringBook/assembleBook";
 import { castNamed, characterDescriptionPrompt, parseBookOutline, parseCharacters, scenesFromImport } from "../src/engines/coloringBook/importText";
@@ -52,14 +52,24 @@ const sceneTexts = (book: ColoringBook, sceneIndex: number) => {
 const setScene = (b: ColoringBook, i: number, patch: Partial<Scene>): ColoringBook => ({ ...b, brief: { ...b.brief, scenes: b.brief.scenes.map((s, j) => (j === i ? { ...s, ...patch } : s)) } });
 
 describe("Coloring Book is a product type", () => {
-  it("is the first card under “What would you like to create?”, beside the other finished products", () => {
-    const html = renderToStaticMarkup(<ProjectList projects={[]} meta={() => null} onStart={() => {}} onColoringBook={() => {}} onCovers={() => {}} onOpen={() => {}} onDuplicate={() => {}} onDuplicateAsVariant={() => {}} onDelete={() => {}} />);
-    expect(html).toContain("What would you like to create?");
+  it("is the first card on New product → “What are you making?”, beside the other finished products", () => {
+    const html = renderToStaticMarkup(<CreateStart onStart={() => {}} onBack={() => {}} onColoringBook={() => {}} onCovers={() => {}} onLettering={() => {}} onFitArt={() => {}} onFeeler={() => {}} />);
+    expect(html).toContain("What are you making?");
     const order = [...html.matchAll(/data-create="([^"]+)"/g)].map((m) => m[1]);
     expect(order[0]).toBe("coloring-book");
-    expect(order).toEqual(expect.arrayContaining(["coloring-book", "storybook", "activity-book", "journal", "workbook", "planner", "book-cover", "custom"]));
+    expect(order).toEqual(expect.arrayContaining(["coloring-book", "activity-book", "journal", "planner", "book-cover", "custom", "bubble-lettering", "fit-art"]));
+    expect(order).not.toContain("storybook"); // teasers for flows that do not exist yet are not shown
+    expect(order).not.toContain("workbook");
+    expect(html).not.toContain("Prototype 3");
     expect(html).toMatch(/<button[^>]*data-create="coloring-book"/);
-    expect(html).toContain("Advanced tools");
+  });
+  it("Home has one New product button and one AI and prompts entry, and no Quick start or version stamp on the page", () => {
+    const html = renderToStaticMarkup(<ProjectList projects={[]} meta={() => null} onNew={() => {}} onAiPrompts={() => {}} onOpen={() => {}} onDuplicate={() => {}} onDuplicateAsVariant={() => {}} onDelete={() => {}} />);
+    expect(html.match(/>New product</g)?.length).toBe(2); // top bar + the empty-studio welcome
+    expect(html).toContain("AI and prompts");
+    expect(html).not.toContain("Quick start");
+    expect(html).not.toContain("What would you like to create?");
+    expect(html).toContain("About this version"); // inside the Account menu
   });
 });
 
