@@ -1,6 +1,6 @@
 # Product Studio simplification: capability map (Phase 1)
 
-Status: **for approval. No redesign code has been written.** Branch `claude/ux-simplify-map` (this document only).
+Status: **approved by Sydni on 2027-01-02** ("Bubble lettering and fit art relate to fonts" / "Yes to everything else"). Branch `claude/ux-simplify-map` (this document only).
 Source read: `main` at d9e73e1 (palette, leopard and cheetah work live). The Dec 31 date write-in setting is on its own
 preview branch and is mapped here as well.
 
@@ -24,9 +24,9 @@ Assumptions (correct me if wrong):
 | Daily planner shortcut, "Build a book" shortcut | Quick start | Create step 1 → Planner → step 2 (recommended template first) |
 | Continue working (4 most recent) | "Continue working" section | **Continue working** (unchanged) |
 | Open the last project | Quick start | Continue working (first card) |
-| All projects list with Open, Duplicate, Duplicate as a design option, Delete | "All projects · N" | **My products**, with search, type filter and sort. Open on the card; Duplicate, Duplicate as a version (see DECIDE 1), Archive and **Delete in a "…" menu** |
+| All projects list with Open, Duplicate, Duplicate as a design option, Delete | "All projects · N" | **My products**, with search, type filter and sort. Open on the card; Duplicate, Duplicate as a new look, Archive and **Delete in a "…" menu** |
 | Coloring books list (Open only on home) | "Coloring books" section; delete only inside Coloring Book → My coloring books | **My products**, type "Coloring book", same "…" menu with Archive and Delete |
-| Cover Studio saved collections (open, delete) | Inside Cover Studio only | **My products**, type "Cover set" (see DECIDE 3) |
+| Cover Studio saved collections (open, delete) | Inside Cover Studio only | **My products**, type "Cover set" |
 | Generate with AI | Top bar button, Advanced tools "Turn a document into pages" | **AI and prompts** → "Make pages from my document" |
 | Cover Studio | Top bar button, "Book Cover" card, Advanced tools "Cover art and illustration prompts" | Create step 1 "Book cover"; its prompts also listed in **AI and prompts** |
 | My Prompts | Top bar button | **AI and prompts** → "My saved prompts" |
@@ -44,7 +44,7 @@ Assumptions (correct me if wrong):
 | Capability today | Where today | New step |
 | --- | --- | --- |
 | Product type (planner, journal, workbook, worksheet / activity book, notepad, custom, stationery, cards…) | Step "1 · Product", home cards | **1 · What are you making** |
-| Coloring Book, Book Cover, Feeler Journal, Bubble Lettering, Fit Art to Page | Home cards that open separate studios | **1 · What are you making**. Each opens its own guided flow as today (see DECIDE 2 for Lettering and Fit Art) |
+| Coloring Book, Book Cover, Feeler Journal, Bubble Lettering, Fit Art to Page | Home cards that open separate studios | **1 · What are you making**. Each opens its own guided flow as today; Bubble Lettering and Fit Art are grouped as "Lettering and art" |
 | Starter templates; book templates (`BookTemplates`); "Build your own"; Choose layout; Start with | "Starter templates" and "Build your own" sections | **2 · Template**, recommended first, "Start blank" last |
 | Year, week start, how many pages or copies, undated count | Step "4 · …" (changes by type) | **2 · Template**, under "Options for this template" (collapsed, recommended values filled in) |
 | Page size, custom width and height, unit, orientation | Step "2 · Page size & orientation" | **3 · Size and print preset**: the size as cards; custom size, orientation, binding, printer and sheets per pad under "Details" (collapsed) |
@@ -79,14 +79,14 @@ badge, Export). The page-check badge moves into **Check** and shows as a count o
 | Duplicate page | Right panel header and the page's menu in Pages | Basics |
 | Dividers: design of the divider in view | **Right panel** when a divider is selected | Basics |
 | Colors: palette, arrangements, swap, paper, fine-tune, line strength, reset; palette follows the book; Cheetah Luxe brings its palette | **Design** → "Colors" | Palette, arrangement, paper: Basics; fine-tune: Advanced |
-| Fonts: pairings, fonts, text sizes | **Design** → "Fonts" | Pairings: Basics; sizes: Advanced |
+| Fonts: pairings, fonts, text sizes | **Design** → "Fonts and lettering" | Pairings: Basics; sizes: Advanced |
 | Design presets | **Design**, top ("Start from a ready-made design") | Basics |
-| Saved looks: show, rename, delete, save current look; the "showing a look" banner | **Design** → "Versions" (DECIDE 1) | Basics |
+| Saved looks: show, rename, delete, save current look; the "showing a look" banner | **Design** → "Looks" | Basics |
 | Cover design, Cheetah Luxe cover, cheetah print colors, cover wording and fonts | **Design** → "Cover" | Basics; fine-tune: Advanced |
 | Background (marble, watercolor, stripes, solid, animal prints, leopard looks, tinted cheetah) | **Design** → "Background" | Basics |
 | Decorations (florals, line art, placement, corners, size, strength, colors) | **Design** → "Decorations" | Basics; fine placement: Advanced |
 | Your own artwork: upload, use as cover, background or illustration, fit, crop, position, size, opacity, pages, replace, remove | **Assets** | Basics |
-| Lettering and fitted art placed on a page (from Bubble Lettering and Fit Art) | **Assets** → "Add lettering" / "Fit art to a page" (DECIDE 2) | Basics |
+| Bubble Lettering and Fit Art to Page | **Design** → "Fonts and lettering" (decided: they relate to fonts) | Basics |
 | Coloring-book characters | **Assets** → "Characters" (coloring books) | Basics |
 | Page check: issues on this page and elsewhere, explanation of what is checked | **Check** | Basics, in plain English with **Fix** buttons where a fix exists |
 | Layout suggestions (`LayoutAssistant`) | **Check**, as Fix buttons | Basics |
@@ -131,9 +131,9 @@ them. A **restore point** is saved first (section 8).
 | Studio | Today | New entry and changes |
 | --- | --- | --- |
 | **Coloring Book**: setup (title, age, verses, translation, page content presets, printing), My Characters, pages (called "scenes"), cover, preview and export, continue from Cover Studio | Home card; its own list | Create step 1; listed in My products. Left steps follow the editor: **Pages** (today "scenes"), **Content** (verses, text), **Design** (cover), **Assets** (characters), **Check** / **Export**. Words: "pages", not "scenes" |
-| **Cover Studio** (Book cover, cover sets) | Home card and button | Create step 1 "Book cover"; AI and prompts; sets in My products (DECIDE 3) |
-| **Bubble Lettering**: copy a style from an image, settings, words, put on a page, SVG and PNG download, saved lettering styles | Home card | DECIDE 2 |
-| **Fit Art to Page**: upload art, page size, margins, bleed, guides, redraw border, put on a page | Home card | DECIDE 2 |
+| **Cover Studio** (Book cover, cover sets) | Home card and button | Create step 1 "Book cover"; AI and prompts; sets in My products |
+| **Bubble Lettering**: copy a style from an image, settings, words, put on a page, SVG and PNG download, saved lettering styles | Home card | Design → Fonts and lettering in any product; on its own from New product → "Lettering and art" |
+| **Fit Art to Page**: upload art, page size, margins, bleed, guides, redraw border, put on a page | Home card | Design → Fonts and lettering in any product; on its own from New product → "Lettering and art" |
 | **The Feeler Journal**: sizes, entry count, print, remove the pack from this device | Home card "(Prototype 3)" | Create step 1; "Prototype 3" removed from its screens |
 
 ## 7. Plain words (wording only; stored data unchanged)
@@ -141,8 +141,8 @@ them. A **restore point** is saved first (section 8).
 | Today | New |
 | --- | --- |
 | scenes (coloring book) | pages |
-| design option, saved look, variant | version (DECIDE 1) |
-| Original design | Main version |
+| design option, saved look, variant | look |
+| Original design | Main look |
 | recipe, layout id, spread part (anywhere they show) | page type, two-page spread |
 | Developer: page guides / exact measurements | Show page guides / Exact measurements (under Advanced) |
 
@@ -158,7 +158,11 @@ them. A **restore point** is saved first (section 8).
 | Deep links | None (the open area is remembered per project in this browser) | **New.** The address reflects product, area and page (e.g. `#/p/<id>/design/background?page=12`) so a link or reload opens the same place |
 | Cross-device and cross-tab conflict copies | Kept both, with a notice | Kept as is; the notice links to the copy |
 
-## 9. Decisions needed before Phase 2 (items with no clear home or a word clash)
+## 9. Decisions (answered 2027-01-02)
+
+Answers: 1 Looks + Version history; 2 Lettering and Fit Art go under Design → Fonts and lettering (Sydni: "relate to fonts"), and stay available on their own from New product; 3, 4, 5 as suggested; the studio palette is for the studio's own screens.
+
+The questions as asked:
 
 1. **"Version" means two things.** The brief asks for "version, not design option", and also for "version history".
    Today "design options" (saved looks: same pages, different colors and decoration) and the new history of
